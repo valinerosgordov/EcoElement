@@ -1,0 +1,417 @@
+import { useState, useEffect } from 'react';
+import { Navigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { Button } from '../components/ui/Button';
+import { useAuthStore } from '../store/useAuthStore';
+import { api } from '../services/api';
+import type { Dashboard, AdminOrder, Product, Review, User } from '../types';
+import { ProductCategory } from '../types';
+
+type Tab = 'dashboard' | 'orders' | 'products' | 'reviews' | 'users';
+
+const statusLabels: Record<string, string> = {
+  Pending: 'Ожидает', Confirmed: 'Подтверждён', Processing: 'В обработке',
+  Shipped: 'Отправлен', Delivered: 'Доставлен', Cancelled: 'Отменён',
+};
+const statusColors: Record<string, string> = {
+  Pending: 'bg-amber-100 text-amber-700', Confirmed: 'bg-blue-100 text-blue-700',
+  Processing: 'bg-purple-100 text-purple-700', Shipped: 'bg-cyan-100 text-cyan-700',
+  Delivered: 'bg-green-100 text-green-700', Cancelled: 'bg-red-100 text-red-700',
+};
+
+function StatCard({ label, value, accent }: { label: string; value: string | number; accent?: string }) {
+  return (
+    <div className="bg-white rounded-2xl border border-sage/30 p-6">
+      <p className="text-xs uppercase tracking-wider text-warm-gray mb-2">{label}</p>
+      <p className={`text-2xl font-heading font-bold ${accent || 'text-charcoal'}`}>{value}</p>
+    </div>
+  );
+}
+
+export function AdminPage() {
+  const { user, isAuthenticated, isLoading } = useAuthStore();
+  const [tab, setTab] = useState<Tab>('dashboard');
+  const [dashboard, setDashboard] = useState<Dashboard | null>(null);
+  const [orders, setOrders] = useState<AdminOrder[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [users, setUsers] = useState<User[]>([]);
+  const [editingProduct, setEditingProduct] = useState<Partial<Product> | null>(null);
+
+  useEffect(() => {
+    if (!isAuthenticated || user?.role !== 'Admin') return;
+    if (tab === 'dashboard') api.admin.getDashboard().then(setDashboard).catch(() => {});
+    if (tab === 'orders') api.admin.getOrders().then(setOrders).catch(() => {});
+    if (tab === 'products') api.admin.getProducts().then(setProducts).catch(() => {});
+    if (tab === 'reviews') api.admin.getReviews().then(setReviews).catch(() => {});
+    if (tab === 'users') api.admin.getUsers().then(setUsers).catch(() => {});
+  }, [tab, isAuthenticated, user?.role]);
+
+  if (isLoading) return null;
+  if (!isAuthenticated || user?.role !== 'Admin') return <Navigate to="/" replace />;
+
+  const tabs: { key: Tab; label: string }[] = [
+    { key: 'dashboard', label: 'Дашборд' },
+    { key: 'orders', label: 'Заказы' },
+    { key: 'products', label: 'Товары' },
+    { key: 'reviews', label: 'Отзывы' },
+    { key: 'users', label: 'Пользователи' },
+  ];
+
+  const handleStatusChange = async (orderId: number, status: number) => {
+    try {
+      await api.admin.updateOrderStatus(orderId, status);
+      api.admin.getOrders().then(setOrders);
+    } catch { /* */ }
+  };
+
+  const handleDeleteProduct = async (id: number) => {
+    if (!confirm('Удалить продукт?')) return;
+    try {
+      await api.admin.deleteProduct(id);
+      setProducts((prev) => prev.filter((p) => p.id !== id));
+    } catch { alert('Ошибка при удалении'); }
+  };
+
+  const handleSaveProduct = async () => {
+    if (!editingProduct) return;
+    try {
+      if (editingProduct.id) {
+        await api.admin.updateProduct(editingProduct.id, editingProduct);
+      } else {
+        await api.admin.createProduct(editingProduct);
+      }
+      setEditingProduct(null);
+      api.admin.getProducts().then(setProducts);
+    } catch { /* */ }
+  };
+
+  const handleApproveReview = async (id: number) => {
+    try {
+      await api.admin.approveReview(id);
+      api.admin.getReviews().then(setReviews);
+    } catch { alert('Ошибка при одобрении'); }
+  };
+
+  const handleDeleteReview = async (id: number) => {
+    if (!confirm('Удалить отзыв?')) return;
+    try {
+      await api.admin.deleteReview(id);
+      setReviews((prev) => prev.filter((r) => r.id !== id));
+    } catch { alert('Ошибка при удалении'); }
+  };
+
+  return (
+    <main className="min-h-screen pt-28 pb-16 bg-gray-50">
+      <div className="max-w-7xl mx-auto px-6">
+        <h1 className="font-heading text-2xl font-bold text-charcoal mb-6">Админ-панель</h1>
+
+        {/* Tabs */}
+        <div className="flex gap-1 mb-8 bg-white rounded-xl p-1 border border-sage/30 overflow-x-auto">
+          {tabs.map((t) => (
+            <button
+              key={t.key}
+              onClick={() => setTab(t.key)}
+              className={`px-4 py-2.5 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
+                tab === t.key ? 'bg-charcoal text-white' : 'text-warm-gray hover:text-charcoal'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        <motion.div key={tab} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+          {/* Dashboard */}
+          {tab === 'dashboard' && dashboard && (
+            <div>
+              <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
+                <StatCard label="Всего заказов" value={dashboard.totalOrders} />
+                <StatCard label="Ожидают" value={dashboard.pendingOrders} accent="text-amber-600" />
+                <StatCard label="Выручка" value={`${dashboard.totalRevenue.toLocaleString('ru-RU')} ₽`} accent="text-forest" />
+                <StatCard label="Товаров" value={dashboard.totalProducts} />
+                <StatCard label="Пользователей" value={dashboard.totalUsers} />
+              </div>
+              <h2 className="font-heading text-lg font-bold text-charcoal mb-4">Последние заказы</h2>
+              <div className="bg-white rounded-2xl border border-sage/30 overflow-hidden">
+                <table className="w-full text-sm">
+                  <thead className="bg-cream/60">
+                    <tr>
+                      <th className="text-left p-4 font-medium text-warm-gray">ID</th>
+                      <th className="text-left p-4 font-medium text-warm-gray">Клиент</th>
+                      <th className="text-left p-4 font-medium text-warm-gray">Сумма</th>
+                      <th className="text-left p-4 font-medium text-warm-gray">Статус</th>
+                      <th className="text-left p-4 font-medium text-warm-gray">Дата</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {dashboard.recentOrders.map((order) => (
+                      <tr key={order.id} className="border-t border-sage/10">
+                        <td className="p-4 text-charcoal">#{order.id}</td>
+                        <td className="p-4">
+                          <div className="text-charcoal">{order.customerName}</div>
+                          <div className="text-xs text-warm-gray">{order.customerEmail}</div>
+                        </td>
+                        <td className="p-4 font-medium text-charcoal">{order.totalAmount.toLocaleString('ru-RU')} ₽</td>
+                        <td className="p-4">
+                          <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${statusColors[order.status] || ''}`}>
+                            {statusLabels[order.status] || order.status}
+                          </span>
+                        </td>
+                        <td className="p-4 text-warm-gray">{new Date(order.createdAt).toLocaleDateString('ru-RU')}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* Orders */}
+          {tab === 'orders' && (
+            <div className="bg-white rounded-2xl border border-sage/30 overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-cream/60">
+                  <tr>
+                    <th className="text-left p-4 font-medium text-warm-gray">ID</th>
+                    <th className="text-left p-4 font-medium text-warm-gray">Клиент</th>
+                    <th className="text-left p-4 font-medium text-warm-gray">Товары</th>
+                    <th className="text-left p-4 font-medium text-warm-gray">Сумма</th>
+                    <th className="text-left p-4 font-medium text-warm-gray">Статус</th>
+                    <th className="text-left p-4 font-medium text-warm-gray">Действия</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {orders.map((order) => (
+                    <tr key={order.id} className="border-t border-sage/10">
+                      <td className="p-4 text-charcoal">#{order.id}</td>
+                      <td className="p-4">
+                        <div className="text-charcoal">{order.customerName}</div>
+                        <div className="text-xs text-warm-gray">{order.customerEmail}</div>
+                      </td>
+                      <td className="p-4 text-warm-gray">
+                        {order.items.map((i) => `${i.productName} x${i.quantity}`).join(', ')}
+                      </td>
+                      <td className="p-4 font-medium text-charcoal">{order.totalAmount.toLocaleString('ru-RU')} ₽</td>
+                      <td className="p-4">
+                        <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${statusColors[order.status] || ''}`}>
+                          {statusLabels[order.status] || order.status}
+                        </span>
+                      </td>
+                      <td className="p-4">
+                        <select
+                          value={order.status}
+                          onChange={(e) => {
+                            const statusMap: Record<string, number> = {
+                              Pending: 0, Confirmed: 1, Processing: 2, Shipped: 3, Delivered: 4, Cancelled: 5,
+                            };
+                            handleStatusChange(order.id, statusMap[e.target.value] ?? 0);
+                          }}
+                          className="text-xs border border-sage/40 rounded-lg px-2 py-1.5 bg-white focus:outline-none focus:border-forest"
+                        >
+                          {Object.keys(statusLabels).map((s) => (
+                            <option key={s} value={s}>{statusLabels[s]}</option>
+                          ))}
+                        </select>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {orders.length === 0 && <p className="p-8 text-center text-warm-gray">Заказов пока нет</p>}
+            </div>
+          )}
+
+          {/* Products */}
+          {tab === 'products' && (
+            <div>
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="font-heading text-lg font-bold text-charcoal">Товары ({products.length})</h2>
+                <Button size="sm" onClick={() => setEditingProduct({ name: '', slug: '', description: '', category: ProductCategory.Health, isAvailable: true, imageUrls: [], sortOrder: 0 })}>
+                  + Добавить товар
+                </Button>
+              </div>
+
+              {editingProduct && (
+                <div className="bg-white rounded-2xl border border-sage/30 p-6 mb-6 space-y-4">
+                  <h3 className="font-heading text-sm font-bold text-charcoal uppercase tracking-wider">
+                    {editingProduct.id ? 'Редактировать товар' : 'Новый товар'}
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <input
+                      placeholder="Название *"
+                      value={editingProduct.name || ''}
+                      onChange={(e) => setEditingProduct({ ...editingProduct, name: e.target.value })}
+                      className="px-4 py-2.5 rounded-xl border border-sage/40 bg-offwhite text-sm focus:outline-none focus:border-forest"
+                    />
+                    <input
+                      placeholder="Slug (URL) *"
+                      value={editingProduct.slug || ''}
+                      onChange={(e) => setEditingProduct({ ...editingProduct, slug: e.target.value })}
+                      className="px-4 py-2.5 rounded-xl border border-sage/40 bg-offwhite text-sm focus:outline-none focus:border-forest"
+                    />
+                    <input
+                      placeholder="Цена"
+                      type="number"
+                      value={editingProduct.price ?? ''}
+                      onChange={(e) => setEditingProduct({ ...editingProduct, price: Number(e.target.value) || null })}
+                      className="px-4 py-2.5 rounded-xl border border-sage/40 bg-offwhite text-sm focus:outline-none focus:border-forest"
+                    />
+                    <select
+                      value={editingProduct.category ?? 0}
+                      onChange={(e) => setEditingProduct({ ...editingProduct, category: Number(e.target.value) as 0 | 1 })}
+                      className="px-4 py-2.5 rounded-xl border border-sage/40 bg-offwhite text-sm focus:outline-none focus:border-forest"
+                    >
+                      <option value={0}>Здоровье</option>
+                      <option value={1}>Красота</option>
+                    </select>
+                  </div>
+                  <input
+                    placeholder="Краткое описание"
+                    value={editingProduct.shortDescription || ''}
+                    onChange={(e) => setEditingProduct({ ...editingProduct, shortDescription: e.target.value })}
+                    className="w-full px-4 py-2.5 rounded-xl border border-sage/40 bg-offwhite text-sm focus:outline-none focus:border-forest"
+                  />
+                  <textarea
+                    placeholder="Полное описание *"
+                    rows={3}
+                    value={editingProduct.description || ''}
+                    onChange={(e) => setEditingProduct({ ...editingProduct, description: e.target.value })}
+                    className="w-full px-4 py-2.5 rounded-xl border border-sage/40 bg-offwhite text-sm focus:outline-none focus:border-forest resize-none"
+                  />
+                  <input
+                    placeholder="Состав"
+                    value={editingProduct.ingredients || ''}
+                    onChange={(e) => setEditingProduct({ ...editingProduct, ingredients: e.target.value })}
+                    className="w-full px-4 py-2.5 rounded-xl border border-sage/40 bg-offwhite text-sm focus:outline-none focus:border-forest"
+                  />
+                  <input
+                    placeholder="URL изображения"
+                    value={editingProduct.imageUrls?.[0] || ''}
+                    onChange={(e) => setEditingProduct({ ...editingProduct, imageUrls: e.target.value ? [e.target.value] : [] })}
+                    className="w-full px-4 py-2.5 rounded-xl border border-sage/40 bg-offwhite text-sm focus:outline-none focus:border-forest"
+                  />
+                  <div className="flex gap-3">
+                    <Button size="sm" onClick={handleSaveProduct}>Сохранить</Button>
+                    <Button size="sm" variant="ghost" onClick={() => setEditingProduct(null)}>Отмена</Button>
+                  </div>
+                </div>
+              )}
+
+              <div className="bg-white rounded-2xl border border-sage/30 overflow-hidden">
+                <table className="w-full text-sm">
+                  <thead className="bg-cream/60">
+                    <tr>
+                      <th className="text-left p-4 font-medium text-warm-gray">ID</th>
+                      <th className="text-left p-4 font-medium text-warm-gray">Название</th>
+                      <th className="text-left p-4 font-medium text-warm-gray">Категория</th>
+                      <th className="text-left p-4 font-medium text-warm-gray">Цена</th>
+                      <th className="text-left p-4 font-medium text-warm-gray">Статус</th>
+                      <th className="text-left p-4 font-medium text-warm-gray">Действия</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {products.map((p) => (
+                      <tr key={p.id} className="border-t border-sage/10">
+                        <td className="p-4 text-charcoal">{p.id}</td>
+                        <td className="p-4">
+                          <div className="flex items-center gap-3">
+                            {p.imageUrls[0] && <img src={p.imageUrls[0]} alt="" className="w-10 h-10 rounded-lg object-cover" />}
+                            <span className="text-charcoal font-medium">{p.name}</span>
+                          </div>
+                        </td>
+                        <td className="p-4 text-warm-gray">{p.category === 0 ? 'Здоровье' : 'Красота'}</td>
+                        <td className="p-4 text-charcoal">{p.price?.toLocaleString('ru-RU')} ₽</td>
+                        <td className="p-4">
+                          <span className={`text-xs px-2 py-1 rounded-full ${p.isAvailable ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                            {p.isAvailable ? 'В наличии' : 'Нет'}
+                          </span>
+                        </td>
+                        <td className="p-4">
+                          <div className="flex gap-2">
+                            <button onClick={() => setEditingProduct(p)} className="text-xs text-forest hover:underline">Ред.</button>
+                            <button onClick={() => handleDeleteProduct(p.id)} className="text-xs text-red-500 hover:underline">Удал.</button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* Reviews */}
+          {tab === 'reviews' && (
+            <div className="bg-white rounded-2xl border border-sage/30 overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-cream/60">
+                  <tr>
+                    <th className="text-left p-4 font-medium text-warm-gray">Автор</th>
+                    <th className="text-left p-4 font-medium text-warm-gray">Текст</th>
+                    <th className="text-left p-4 font-medium text-warm-gray">Рейтинг</th>
+                    <th className="text-left p-4 font-medium text-warm-gray">Статус</th>
+                    <th className="text-left p-4 font-medium text-warm-gray">Действия</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {reviews.map((r) => (
+                    <tr key={r.id} className="border-t border-sage/10">
+                      <td className="p-4 text-charcoal font-medium">{r.authorName}</td>
+                      <td className="p-4 text-warm-gray max-w-xs truncate">{r.text}</td>
+                      <td className="p-4 text-charcoal">{'★'.repeat(r.rating)}</td>
+                      <td className="p-4">
+                        <span className={`text-xs px-2 py-1 rounded-full ${r.isApproved ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}`}>
+                          {r.isApproved ? 'Одобрен' : 'На модерации'}
+                        </span>
+                      </td>
+                      <td className="p-4">
+                        <div className="flex gap-2">
+                          <button onClick={() => handleApproveReview(r.id)} className="text-xs text-forest hover:underline">Одобрить</button>
+                          <button onClick={() => handleDeleteReview(r.id)} className="text-xs text-red-500 hover:underline">Удалить</button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {reviews.length === 0 && <p className="p-8 text-center text-warm-gray">Отзывов пока нет</p>}
+            </div>
+          )}
+
+          {/* Users */}
+          {tab === 'users' && (
+            <div className="bg-white rounded-2xl border border-sage/30 overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-cream/60">
+                  <tr>
+                    <th className="text-left p-4 font-medium text-warm-gray">ID</th>
+                    <th className="text-left p-4 font-medium text-warm-gray">Имя</th>
+                    <th className="text-left p-4 font-medium text-warm-gray">Email</th>
+                    <th className="text-left p-4 font-medium text-warm-gray">Телефон</th>
+                    <th className="text-left p-4 font-medium text-warm-gray">Роль</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {users.map((u) => (
+                    <tr key={u.id} className="border-t border-sage/10">
+                      <td className="p-4 text-charcoal">{u.id}</td>
+                      <td className="p-4 text-charcoal font-medium">{u.firstName} {u.lastName}</td>
+                      <td className="p-4 text-warm-gray">{u.email}</td>
+                      <td className="p-4 text-warm-gray">{u.phone || '—'}</td>
+                      <td className="p-4">
+                        <span className={`text-xs px-2 py-1 rounded-full ${u.role === 'Admin' ? 'bg-purple-100 text-purple-700' : 'bg-gray-100 text-gray-600'}`}>
+                          {u.role === 'Admin' ? 'Админ' : 'Клиент'}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </motion.div>
+      </div>
+    </main>
+  );
+}

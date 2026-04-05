@@ -1,0 +1,141 @@
+export interface Product {
+  id: number;
+  name: string;
+  slug: string;
+  shortDescription: string;
+  description: string;
+  category: ProductCategory;
+  ingredients: string;
+  usageInstructions: string;
+  imageUrls: string[];
+  price: number | null;
+  isAvailable: boolean;
+  sortOrder?: number;
+}
+
+export const ProductCategory = {
+  Health: 0,
+  Beauty: 1,
+} as const;
+
+export type ProductCategory = (typeof ProductCategory)[keyof typeof ProductCategory];
+
+export interface Review {
+  id: number;
+  authorName: string;
+  text: string;
+  rating: number;
+  productId: number | null;
+  isApproved?: boolean;
+  createdAt: string;
+}
+
+export interface ReviewFormData {
+  authorName: string;
+  text: string;
+  rating: number;
+  productId: number | null;
+}
+
+export interface Inquiry {
+  name: string;
+  phone: string;
+  email?: string;
+  message: string;
+}
+
+export interface Certificate {
+  id: number;
+  title: string;
+  imageUrl: string;
+}
+
+export interface Promotion {
+  id: number;
+  title: string;
+  description: string;
+  imageUrl: string;
+}
+
+// Auth types
+export interface User {
+  id: number;
+  email: string;
+  firstName: string;
+  lastName: string | null;
+  phone: string | null;
+  role: string;
+}
+
+export interface AuthResponse {
+  accessToken: string;
+  refreshToken: string;
+  user: User;
+}
+
+export interface LoginData {
+  email: string;
+  password: string;
+}
+
+export interface RegisterData {
+  email: string;
+  password: string;
+  firstName: string;
+  lastName?: string;
+  phone?: string;
+}
+
+export interface UpdateProfileData {
+  firstName: string;
+  lastName?: string;
+  phone?: string;
+}
+
+// Order types
+export interface OrderItem {
+  productId: number;
+  productName: string;
+  productSlug: string | null;
+  productImage: string | null;
+  quantity: number;
+  unitPrice: number;
+}
+
+export interface Order {
+  id: number;
+  status: string;
+  totalAmount: number;
+  shippingAddress: string | null;
+  phone: string | null;
+  comment: string | null;
+  createdAt: string;
+  items: OrderItem[];
+}
+
+export interface CreateOrderData {
+  shippingAddress: string;
+  phone: string;
+  comment?: string;
+  items: { productId: number; quantity: number }[];
+}
+
+export interface AdminOrder extends Order {
+  customerName: string;
+  customerEmail: string;
+}
+
+export interface Dashboard {
+  totalOrders: number;
+  pendingOrders: number;
+  totalRevenue: number;
+  totalProducts: number;
+  totalUsers: number;
+  recentOrders: AdminOrder[];
+}
+
+// Cart types
+export interface CartItem {
+  product: Product;
+  quantity: number;
+}

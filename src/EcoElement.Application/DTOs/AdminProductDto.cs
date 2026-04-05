@@ -1,0 +1,18 @@
+using EcoElement.Domain.Enums;
+
+namespace EcoElement.Application.DTOs;
+
+public sealed record AdminCreateProductDto
+{
+    public required string Name { get; init; }
+    public required string Slug { get; init; }
+    public string? ShortDescription { get; init; }
+    public required string Description { get; init; }
+    public ProductCategory Category { get; init; }
+    public string? Ingredients { get; init; }
+    public string? UsageInstructions { get; init; }
+    public List<string>? ImageUrls { get; init; }
+    public decimal? Price { get; init; }
+    public bool IsAvailable { get; init; } = true;
+    public int SortOrder { get; init; }
+}

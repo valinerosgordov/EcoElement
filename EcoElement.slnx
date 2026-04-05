@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/EcoElement.Api/EcoElement.Api.csproj" />
+    <Project Path="src/EcoElement.Application/EcoElement.Application.csproj" />
+    <Project Path="src/EcoElement.Domain/EcoElement.Domain.csproj" />
+    <Project Path="src/EcoElement.Infrastructure/EcoElement.Infrastructure.csproj" />
+  </Folder>
+</Solution>

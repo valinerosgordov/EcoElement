@@ -1,0 +1,33 @@
+using System.Security.Claims;
+using EcoElement.Application.DTOs;
+using EcoElement.Application.Services;
+
+namespace EcoElement.Api.Endpoints;
+
+public static class OrderEndpoints
+{
+    public static void MapOrderEndpoints(this IEndpointRouteBuilder app)
+    {
+        var group = app.MapGroup("/api/orders")
+            .WithTags("Orders")
+            .RequireAuthorization();
+
+        group.MapPost("/", async (CreateOrderDto dto, ClaimsPrincipal claims, OrderService orderService) =>
+        {
+            var userId = int.Parse(claims.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            var result = await orderService.CreateAsync(userId, dto);
+            return result.Match(
+                order => Results.Created($"/api/orders/{order.Id}", order),
+                error => Results.BadRequest(new { error }));
+        });
+
+        group.MapGet("/", async (ClaimsPrincipal claims, OrderService orderService) =>
+        {
+            var userId = int.Parse(claims.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            var result = await orderService.GetByUserAsync(userId);
+            return result.Match(
+                orders => Results.Ok(orders),
+                error => Results.BadRequest(new { error }));
+        });
+    }
+}

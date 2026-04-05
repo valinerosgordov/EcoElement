@@ -1,0 +1,138 @@
+import type {
+  Product, Review, ReviewFormData, Inquiry, Certificate, Promotion,
+  AuthResponse, LoginData, RegisterData, UpdateProfileData, User,
+  Order, CreateOrderData, AdminOrder, Dashboard,
+} from '../types';
+
+const BASE_URL = '/api';
+
+function getAuthHeaders(): HeadersInit {
+  const token = localStorage.getItem('accessToken');
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+async function tryRefreshToken(): Promise<boolean> {
+  const refreshToken = localStorage.getItem('refreshToken');
+  if (!refreshToken) return false;
+
+  try {
+    const response = await fetch(`${BASE_URL}/auth/refresh`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refreshToken }),
+    });
+
+    if (!response.ok) {
+      localStorage.removeItem('accessToken');
+      localStorage.removeItem('refreshToken');
+      return false;
+    }
+
+    const data: AuthResponse = await response.json();
+    localStorage.setItem('accessToken', data.accessToken);
+    localStorage.setItem('refreshToken', data.refreshToken);
+    return true;
+  } catch {
+    localStorage.removeItem('accessToken');
+    localStorage.removeItem('refreshToken');
+    return false;
+  }
+}
+
+async function request<T>(url: string, options: RequestInit = {}, auth = false): Promise<T> {
+  const headers: HeadersInit = {
+    ...options.headers,
+    ...(auth ? getAuthHeaders() : {}),
+  };
+
+  const response = await fetch(`${BASE_URL}${url}`, { ...options, headers });
+
+  if (response.status === 401 && auth) {
+    const refreshed = await tryRefreshToken();
+    if (refreshed) {
+      const retryHeaders: HeadersInit = {
+        ...options.headers,
+        ...getAuthHeaders(),
+      };
+      const retryResponse = await fetch(`${BASE_URL}${url}`, { ...options, headers: retryHeaders });
+      if (!retryResponse.ok) throw new Error(`HTTP ${retryResponse.status}`);
+      if (retryResponse.status === 204) return undefined as T;
+      return retryResponse.json();
+    }
+    throw new Error('Unauthorized');
+  }
+
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  if (response.status === 204) return undefined as T;
+  return response.json();
+}
+
+function fetchJson<T>(url: string, auth = false): Promise<T> {
+  return request<T>(url, {}, auth);
+}
+
+function postJson<T>(url: string, body: unknown, auth = false): Promise<T> {
+  return request<T>(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  }, auth);
+}
+
+function putJson<T>(url: string, body: unknown, auth = false): Promise<T> {
+  return request<T>(url, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  }, auth);
+}
+
+function deleteRequest(url: string): Promise<void> {
+  return request<void>(url, { method: 'DELETE' }, true);
+}
+
+export const api = {
+  products: {
+    getAll: (category?: number) =>
+      fetchJson<Product[]>(category !== undefined ? `/products?category=${category}` : '/products'),
+    getBySlug: (slug: string) => fetchJson<Product>(`/products/${slug}`),
+  },
+  reviews: {
+    getAll: (productId?: number) =>
+      fetchJson<Review[]>(productId !== undefined ? `/reviews?productId=${productId}` : '/reviews'),
+    submit: (data: ReviewFormData) => postJson<Review>('/reviews', data),
+  },
+  inquiries: {
+    submit: (data: Inquiry) => postJson<void>('/inquiries', data),
+  },
+  content: {
+    getCertificates: () => fetchJson<Certificate[]>('/content/certificates'),
+    getPromotions: () => fetchJson<Promotion[]>('/content/promotions'),
+  },
+  auth: {
+    register: (data: RegisterData) => postJson<AuthResponse>('/auth/register', data),
+    login: (data: LoginData) => postJson<AuthResponse>('/auth/login', data),
+    refresh: (refreshToken: string) => postJson<AuthResponse>('/auth/refresh', { refreshToken }),
+    getProfile: () => fetchJson<User>('/auth/me', true),
+    updateProfile: (data: UpdateProfileData) => putJson<User>('/auth/me', data, true),
+  },
+  orders: {
+    create: (data: CreateOrderData) => postJson<Order>('/orders/', data, true),
+    getAll: () => fetchJson<Order[]>('/orders/', true),
+  },
+  admin: {
+    getDashboard: () => fetchJson<Dashboard>('/admin/dashboard', true),
+    getOrders: (status?: string) =>
+      fetchJson<AdminOrder[]>(status ? `/admin/orders?status=${status}` : '/admin/orders', true),
+    updateOrderStatus: (id: number, status: number) =>
+      putJson<AdminOrder>(`/admin/orders/${id}/status`, { status }, true),
+    getProducts: () => fetchJson<Product[]>('/admin/products', true),
+    createProduct: (data: Partial<Product>) => postJson<Product>('/admin/products', data, true),
+    updateProduct: (id: number, data: Partial<Product>) => putJson<Product>(`/admin/products/${id}`, data, true),
+    deleteProduct: (id: number) => deleteRequest(`/admin/products/${id}`),
+    getReviews: () => fetchJson<Review[]>('/admin/reviews', true),
+    approveReview: (id: number) => putJson<void>(`/admin/reviews/${id}/approve`, {}, true),
+    deleteReview: (id: number) => deleteRequest(`/admin/reviews/${id}`),
+    getUsers: () => fetchJson<User[]>('/admin/users', true),
+  },
+};

@@ -1,0 +1,68 @@
+using EcoElement.Domain.Enums;
+
+namespace EcoElement.Application.DTOs;
+
+public sealed record OrderDto
+{
+    public int Id { get; init; }
+    public required string Status { get; init; }
+    public decimal TotalAmount { get; init; }
+    public string? ShippingAddress { get; init; }
+    public string? Phone { get; init; }
+    public string? Comment { get; init; }
+    public DateTime CreatedAt { get; init; }
+    public required List<OrderItemDto> Items { get; init; }
+}
+
+public sealed record OrderItemDto
+{
+    public int ProductId { get; init; }
+    public required string ProductName { get; init; }
+    public string? ProductSlug { get; init; }
+    public string? ProductImage { get; init; }
+    public int Quantity { get; init; }
+    public decimal UnitPrice { get; init; }
+}
+
+public sealed record CreateOrderDto
+{
+    public required string ShippingAddress { get; init; }
+    public required string Phone { get; init; }
+    public string? Comment { get; init; }
+    public required List<CreateOrderItemDto> Items { get; init; }
+}
+
+public sealed record CreateOrderItemDto
+{
+    public int ProductId { get; init; }
+    public int Quantity { get; init; }
+}
+
+public sealed record UpdateOrderStatusDto
+{
+    public required OrderStatus Status { get; init; }
+}
+
+public sealed record AdminOrderDto
+{
+    public int Id { get; init; }
+    public required string Status { get; init; }
+    public decimal TotalAmount { get; init; }
+    public string? ShippingAddress { get; init; }
+    public string? Phone { get; init; }
+    public string? Comment { get; init; }
+    public DateTime CreatedAt { get; init; }
+    public required string CustomerName { get; init; }
+    public required string CustomerEmail { get; init; }
+    public required List<OrderItemDto> Items { get; init; }
+}
+
+public sealed record DashboardDto
+{
+    public int TotalOrders { get; init; }
+    public int PendingOrders { get; init; }
+    public decimal TotalRevenue { get; init; }
+    public int TotalProducts { get; init; }
+    public int TotalUsers { get; init; }
+    public required List<AdminOrderDto> RecentOrders { get; init; }
+}
