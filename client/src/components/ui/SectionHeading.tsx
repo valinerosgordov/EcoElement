@@ -10,17 +10,17 @@ interface Props {
 
 export function SectionHeading({ label, title, description, centered = true, light = false }: Props) {
   return (
-    <AnimatedReveal className={`mb-16 md:mb-24 ${centered ? 'text-center' : ''}`}>
+    <AnimatedReveal className={`mb-12 md:mb-16 ${centered ? 'text-center' : ''}`}>
       {label && (
-        <span className={`inline-block text-[11px] font-body font-semibold tracking-[0.25em] uppercase mb-5 ${light ? 'text-accent-light' : 'text-accent'}`}>
+        <p className={`text-[13px] font-medium tracking-wide mb-3 ${light ? 'text-accent-light' : 'text-accent'}`}>
           {label}
-        </span>
+        </p>
       )}
-      <h2 className={`font-heading text-3xl md:text-4xl lg:text-5xl font-normal leading-[1.1] ${light ? 'text-white' : 'text-charcoal'}`}>
+      <h2 className={`font-heading text-2xl md:text-3xl lg:text-4xl font-bold leading-tight ${light ? 'text-white' : 'text-charcoal'}`}>
         {title}
       </h2>
       {description && (
-        <p className={`mt-5 text-base leading-relaxed max-w-2xl ${centered ? 'mx-auto' : ''} ${light ? 'text-white/45' : 'text-warm-gray'}`}>
+        <p className={`mt-4 text-[15px] leading-relaxed max-w-xl ${centered ? 'mx-auto' : ''} ${light ? 'text-white/45' : 'text-warm-gray'}`}>
           {description}
         </p>
       )}

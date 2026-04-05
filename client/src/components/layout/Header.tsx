@@ -44,22 +44,16 @@ export function Header() {
       initial={{ y: -100 }}
       animate={{ y: 0 }}
       transition={{ duration: 0.6, ease: [0.25, 0.1, 0.25, 1] }}
-      className={`fixed left-0 right-0 z-50 transition-all duration-500 ${
-        showSolid ? 'glass top-0' : 'bg-transparent top-10'
+      className={`fixed left-0 right-0 z-50 transition-all duration-300 top-0 ${
+        showSolid ? 'glass' : 'bg-transparent'
       }`}
     >
-      {/* Announcement bar */}
-      {!showSolid && (
-        <div className="absolute -top-10 left-0 right-0 bg-accent text-white text-center text-[11px] py-2.5 px-4 font-body font-medium tracking-wider uppercase">
-          Бесплатная доставка при заказе от 5000 ₽ &nbsp;·&nbsp; Сертификаты GMP и ISO &nbsp;·&nbsp; Консультация бесплатно
-        </div>
-      )}
       <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
         <div className="flex items-center justify-between h-20">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-1 no-underline group">
-            <span className={`text-2xl font-heading font-medium tracking-tight transition-colors duration-300 ${showSolid ? 'text-charcoal' : 'text-white'}`}>
-              Eco<span className="italic text-accent">Element</span>
+            <span className={`text-xl font-heading font-bold transition-colors duration-300 ${showSolid ? 'text-charcoal' : 'text-white'}`}>
+              Eco<span className="text-accent">Element</span>
             </span>
           </Link>
 

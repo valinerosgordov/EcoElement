@@ -1,75 +1,73 @@
 @import "tailwindcss";
 
 @theme {
-  /* ─── Colors — Warm pharma-premium palette ─── */
-  --color-primary: #1A1A2E;
-  --color-primary-light: #2D2D44;
-  --color-primary-dark: #0F0F1A;
-  --color-accent: #7C3AED;
-  --color-accent-light: #A78BFA;
-  --color-accent-dark: #5B21B6;
-  --color-cream: #FAF8F5;
-  --color-warm-white: #FEFCF9;
-  --color-offwhite: #FAF8F5;
-  --color-warm-gray: #6B6B7B;
-  --color-charcoal: #1A1A2E;
-  --color-light-gray: #F0EEEB;
-  --color-border: #E8E6E3;
-  --color-border-dark: #D4D2CF;
-  --color-success: #059669;
-  --color-warning: #D97706;
-  --color-star: #F59E0B;
-  --color-danger: #DC2626;
+  /* Colors — warm pharma palette, human-crafted feel */
+  --color-primary: #1B3A4B;
+  --color-primary-light: #2A5468;
+  --color-primary-dark: #0F2530;
+  --color-accent: #C45D3E;
+  --color-accent-light: #D4836B;
+  --color-accent-dark: #A84A2F;
+  --color-cream: #F9F6F2;
+  --color-warm-white: #FDFBF8;
+  --color-offwhite: #F9F6F2;
+  --color-warm-gray: #7A7572;
+  --color-charcoal: #2C2825;
+  --color-light-gray: #EFECEA;
+  --color-border: #E3DFDB;
+  --color-border-dark: #D1CBC6;
+  --color-success: #3A7D5C;
+  --color-warning: #C89030;
+  --color-star: #D4A830;
+  --color-danger: #C44B3E;
 
   /* Legacy aliases */
-  --color-forest: #1A1A2E;
-  --color-forest-light: #2D2D44;
-  --color-forest-dark: #0F0F1A;
-  --color-deep-green: #0F0F1A;
-  --color-gold: #7C3AED;
-  --color-gold-light: #A78BFA;
-  --color-gold-dark: #5B21B6;
-  --color-amber: #FAF8F5;
-  --color-sage: #E8E6E3;
-  --color-sage-dark: #D4D2CF;
-  --color-emerald-glow: #059669;
-  --color-info: #A78BFA;
-  --color-info-light: #C4B5FD;
+  --color-forest: #1B3A4B;
+  --color-forest-light: #2A5468;
+  --color-forest-dark: #0F2530;
+  --color-deep-green: #0F2530;
+  --color-gold: #C45D3E;
+  --color-gold-light: #D4836B;
+  --color-gold-dark: #A84A2F;
+  --color-amber: #F9F6F2;
+  --color-sage: #E3DFDB;
+  --color-sage-dark: #D1CBC6;
+  --color-emerald-glow: #3A7D5C;
+  --color-info: #D4836B;
+  --color-info-light: #E0A08A;
 
-  /* ─── Typography — Editorial serif + clean sans ─── */
-  --font-heading: "Cormorant Garamond", "Georgia", serif;
+  /* Typography — one clean sans-serif, no pretentious serif */
+  --font-heading: "DM Sans", "Inter", system-ui, sans-serif;
   --font-body: "Inter", system-ui, sans-serif;
-  --font-accent: "Cormorant Garamond", "Georgia", serif;
+  --font-accent: "DM Sans", "Georgia", serif;
 
-  /* ─── Shadows ─── */
-  --shadow-card: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.02);
-  --shadow-hover: 0 8px 25px rgba(0,0,0,0.08), 0 3px 6px rgba(0,0,0,0.03);
-  --shadow-elevated: 0 20px 40px rgba(0,0,0,0.1), 0 4px 12px rgba(0,0,0,0.04);
+  /* Shadows — subtle, warm */
+  --shadow-card: 0 1px 3px rgba(44,40,37,0.04);
+  --shadow-hover: 0 6px 20px rgba(44,40,37,0.08);
+  --shadow-elevated: 0 12px 32px rgba(44,40,37,0.1);
   --shadow-inner-light: inset 0 1px 0 rgba(255,255,255,0.1);
 
-  /* ─── Animations ─── */
-  --animate-fade-in: fade-in 0.8s ease-out forwards;
-  --animate-slide-up: slide-up 0.8s ease-out forwards;
+  /* Animations */
+  --animate-fade-in: fade-in 0.6s ease-out forwards;
+  --animate-slide-up: slide-up 0.6s ease-out forwards;
   --animate-float: float 8s ease-in-out infinite;
 }
 
-/* Keyframes */
 @keyframes fade-in {
   from { opacity: 0; }
   to { opacity: 1; }
 }
 
 @keyframes slide-up {
-  from { opacity: 0; transform: translateY(30px); }
+  from { opacity: 0; transform: translateY(20px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes float {
   0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-10px); }
+  50% { transform: translateY(-6px); }
 }
 
-/* ─── Base ─── */
 @layer base {
   html {
     scroll-behavior: smooth;
@@ -78,118 +76,99 @@
   }
 
   body {
-    @apply bg-cream text-warm-gray font-body antialiased;
+    @apply bg-cream text-charcoal font-body antialiased;
     margin: 0;
     min-height: 100vh;
-    font-size: 16px;
+    font-size: 15px;
     line-height: 1.65;
-    letter-spacing: 0.01em;
   }
 
   h1, h2, h3, h4, h5, h6 {
     @apply font-heading text-charcoal;
-    font-weight: 500;
-    line-height: 1.15;
-  }
-
-  h1 {
-    font-size: clamp(2.5rem, 5vw, 4.5rem);
-    letter-spacing: -0.02em;
-  }
-
-  h2 {
-    font-size: clamp(2rem, 4vw, 3.25rem);
-    letter-spacing: -0.015em;
-  }
-
-  h3 {
-    font-size: clamp(1.25rem, 2vw, 1.75rem);
-    letter-spacing: -0.01em;
+    font-weight: 600;
+    line-height: 1.2;
   }
 
   p {
-    line-height: 1.75;
-    color: #6B6B7B;
+    line-height: 1.7;
+    color: #7A7572;
   }
 
   a {
-    @apply text-accent transition-colors duration-200;
+    @apply text-primary transition-colors duration-200;
   }
-
   a:hover {
-    @apply text-accent-dark;
+    @apply text-accent;
   }
 
   ::selection {
-    background: rgba(124, 58, 237, 0.12);
-    color: #1A1A2E;
+    background: rgba(196, 93, 62, 0.15);
+    color: #2C2825;
   }
 
   ::-webkit-scrollbar { width: 5px; }
   ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: rgba(26, 26, 46, 0.15); border-radius: 3px; }
-  ::-webkit-scrollbar-thumb:hover { background: rgba(26, 26, 46, 0.3); }
+  ::-webkit-scrollbar-thumb { background: rgba(44,40,37,0.15); border-radius: 3px; }
 }
 
-/* ─── Utilities ─── */
 @layer utilities {
   .text-gradient-gold {
-    background: linear-gradient(135deg, #7C3AED, #A78BFA);
+    background: linear-gradient(135deg, #C45D3E, #D4836B);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
   }
 
   .text-gradient-green {
-    background: linear-gradient(135deg, #1A1A2E, #2D2D44);
+    background: linear-gradient(135deg, #1B3A4B, #2A5468);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
   }
 
   .bg-gradient-hero {
-    background: linear-gradient(160deg, #0F0F1A 0%, #1A1A2E 50%, #2D2D44 100%);
+    background: linear-gradient(155deg, #0F2530 0%, #1B3A4B 45%, #2A5468 100%);
   }
 
   .bg-gradient-dark {
-    background: linear-gradient(180deg, #0F0F1A 0%, #1A1A2E 100%);
+    background: linear-gradient(180deg, #0F2530 0%, #1B3A4B 100%);
   }
 
   .bg-gradient-section {
-    background: linear-gradient(180deg, #FAF8F5 0%, #F0EEEB 100%);
+    background: linear-gradient(180deg, #F9F6F2 0%, #EFECEA 100%);
   }
 
   .glass {
-    background: rgba(254, 252, 249, 0.92);
-    backdrop-filter: blur(20px) saturate(180%);
-    -webkit-backdrop-filter: blur(20px) saturate(180%);
-    border-bottom: 1px solid rgba(232, 230, 227, 0.8);
+    background: rgba(253, 251, 248, 0.95);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid rgba(227, 223, 219, 0.6);
   }
 
   .glass-dark {
-    background: rgba(26, 26, 46, 0.92);
-    backdrop-filter: blur(20px) saturate(180%);
-    -webkit-backdrop-filter: blur(20px) saturate(180%);
-    border: 1px solid rgba(255, 255, 255, 0.06);
+    background: rgba(27, 58, 75, 0.95);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
   }
 
   .card-luxury {
     background: #FFFFFF;
-    border: 1px solid #E8E6E3;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.03);
-    border-radius: 16px;
-    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    border: 1px solid #E3DFDB;
+    box-shadow: 0 1px 2px rgba(44,40,37,0.03);
+    border-radius: 12px;
+    transition: all 0.3s ease;
   }
 
   .card-luxury:hover {
-    border-color: #D4D2CF;
-    box-shadow: 0 12px 30px rgba(0,0,0,0.08);
-    transform: translateY(-4px);
+    border-color: #D1CBC6;
+    box-shadow: 0 8px 24px rgba(44,40,37,0.07);
+    transform: translateY(-3px);
   }
 
   .divider-gold {
     height: 2px;
-    background: linear-gradient(90deg, transparent, #7C3AED, transparent);
+    background: #C45D3E;
+    border-radius: 1px;
   }
 
   .line-clamp-2 {
