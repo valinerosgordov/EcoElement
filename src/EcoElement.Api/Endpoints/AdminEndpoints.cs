@@ -15,39 +15,39 @@ public static class AdminEndpoints
             .RequireAuthorization("Admin");
 
         // Dashboard
-        group.MapGet("/dashboard", async (OrderService orderService) =>
+        group.MapGet("/dashboard", async (OrderService orderService, CancellationToken ct) =>
         {
-            var result = await orderService.GetDashboardAsync();
+            var result = await orderService.GetDashboardAsync(ct);
             return result.Match(
                 dashboard => Results.Ok(dashboard),
                 error => Results.BadRequest(new { error }));
         });
 
         // Orders management
-        group.MapGet("/orders", async (OrderStatus? status, OrderService orderService) =>
+        group.MapGet("/orders", async (OrderStatus? status, OrderService orderService, CancellationToken ct) =>
         {
-            var result = await orderService.GetAllAsync(status);
+            var result = await orderService.GetAllAsync(status, ct);
             return result.Match(
                 orders => Results.Ok(orders),
                 error => Results.BadRequest(new { error }));
         });
 
-        group.MapPut("/orders/{id:int}/status", async (int id, UpdateOrderStatusDto dto, OrderService orderService) =>
+        group.MapPut("/orders/{id:int}/status", async (int id, UpdateOrderStatusDto dto, OrderService orderService, CancellationToken ct) =>
         {
-            var result = await orderService.UpdateStatusAsync(id, dto.Status);
+            var result = await orderService.UpdateStatusAsync(id, dto.Status, ct);
             return result.Match(
                 order => Results.Ok(order),
                 error => Results.NotFound(new { error }));
         });
 
-        // Products management (CRUD)
-        group.MapGet("/products", async (ProductService productService) =>
+        // Products management (CRUD) — unfiltered, admin sees all including unavailable
+        group.MapGet("/products", async (IProductRepository repo, CancellationToken ct) =>
         {
-            var products = await productService.GetAllAsync();
+            var products = await repo.GetAllIncludingUnavailableAsync(ct);
             return Results.Ok(products);
         });
 
-        group.MapPost("/products", async (AdminCreateProductDto dto, IProductRepository repo) =>
+        group.MapPost("/products", async (AdminCreateProductDto dto, IProductRepository repo, CancellationToken ct) =>
         {
             var product = new Product
             {
@@ -64,13 +64,13 @@ public static class AdminEndpoints
                 SortOrder = dto.SortOrder,
             };
 
-            await repo.AddAsync(product);
+            await repo.AddAsync(product, ct);
             return Results.Created($"/api/products/{product.Slug}", product);
         });
 
-        group.MapPut("/products/{id:int}", async (int id, AdminCreateProductDto dto, IProductRepository repo) =>
+        group.MapPut("/products/{id:int}", async (int id, AdminCreateProductDto dto, IProductRepository repo, CancellationToken ct) =>
         {
-            var product = await repo.GetByIdAsync(id);
+            var product = await repo.GetByIdAsync(id, ct);
             if (product is null)
                 return Results.NotFound(new { error = "Продукт не найден" });
 
@@ -86,43 +86,43 @@ public static class AdminEndpoints
             product.IsAvailable = dto.IsAvailable;
             product.SortOrder = dto.SortOrder;
 
-            await repo.UpdateAsync(product);
+            await repo.UpdateAsync(product, ct);
             return Results.Ok(product);
         });
 
-        group.MapDelete("/products/{id:int}", async (int id, IProductRepository repo) =>
+        group.MapDelete("/products/{id:int}", async (int id, IProductRepository repo, CancellationToken ct) =>
         {
-            var product = await repo.GetByIdAsync(id);
+            var product = await repo.GetByIdAsync(id, ct);
             if (product is null)
                 return Results.NotFound(new { error = "Продукт не найден" });
 
-            await repo.DeleteAsync(id);
+            await repo.DeleteAsync(id, ct);
             return Results.NoContent();
         });
 
         // Reviews management
-        group.MapGet("/reviews", async (ReviewService reviewService) =>
+        group.MapGet("/reviews", async (ReviewService reviewService, CancellationToken ct) =>
         {
-            var reviews = await reviewService.GetAllAsync();
+            var reviews = await reviewService.GetAllAsync(ct);
             return Results.Ok(reviews);
         });
 
-        group.MapPut("/reviews/{id:int}/approve", async (int id, IReviewRepository repo) =>
+        group.MapPut("/reviews/{id:int}/approve", async (int id, IReviewRepository repo, CancellationToken ct) =>
         {
-            await repo.ApproveAsync(id);
+            await repo.ApproveAsync(id, ct);
             return Results.Ok();
         });
 
-        group.MapDelete("/reviews/{id:int}", async (int id, IReviewRepository repo) =>
+        group.MapDelete("/reviews/{id:int}", async (int id, IReviewRepository repo, CancellationToken ct) =>
         {
-            await repo.DeleteAsync(id);
+            await repo.DeleteAsync(id, ct);
             return Results.NoContent();
         });
 
         // Users management
-        group.MapGet("/users", async (IUserRepository repo) =>
+        group.MapGet("/users", async (IUserRepository repo, CancellationToken ct) =>
         {
-            var users = await repo.GetAllAsync();
+            var users = await repo.GetAllAsync(ct);
             return Results.Ok(users.Select(AuthService.MapToDto));
         });
     }

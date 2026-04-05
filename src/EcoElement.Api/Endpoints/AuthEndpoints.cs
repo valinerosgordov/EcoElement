@@ -11,79 +11,76 @@ public static class AuthEndpoints
     {
         var group = app.MapGroup("/api/auth").WithTags("Auth");
 
-        group.MapPost("/register", async (RegisterDto dto, AuthService authService, JwtTokenService jwtService) =>
+        group.MapPost("/register", async (RegisterDto dto, AuthService authService, JwtTokenService jwtService, CancellationToken ct) =>
         {
-            var result = await authService.RegisterAsync(dto);
-            return result.Match(
-                user =>
-                {
-                    var accessToken = jwtService.GenerateAccessToken(user);
-                    var refreshToken = JwtTokenService.GenerateRefreshToken();
-                    authService.SaveRefreshTokenAsync(user, refreshToken, JwtTokenService.RefreshTokenExpiry).GetAwaiter().GetResult();
+            var result = await authService.RegisterAsync(dto, ct);
+            if (!result.IsSuccess)
+                return Results.BadRequest(new { error = result.Error });
 
-                    return Results.Ok(new AuthResponseDto
-                    {
-                        AccessToken = accessToken,
-                        RefreshToken = refreshToken,
-                        User = AuthService.MapToDto(user),
-                    });
-                },
-                error => Results.BadRequest(new { error }));
+            var user = result.Value!;
+            var accessToken = jwtService.GenerateAccessToken(user);
+            var refreshToken = JwtTokenService.GenerateRefreshToken();
+            await authService.SaveRefreshTokenAsync(user, refreshToken, JwtTokenService.RefreshTokenExpiry, ct);
+
+            return Results.Ok(new AuthResponseDto
+            {
+                AccessToken = accessToken,
+                RefreshToken = refreshToken,
+                User = AuthService.MapToDto(user),
+            });
         });
 
-        group.MapPost("/login", async (LoginDto dto, AuthService authService, JwtTokenService jwtService) =>
+        group.MapPost("/login", async (LoginDto dto, AuthService authService, JwtTokenService jwtService, CancellationToken ct) =>
         {
-            var result = await authService.LoginAsync(dto);
-            return result.Match(
-                user =>
-                {
-                    var accessToken = jwtService.GenerateAccessToken(user);
-                    var refreshToken = JwtTokenService.GenerateRefreshToken();
-                    authService.SaveRefreshTokenAsync(user, refreshToken, JwtTokenService.RefreshTokenExpiry).GetAwaiter().GetResult();
+            var result = await authService.LoginAsync(dto, ct);
+            if (!result.IsSuccess)
+                return Results.BadRequest(new { error = result.Error });
 
-                    return Results.Ok(new AuthResponseDto
-                    {
-                        AccessToken = accessToken,
-                        RefreshToken = refreshToken,
-                        User = AuthService.MapToDto(user),
-                    });
-                },
-                error => Results.BadRequest(new { error }));
+            var user = result.Value!;
+            var accessToken = jwtService.GenerateAccessToken(user);
+            var refreshToken = JwtTokenService.GenerateRefreshToken();
+            await authService.SaveRefreshTokenAsync(user, refreshToken, JwtTokenService.RefreshTokenExpiry, ct);
+
+            return Results.Ok(new AuthResponseDto
+            {
+                AccessToken = accessToken,
+                RefreshToken = refreshToken,
+                User = AuthService.MapToDto(user),
+            });
         });
 
-        group.MapPost("/refresh", async (RefreshTokenDto dto, AuthService authService, JwtTokenService jwtService) =>
+        group.MapPost("/refresh", async (RefreshTokenDto dto, AuthService authService, JwtTokenService jwtService, CancellationToken ct) =>
         {
-            var result = await authService.RefreshAsync(dto.RefreshToken);
-            return result.Match(
-                user =>
-                {
-                    var accessToken = jwtService.GenerateAccessToken(user);
-                    var newRefreshToken = JwtTokenService.GenerateRefreshToken();
-                    authService.SaveRefreshTokenAsync(user, newRefreshToken, JwtTokenService.RefreshTokenExpiry).GetAwaiter().GetResult();
+            var result = await authService.RefreshAsync(dto.RefreshToken, ct);
+            if (!result.IsSuccess)
+                return Results.Unauthorized();
 
-                    return Results.Ok(new AuthResponseDto
-                    {
-                        AccessToken = accessToken,
-                        RefreshToken = newRefreshToken,
-                        User = AuthService.MapToDto(user),
-                    });
-                },
-                error => Results.Unauthorized());
+            var user = result.Value!;
+            var accessToken = jwtService.GenerateAccessToken(user);
+            var newRefreshToken = JwtTokenService.GenerateRefreshToken();
+            await authService.SaveRefreshTokenAsync(user, newRefreshToken, JwtTokenService.RefreshTokenExpiry, ct);
+
+            return Results.Ok(new AuthResponseDto
+            {
+                AccessToken = accessToken,
+                RefreshToken = newRefreshToken,
+                User = AuthService.MapToDto(user),
+            });
         });
 
-        group.MapGet("/me", async (ClaimsPrincipal claims, AuthService authService) =>
+        group.MapGet("/me", async (ClaimsPrincipal claims, AuthService authService, CancellationToken ct) =>
         {
             var userId = int.Parse(claims.FindFirstValue(ClaimTypes.NameIdentifier)!);
-            var result = await authService.GetProfileAsync(userId);
+            var result = await authService.GetProfileAsync(userId, ct);
             return result.Match(
                 user => Results.Ok(user),
                 error => Results.NotFound(new { error }));
         }).RequireAuthorization();
 
-        group.MapPut("/me", async (UpdateProfileDto dto, ClaimsPrincipal claims, AuthService authService) =>
+        group.MapPut("/me", async (UpdateProfileDto dto, ClaimsPrincipal claims, AuthService authService, CancellationToken ct) =>
         {
             var userId = int.Parse(claims.FindFirstValue(ClaimTypes.NameIdentifier)!);
-            var result = await authService.UpdateProfileAsync(userId, dto);
+            var result = await authService.UpdateProfileAsync(userId, dto, ct);
             return result.Match(
                 user => Results.Ok(user),
                 error => Results.BadRequest(new { error }));

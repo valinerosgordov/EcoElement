@@ -12,19 +12,19 @@ public static class OrderEndpoints
             .WithTags("Orders")
             .RequireAuthorization();
 
-        group.MapPost("/", async (CreateOrderDto dto, ClaimsPrincipal claims, OrderService orderService) =>
+        group.MapPost("/", async (CreateOrderDto dto, ClaimsPrincipal claims, OrderService orderService, CancellationToken ct) =>
         {
             var userId = int.Parse(claims.FindFirstValue(ClaimTypes.NameIdentifier)!);
-            var result = await orderService.CreateAsync(userId, dto);
+            var result = await orderService.CreateAsync(userId, dto, ct);
             return result.Match(
                 order => Results.Created($"/api/orders/{order.Id}", order),
                 error => Results.BadRequest(new { error }));
         });
 
-        group.MapGet("/", async (ClaimsPrincipal claims, OrderService orderService) =>
+        group.MapGet("/", async (ClaimsPrincipal claims, OrderService orderService, CancellationToken ct) =>
         {
             var userId = int.Parse(claims.FindFirstValue(ClaimTypes.NameIdentifier)!);
-            var result = await orderService.GetByUserAsync(userId);
+            var result = await orderService.GetByUserAsync(userId, ct);
             return result.Match(
                 orders => Results.Ok(orders),
                 error => Results.BadRequest(new { error }));

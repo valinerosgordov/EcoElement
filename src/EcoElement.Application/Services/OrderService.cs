@@ -26,12 +26,12 @@ public sealed class OrderService(
 
         decimal total = 0;
 
+        var products = await productRepository.GetAllIncludingUnavailableAsync(ct);
+        var productMap = products.ToDictionary(p => p.Id);
+
         foreach (var item in dto.Items)
         {
-            var products = await productRepository.GetAllAsync(ct: ct);
-            var product = products.FirstOrDefault(p => p.Id == item.ProductId);
-
-            if (product is null)
+            if (!productMap.TryGetValue(item.ProductId, out var product))
                 return Result<OrderDto>.Failure($"Продукт с ID {item.ProductId} не найден");
 
             if (!product.IsAvailable)
@@ -51,16 +51,18 @@ public sealed class OrderService(
         order.TotalAmount = total;
 
         var created = await orderRepository.AddAsync(order, ct);
-        return Result<OrderDto>.Success(await MapToDto(created, ct));
+        return Result<OrderDto>.Success(MapToDto(created, productMap));
     }
 
     public async Task<Result<List<OrderDto>>> GetByUserAsync(int userId, CancellationToken ct = default)
     {
         var orders = await orderRepository.GetByUserIdAsync(userId, ct);
-        var dtos = new List<OrderDto>(orders.Count);
+        var products = await productRepository.GetAllIncludingUnavailableAsync(ct);
+        var productMap = products.ToDictionary(p => p.Id);
 
+        var dtos = new List<OrderDto>(orders.Count);
         foreach (var order in orders)
-            dtos.Add(await MapToDto(order, ct));
+            dtos.Add(MapToDto(order, productMap));
 
         return Result<List<OrderDto>>.Success(dtos);
     }
@@ -68,10 +70,12 @@ public sealed class OrderService(
     public async Task<Result<List<AdminOrderDto>>> GetAllAsync(OrderStatus? status = null, CancellationToken ct = default)
     {
         var orders = await orderRepository.GetAllAsync(status, ct);
-        var dtos = new List<AdminOrderDto>(orders.Count);
+        var products = await productRepository.GetAllIncludingUnavailableAsync(ct);
+        var productMap = products.ToDictionary(p => p.Id);
 
+        var dtos = new List<AdminOrderDto>(orders.Count);
         foreach (var order in orders)
-            dtos.Add(await MapToAdminDto(order, ct));
+            dtos.Add(await MapToAdminDto(order, productMap, ct));
 
         return Result<List<AdminOrderDto>>.Success(dtos);
     }
@@ -86,7 +90,9 @@ public sealed class OrderService(
         order.UpdatedAt = DateTime.UtcNow;
         await orderRepository.UpdateAsync(order, ct);
 
-        return Result<AdminOrderDto>.Success(await MapToAdminDto(order, ct));
+        var products = await productRepository.GetAllIncludingUnavailableAsync(ct);
+        var productMap = products.ToDictionary(p => p.Id);
+        return Result<AdminOrderDto>.Success(await MapToAdminDto(order, productMap, ct));
     }
 
     public async Task<Result<DashboardDto>> GetDashboardAsync(CancellationToken ct = default)
@@ -94,13 +100,14 @@ public sealed class OrderService(
         var totalOrders = await orderRepository.GetCountAsync(ct: ct);
         var pendingOrders = await orderRepository.GetCountAsync(OrderStatus.Pending, ct);
         var totalRevenue = await orderRepository.GetTotalRevenueAsync(ct);
-        var products = await productRepository.GetAllAsync(ct: ct);
+        var products = await productRepository.GetAllIncludingUnavailableAsync(ct);
+        var productMap = products.ToDictionary(p => p.Id);
         var users = await userRepository.GetAllAsync(ct);
         var recentOrders = await orderRepository.GetAllAsync(ct: ct);
 
         var recentDtos = new List<AdminOrderDto>();
         foreach (var order in recentOrders.Take(10))
-            recentDtos.Add(await MapToAdminDto(order, ct));
+            recentDtos.Add(await MapToAdminDto(order, productMap, ct));
 
         return Result<DashboardDto>.Success(new DashboardDto
         {
@@ -113,13 +120,12 @@ public sealed class OrderService(
         });
     }
 
-    private async Task<OrderDto> MapToDto(Order order, CancellationToken ct)
+    private static OrderDto MapToDto(Order order, IReadOnlyDictionary<int, Product> productMap)
     {
-        var items = new List<OrderItemDto>();
+        var items = new List<OrderItemDto>(order.Items.Count);
         foreach (var item in order.Items)
         {
-            var products = await productRepository.GetAllAsync(ct: ct);
-            var product = products.FirstOrDefault(p => p.Id == item.ProductId);
+            productMap.TryGetValue(item.ProductId, out var product);
             items.Add(new OrderItemDto
             {
                 ProductId = item.ProductId,
@@ -144,9 +150,9 @@ public sealed class OrderService(
         };
     }
 
-    private async Task<AdminOrderDto> MapToAdminDto(Order order, CancellationToken ct)
+    private async Task<AdminOrderDto> MapToAdminDto(Order order, IReadOnlyDictionary<int, Product> productMap, CancellationToken ct)
     {
-        var dto = await MapToDto(order, ct);
+        var dto = MapToDto(order, productMap);
         var user = await userRepository.GetByIdAsync(order.UserId, ct);
 
         return new AdminOrderDto

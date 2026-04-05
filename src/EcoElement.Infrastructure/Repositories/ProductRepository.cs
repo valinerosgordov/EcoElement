@@ -19,6 +19,11 @@ public sealed class ProductRepository(AppDbContext db) : IProductRepository
         return await query.OrderBy(p => p.SortOrder).ThenBy(p => p.Name).ToListAsync(ct);
     }
 
+    public async Task<IReadOnlyList<Product>> GetAllIncludingUnavailableAsync(CancellationToken ct = default)
+    {
+        return await db.Products.OrderBy(p => p.SortOrder).ThenBy(p => p.Name).ToListAsync(ct);
+    }
+
     public async Task<Product?> GetBySlugAsync(string slug, CancellationToken ct = default)
     {
         return await db.Products.FirstOrDefaultAsync(p => p.Slug == slug, ct);
