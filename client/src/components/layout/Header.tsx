@@ -68,7 +68,7 @@ export function Header() {
               >
                 <Link
                   to={item.href}
-                  className={`px-4 py-2 text-[13px] font-body font-medium tracking-wide transition-all duration-200 no-underline rounded-full ${
+                  className={`px-3 py-2 text-[14px] font-medium transition-colors duration-200 no-underline ${
                     showSolid
                       ? location.pathname === item.href ? 'text-accent' : 'text-charcoal/70 hover:text-charcoal'
                       : location.pathname === item.href ? 'text-white' : 'text-white/60 hover:text-white'

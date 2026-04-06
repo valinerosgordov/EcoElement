@@ -3,7 +3,6 @@ import { TrustMarquee } from '../components/sections/TrustMarquee';
 import { AboutSection } from '../components/sections/AboutSection';
 import { ProductsSection } from '../components/sections/ProductsSection';
 import { TechnologySection } from '../components/sections/TechnologySection';
-import { AudienceSection } from '../components/sections/AudienceSection';
 import { TestimonialsSection } from '../components/sections/TestimonialsSection';
 import { ContactSection } from '../components/sections/ContactSection';
 
@@ -12,10 +11,9 @@ export function HomePage() {
     <>
       <HeroSection />
       <TrustMarquee />
-      <AboutSection />
       <ProductsSection />
+      <AboutSection />
       <TechnologySection />
-      <AudienceSection />
       <TestimonialsSection />
       <ContactSection />
     </>

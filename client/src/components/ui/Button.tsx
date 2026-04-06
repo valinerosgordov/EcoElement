@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion';
 import type { ReactNode } from 'react';
 
 interface Props {
@@ -12,10 +11,10 @@ interface Props {
 }
 
 const variants = {
-  primary: 'bg-accent text-white hover:bg-accent-dark',
-  secondary: 'bg-charcoal text-white hover:bg-primary',
-  outline: 'border border-charcoal/15 text-charcoal hover:bg-charcoal hover:text-white',
-  ghost: 'text-charcoal hover:bg-charcoal/5',
+  primary: 'bg-primary text-white hover:bg-primary-dark',
+  secondary: 'bg-accent text-white hover:bg-accent-dark',
+  outline: 'border border-primary/20 text-primary hover:bg-primary hover:text-white hover:border-primary',
+  ghost: 'text-primary hover:bg-primary/5',
 };
 
 const sizes = {
@@ -26,14 +25,13 @@ const sizes = {
 
 export function Button({ variant = 'primary', size = 'md', children, className = '', onClick, type, disabled }: Props) {
   return (
-    <motion.button
-      whileTap={{ scale: 0.98 }}
-      className={`inline-flex items-center justify-center rounded-lg font-body font-medium transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${variants[variant]} ${sizes[size]} ${className}`}
+    <button
+      className={`inline-flex items-center justify-center rounded-md font-medium transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] ${variants[variant]} ${sizes[size]} ${className}`}
       onClick={onClick}
       type={type}
       disabled={disabled}
     >
       {children}
-    </motion.button>
+    </button>
   );
 }
