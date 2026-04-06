@@ -1,7 +1,7 @@
 import type {
   Product, Review, ReviewFormData, Inquiry, Certificate, Promotion,
   AuthResponse, LoginData, RegisterData, UpdateProfileData, User,
-  Order, CreateOrderData, AdminOrder, Dashboard,
+  Order, CreateOrderData, CreateGuestOrderData, AdminOrder, Dashboard,
 } from '../types';
 
 const BASE_URL = '/api';
@@ -118,6 +118,7 @@ export const api = {
   },
   orders: {
     create: (data: CreateOrderData) => postJson<Order>('/orders/', data, true),
+    createGuest: (data: CreateGuestOrderData) => postJson<Order>('/orders/guest', data),
     getAll: () => fetchJson<Order[]>('/orders/', true),
   },
   admin: {

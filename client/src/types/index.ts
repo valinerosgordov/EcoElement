@@ -120,6 +120,15 @@ export interface CreateOrderData {
   items: { productId: number; quantity: number }[];
 }
 
+export interface CreateGuestOrderData {
+  name: string;
+  phone: string;
+  email?: string;
+  shippingAddress: string;
+  comment?: string;
+  items: { productId: number; quantity: number }[];
+}
+
 export interface AdminOrder extends Order {
   customerName: string;
   customerEmail: string;

@@ -12,6 +12,15 @@ public static class OrderEndpoints
             .WithTags("Orders")
             .RequireAuthorization();
 
+        // Guest order — no auth required
+        app.MapPost("/api/orders/guest", async (CreateGuestOrderDto dto, OrderService orderService, CancellationToken ct) =>
+        {
+            var result = await orderService.CreateGuestAsync(dto, ct);
+            return result.Match(
+                order => Results.Created($"/api/orders/{order.Id}", order),
+                error => Results.BadRequest(new { error }));
+        }).WithTags("Orders");
+
         group.MapPost("/", async (CreateOrderDto dto, ClaimsPrincipal claims, OrderService orderService, CancellationToken ct) =>
         {
             var userId = int.Parse(claims.FindFirstValue(ClaimTypes.NameIdentifier)!);

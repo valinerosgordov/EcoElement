@@ -54,6 +54,51 @@ public sealed class OrderService(
         return Result<OrderDto>.Success(MapToDto(created, productMap));
     }
 
+    public async Task<Result<OrderDto>> CreateGuestAsync(CreateGuestOrderDto dto, CancellationToken ct = default)
+    {
+        if (dto.Items.Count == 0)
+            return Result<OrderDto>.Failure("Корзина пуста");
+
+        var order = new Order
+        {
+            UserId = null,
+            ShippingAddress = dto.ShippingAddress,
+            Phone = dto.Phone,
+            Comment = dto.Comment,
+            GuestName = dto.Name,
+            GuestEmail = dto.Email,
+        };
+
+        decimal total = 0;
+
+        var products = await productRepository.GetAllIncludingUnavailableAsync(ct);
+        var productMap = products.ToDictionary(p => p.Id);
+
+        foreach (var item in dto.Items)
+        {
+            if (!productMap.TryGetValue(item.ProductId, out var product))
+                return Result<OrderDto>.Failure($"Продукт с ID {item.ProductId} не найден");
+
+            if (!product.IsAvailable)
+                return Result<OrderDto>.Failure($"Продукт «{product.Name}» недоступен");
+
+            var unitPrice = product.Price ?? 0;
+            total += unitPrice * item.Quantity;
+
+            order.Items.Add(new OrderItem
+            {
+                ProductId = item.ProductId,
+                Quantity = item.Quantity,
+                UnitPrice = unitPrice,
+            });
+        }
+
+        order.TotalAmount = total;
+
+        var created = await orderRepository.AddAsync(order, ct);
+        return Result<OrderDto>.Success(MapToDto(created, productMap));
+    }
+
     public async Task<Result<List<OrderDto>>> GetByUserAsync(int userId, CancellationToken ct = default)
     {
         var orders = await orderRepository.GetByUserIdAsync(userId, ct);
@@ -153,7 +198,15 @@ public sealed class OrderService(
     private async Task<AdminOrderDto> MapToAdminDto(Order order, IReadOnlyDictionary<int, Product> productMap, CancellationToken ct)
     {
         var dto = MapToDto(order, productMap);
-        var user = await userRepository.GetByIdAsync(order.UserId, ct);
+        User? user = order.UserId.HasValue
+            ? await userRepository.GetByIdAsync(order.UserId.Value, ct)
+            : null;
+
+        var customerName = user is not null
+            ? $"{user.FirstName} {user.LastName}".Trim()
+            : order.GuestName ?? "Гость";
+
+        var customerEmail = user?.Email ?? order.GuestEmail ?? "";
 
         return new AdminOrderDto
         {
@@ -164,8 +217,8 @@ public sealed class OrderService(
             Phone = dto.Phone,
             Comment = dto.Comment,
             CreatedAt = dto.CreatedAt,
-            CustomerName = user is not null ? $"{user.FirstName} {user.LastName}".Trim() : "Неизвестный",
-            CustomerEmail = user?.Email ?? "",
+            CustomerName = customerName,
+            CustomerEmail = customerEmail,
             Items = dto.Items,
         };
     }

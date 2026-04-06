@@ -5,13 +5,15 @@ namespace EcoElement.Domain.Entities;
 public sealed class Order
 {
     public int Id { get; set; }
-    public int UserId { get; set; }
+    public int? UserId { get; set; }
     public User? User { get; set; }
     public OrderStatus Status { get; set; } = OrderStatus.Pending;
     public decimal TotalAmount { get; set; }
     public string? ShippingAddress { get; set; }
     public string? Phone { get; set; }
     public string? Comment { get; set; }
+    public string? GuestName { get; set; }
+    public string? GuestEmail { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? UpdatedAt { get; set; }
 

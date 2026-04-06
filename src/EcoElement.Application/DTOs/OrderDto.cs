@@ -32,6 +32,16 @@ public sealed record CreateOrderDto
     public required List<CreateOrderItemDto> Items { get; init; }
 }
 
+public sealed record CreateGuestOrderDto
+{
+    public required string Name { get; init; }
+    public required string Phone { get; init; }
+    public string? Email { get; init; }
+    public required string ShippingAddress { get; init; }
+    public string? Comment { get; init; }
+    public required List<CreateOrderItemDto> Items { get; init; }
+}
+
 public sealed record CreateOrderItemDto
 {
     public int ProductId { get; init; }
