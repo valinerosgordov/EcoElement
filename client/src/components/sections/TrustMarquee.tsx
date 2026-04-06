@@ -1,20 +1,20 @@
 export function TrustMarquee() {
   return (
-    <div className="bg-white border-y border-border py-6">
+    <div className="bg-cream py-8">
       <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
-        <div className="flex flex-wrap items-center justify-center gap-x-10 gap-y-3">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
           {[
-            'Разработано с СО РАН',
-            'Сертификат GMP',
-            'ISO 9001',
-            '100% натуральный состав',
-            'Клинически протестировано',
+            { icon: '🔬', label: '10+ лет', sub: 'исследований' },
+            { icon: '🌿', label: '100%', sub: 'натуральный' },
+            { icon: '✓', label: 'GMP', sub: 'сертификат' },
+            { icon: '🧪', label: 'СО РАН', sub: 'научная база' },
+            { icon: '🛡️', label: '0', sub: 'побочных эффектов' },
+            { icon: '👨‍👩‍👧', label: 'Для всей', sub: 'семьи' },
           ].map((item) => (
-            <div key={item} className="flex items-center gap-2">
-              <svg className="w-4 h-4 text-accent shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-              </svg>
-              <span className="text-[13px] text-charcoal font-medium">{item}</span>
+            <div key={item.label} className="text-center">
+              <span className="text-2xl mb-2 block">{item.icon}</span>
+              <p className="text-[15px] font-bold text-charcoal">{item.label}</p>
+              <p className="text-[12px] text-warm-gray">{item.sub}</p>
             </div>
           ))}
         </div>

@@ -53,7 +53,7 @@ export function Header() {
           {/* Logo */}
           <Link to="/" className="flex items-center gap-1 no-underline group">
             <span className={`text-xl font-heading font-bold transition-colors duration-300 ${showSolid ? 'text-charcoal' : 'text-white'}`}>
-              Eco<span className="text-accent">Element</span>
+              Eco<span className={`${showSolid ? 'text-primary' : 'text-accent-light'}`}>Element</span>
             </span>
           </Link>
 
@@ -68,7 +68,7 @@ export function Header() {
               >
                 <Link
                   to={item.href}
-                  className={`px-3 py-2 text-[14px] font-medium transition-colors duration-200 no-underline ${
+                  className={`px-3 py-2 text-[14px] font-medium transition-colors duration-200 no-underline link-hover-underline ${
                     showSolid
                       ? location.pathname === item.href ? 'text-accent' : 'text-charcoal/70 hover:text-charcoal'
                       : location.pathname === item.href ? 'text-white' : 'text-white/60 hover:text-white'

@@ -1,10 +1,13 @@
 import { Routes, Route, useLocation } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import { useEffect } from 'react';
+import { ReactLenis } from 'lenis/react';
 import { Header } from './components/layout/Header';
 import { Footer } from './components/layout/Footer';
 import { MobileMenu } from './components/layout/MobileMenu';
 import { CartSidebar } from './components/layout/CartSidebar';
+import { ScrollProgress } from './components/shared/ScrollProgress';
+import { PageTransition } from './components/shared/PageTransition';
 import { HomePage } from './pages/HomePage';
 import { ProductsPage } from './pages/ProductsPage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
@@ -21,9 +24,7 @@ import { useAuthStore } from './store/useAuthStore';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [pathname]);
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
   return null;
 }
 
@@ -31,26 +32,19 @@ export default function App() {
   const location = useLocation();
   const loadUser = useAuthStore((s) => s.loadUser);
 
-  useEffect(() => {
-    loadUser();
-  }, [loadUser]);
+  useEffect(() => { loadUser(); }, [loadUser]);
 
   const isAdmin = location.pathname.startsWith('/admin');
 
   return (
-    <>
+    <ReactLenis root options={{ lerp: 0.08, duration: 1.4 }}>
       <ScrollToTop />
+      <ScrollProgress />
       <Header />
       <MobileMenu />
       <CartSidebar />
       <AnimatePresence mode="wait">
-        <motion.div
-          key={location.pathname}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.3 }}
-        >
+        <PageTransition key={location.pathname}>
           <Routes location={location}>
             <Route path="/" element={<HomePage />} />
             <Route path="/products" element={<ProductsPage />} />
@@ -66,8 +60,8 @@ export default function App() {
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
           {!isAdmin && <Footer />}
-        </motion.div>
+        </PageTransition>
       </AnimatePresence>
-    </>
+    </ReactLenis>
   );
 }

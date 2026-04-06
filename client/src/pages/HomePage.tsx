@@ -1,9 +1,12 @@
 import { HeroSection } from '../components/sections/HeroSection';
 import { TrustMarquee } from '../components/sections/TrustMarquee';
-import { AboutSection } from '../components/sections/AboutSection';
+import { WhatIsSection } from '../components/sections/WhatIsSection';
 import { ProductsSection } from '../components/sections/ProductsSection';
+import { BenefitsSection } from '../components/sections/BenefitsSection';
 import { TechnologySection } from '../components/sections/TechnologySection';
+import { ConsultationSection } from '../components/sections/ConsultationSection';
 import { TestimonialsSection } from '../components/sections/TestimonialsSection';
+import { CertificatesSection } from '../components/sections/CertificatesSection';
 import { ContactSection } from '../components/sections/ContactSection';
 
 export function HomePage() {
@@ -11,10 +14,13 @@ export function HomePage() {
     <>
       <HeroSection />
       <TrustMarquee />
+      <WhatIsSection />
       <ProductsSection />
-      <AboutSection />
+      <BenefitsSection />
       <TechnologySection />
+      <ConsultationSection />
       <TestimonialsSection />
+      <CertificatesSection />
       <ContactSection />
     </>
   );

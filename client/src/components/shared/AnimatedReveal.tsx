@@ -9,10 +9,10 @@ interface Props {
 }
 
 const directionMap = {
-  up: { y: 30, x: 0 },
-  down: { y: -30, x: 0 },
-  left: { x: 30, y: 0 },
-  right: { x: -30, y: 0 },
+  up: { y: 40, x: 0 },
+  down: { y: -40, x: 0 },
+  left: { x: 50, y: 0 },
+  right: { x: -50, y: 0 },
 };
 
 export function AnimatedReveal({ children, delay = 0, direction = 'up', className }: Props) {
@@ -20,10 +20,10 @@ export function AnimatedReveal({ children, delay = 0, direction = 'up', classNam
 
   return (
     <motion.div
-      initial={{ opacity: 0, ...offset }}
-      whileInView={{ opacity: 1, x: 0, y: 0 }}
-      viewport={{ once: true, margin: '-50px' }}
-      transition={{ duration: 0.8, delay, ease: 'easeOut' }}
+      initial={{ opacity: 0, filter: 'blur(4px)', ...offset }}
+      whileInView={{ opacity: 1, filter: 'blur(0px)', x: 0, y: 0 }}
+      viewport={{ once: true, margin: '-80px' }}
+      transition={{ duration: 0.7, delay, ease: [0.25, 0.1, 0.25, 1] }}
       className={className}
     >
       {children}
