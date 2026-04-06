@@ -1,0 +1,39 @@
+name: Deploy to Production
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1
+        with:
+          host: 72.56.250.141
+          username: root
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            export DOTNET_ROOT=/usr/share/dotnet
+            export PATH=$PATH:$DOTNET_ROOT
+
+            cd /opt/EcoElement
+            git pull origin main
+
+            # Build backend
+            dotnet publish src/EcoElement.Api/EcoElement.Api.csproj -c Release -o /opt/EcoElement/publish
+
+            # Build frontend
+            cd client
+            npm ci --silent
+            npm run build
+
+            # Copy frontend
+            rm -rf /opt/EcoElement/publish/wwwroot/assets
+            cp -r dist/* /opt/EcoElement/publish/wwwroot/
+
+            # Restart API
+            systemctl restart ecoelement
+
+            echo "Deploy complete"
