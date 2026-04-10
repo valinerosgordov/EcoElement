@@ -1,9 +1,12 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Navigate, useNavigate, Link } from 'react-router-dom';
 import { Button } from '../components/ui/Button';
 import { useAuthStore } from '../store/useAuthStore';
 import { useCartStore } from '../store/useCartStore';
 import { api } from '../services/api';
+import type { DeliveryOption, DeliveryPoint } from '../types';
+
+type DeliveryMethod = 'cdek' | 'boxberry' | 'pickup';
 
 export function CheckoutPage() {
   const navigate = useNavigate();
@@ -13,28 +16,73 @@ export function CheckoutPage() {
     name: user?.firstName || '',
     email: user?.email || '',
     phone: user?.phone || '',
+    city: '',
     shippingAddress: '',
     comment: '',
   });
+  const [deliveryMethod, setDeliveryMethod] = useState<DeliveryMethod>('cdek');
+  const [deliveryOptions, setDeliveryOptions] = useState<DeliveryOption[]>([]);
+  const [selectedOption, setSelectedOption] = useState<DeliveryOption | null>(null);
+  const [pickupPoints, setPickupPoints] = useState<DeliveryPoint[]>([]);
+  const [selectedPoint, setSelectedPoint] = useState<DeliveryPoint | null>(null);
+  const [loadingDelivery, setLoadingDelivery] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const orderCompleted = useRef(false);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   if (items.length === 0 && !orderCompleted.current) return <Navigate to="/products" replace />;
+
+  const deliveryCost = selectedOption?.price ?? 0;
+  const total = totalPrice + deliveryCost;
+
+  // Calculate delivery when city changes
+  useEffect(() => {
+    if (form.city.length < 2) return;
+
+    if (debounceRef.current !== null) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(async () => {
+      setLoadingDelivery(true);
+      try {
+        const [options, cdekPts, bbPts] = await Promise.all([
+          api.delivery.calculate(form.city),
+          api.delivery.getCdekPoints(form.city),
+          api.delivery.getBoxberryPoints(form.city),
+        ]);
+        setDeliveryOptions(options);
+        setPickupPoints([...cdekPts, ...bbPts]);
+        setSelectedOption(options[0] || null);
+      } catch {
+        setDeliveryOptions([]);
+        setPickupPoints([]);
+      }
+      setLoadingDelivery(false);
+    }, 800);
+  }, [form.city]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setSubmitting(true);
 
+    const address = deliveryMethod === 'pickup' && selectedPoint
+      ? `ПВЗ ${selectedPoint.provider}: ${selectedPoint.address}`
+      : form.shippingAddress;
+
+    const deliveryInfo = selectedOption
+      ? `[${selectedOption.provider}] ${selectedOption.name} — ${selectedOption.price}₽`
+      : deliveryMethod === 'pickup' && selectedPoint
+        ? `Самовывоз: ${selectedPoint.provider} ${selectedPoint.name}`
+        : '';
+
     try {
       const orderItems = items.map((i) => ({ productId: i.product.id, quantity: i.quantity }));
 
       if (isAuthenticated) {
         await api.orders.create({
-          shippingAddress: form.shippingAddress,
+          shippingAddress: address,
           phone: form.phone,
-          comment: form.comment || undefined,
+          comment: [deliveryInfo, form.comment].filter(Boolean).join('\n'),
           items: orderItems,
         });
       } else {
@@ -42,8 +90,8 @@ export function CheckoutPage() {
           name: form.name,
           phone: form.phone,
           email: form.email || undefined,
-          shippingAddress: form.shippingAddress,
-          comment: form.comment || undefined,
+          shippingAddress: address,
+          comment: [deliveryInfo, form.comment].filter(Boolean).join('\n'),
           items: orderItems,
         });
       }
@@ -52,96 +100,163 @@ export function CheckoutPage() {
       clearCart();
       navigate(isAuthenticated ? '/cabinet' : '/', { replace: true });
     } catch {
-      setError('Ошибка при оформлении заказа. Попробуйте ещё раз.');
+      setError('Ошибка при оформлении заказа');
     } finally {
       setSubmitting(false);
     }
   };
 
-  const inputClass = "w-full px-4 py-2.5 rounded-md border border-border bg-white text-charcoal text-[14px] focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 transition-colors";
+  const inputClass = "w-full px-4 py-2.5 rounded-[12px] border border-border bg-white text-charcoal text-[14px] placeholder:text-warm-gray/40 focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none transition-all";
 
   return (
     <main className="min-h-screen pt-28 pb-16 bg-light-gray">
-      <div className="max-w-4xl mx-auto px-6">
+      <div className="max-w-5xl mx-auto px-6">
         <h1 className="text-2xl font-bold text-charcoal mb-6">Оформление заказа</h1>
 
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-          <div className="lg:col-span-3">
-            <form onSubmit={handleSubmit} className="bg-white rounded-lg border border-border p-6 space-y-4">
-              {error && (
-                <div className="bg-red-50 text-danger text-[13px] px-4 py-3 rounded-md">{error}</div>
-              )}
+          <div className="lg:col-span-3 space-y-5">
+            <form onSubmit={handleSubmit} className="space-y-5">
+              {error && <div className="bg-red-50 text-danger text-[13px] px-4 py-3 rounded-[12px]">{error}</div>}
 
-              {!isAuthenticated && (
-                <p className="text-[13px] text-warm-gray mb-2">
-                  Есть аккаунт? <Link to="/login" className="text-primary font-medium">Войти</Link>
-                </p>
-              )}
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-[12px] font-semibold text-charcoal mb-1.5">Имя *</label>
-                  <input type="text" required value={form.name}
-                    onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    className={inputClass} placeholder="Ваше имя" />
+              {/* Contact info */}
+              <div className="bg-white rounded-[20px] border border-border p-6">
+                <h2 className="text-[15px] font-semibold text-charcoal mb-4">Контактные данные</h2>
+                {!isAuthenticated && (
+                  <p className="text-[13px] text-warm-gray mb-3">
+                    Есть аккаунт? <Link to="/login" className="text-primary font-medium">Войти</Link>
+                  </p>
+                )}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[12px] font-semibold text-charcoal mb-1">Имя *</label>
+                    <input type="text" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={inputClass} placeholder="Ваше имя" />
+                  </div>
+                  <div>
+                    <label className="block text-[12px] font-semibold text-charcoal mb-1">Телефон *</label>
+                    <input type="tel" required value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className={inputClass} placeholder="+7 (999) 123-45-67" />
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-[12px] font-semibold text-charcoal mb-1.5">Телефон *</label>
-                  <input type="tel" required value={form.phone}
-                    onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                    className={inputClass} placeholder="+7 (999) 123-45-67" />
-                </div>
+                {!isAuthenticated && (
+                  <div className="mt-3">
+                    <label className="block text-[12px] font-semibold text-charcoal mb-1">Email</label>
+                    <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className={inputClass} placeholder="your@email.com" />
+                  </div>
+                )}
               </div>
 
-              {!isAuthenticated && (
-                <div>
-                  <label className="block text-[12px] font-semibold text-charcoal mb-1.5">Email</label>
-                  <input type="email" value={form.email}
-                    onChange={(e) => setForm({ ...form, email: e.target.value })}
-                    className={inputClass} placeholder="your@email.com" />
-                </div>
-              )}
+              {/* Delivery */}
+              <div className="bg-white rounded-[20px] border border-border p-6">
+                <h2 className="text-[15px] font-semibold text-charcoal mb-4">Доставка</h2>
 
-              <div>
-                <label className="block text-[12px] font-semibold text-charcoal mb-1.5">Адрес доставки *</label>
-                <textarea required rows={2} value={form.shippingAddress}
-                  onChange={(e) => setForm({ ...form, shippingAddress: e.target.value })}
-                  className={`${inputClass} resize-none`} placeholder="Город, улица, дом, квартира" />
+                <div className="mb-4">
+                  <label className="block text-[12px] font-semibold text-charcoal mb-1">Город *</label>
+                  <input type="text" required value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} className={inputClass} placeholder="Введите город" />
+                </div>
+
+                {/* Method tabs */}
+                <div className="flex gap-2 mb-4">
+                  {([
+                    { key: 'cdek' as const, label: 'СДЭК' },
+                    { key: 'boxberry' as const, label: 'Boxberry' },
+                    { key: 'pickup' as const, label: 'Пункт выдачи' },
+                  ]).map((m) => (
+                    <button key={m.key} type="button" onClick={() => setDeliveryMethod(m.key)}
+                      className={`px-4 py-2 text-[13px] font-medium rounded-[12px] transition-colors ${
+                        deliveryMethod === m.key ? 'bg-primary text-white' : 'bg-light-gray text-charcoal hover:bg-border'
+                      }`}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+
+                {loadingDelivery && <p className="text-[13px] text-warm-gray py-2">Расчёт стоимости...</p>}
+
+                {/* Delivery options */}
+                {deliveryMethod !== 'pickup' && deliveryOptions.length > 0 && (
+                  <div className="space-y-2 mb-4">
+                    {deliveryOptions
+                      .filter(o => deliveryMethod === 'cdek' ? o.provider === 'СДЭК' : o.provider === 'Boxberry')
+                      .map((opt, i) => (
+                      <label key={i} className={`flex items-center justify-between p-3 rounded-[12px] border cursor-pointer transition-colors ${
+                        selectedOption === opt ? 'border-primary bg-primary/5' : 'border-border hover:border-border-dark'
+                      }`}>
+                        <div className="flex items-center gap-3">
+                          <input type="radio" name="delivery" checked={selectedOption === opt} onChange={() => setSelectedOption(opt)} className="accent-primary" />
+                          <div>
+                            <p className="text-[13px] font-medium text-charcoal">{opt.name}</p>
+                            {opt.deliveryDays && <p className="text-[12px] text-warm-gray">{opt.deliveryDays}</p>}
+                          </div>
+                        </div>
+                        <span className="text-[14px] font-semibold text-charcoal">{opt.price.toLocaleString('ru-RU')} ₽</span>
+                      </label>
+                    ))}
+                  </div>
+                )}
+
+                {/* Pickup points */}
+                {deliveryMethod === 'pickup' && pickupPoints.length > 0 && (
+                  <div className="space-y-2 mb-4 max-h-60 overflow-y-auto">
+                    {pickupPoints.map((pt) => (
+                      <label key={pt.code} className={`flex items-start gap-3 p-3 rounded-[12px] border cursor-pointer transition-colors ${
+                        selectedPoint?.code === pt.code ? 'border-primary bg-primary/5' : 'border-border hover:border-border-dark'
+                      }`}>
+                        <input type="radio" name="pickup" checked={selectedPoint?.code === pt.code} onChange={() => setSelectedPoint(pt)} className="accent-primary mt-0.5" />
+                        <div>
+                          <p className="text-[13px] font-medium text-charcoal">{pt.provider}: {pt.name}</p>
+                          <p className="text-[12px] text-warm-gray">{pt.address}</p>
+                          {pt.workSchedule && <p className="text-[11px] text-warm-gray/60">{pt.workSchedule}</p>}
+                        </div>
+                      </label>
+                    ))}
+                  </div>
+                )}
+
+                {deliveryMethod !== 'pickup' && (
+                  <div>
+                    <label className="block text-[12px] font-semibold text-charcoal mb-1">Адрес доставки *</label>
+                    <textarea required rows={2} value={form.shippingAddress} onChange={(e) => setForm({ ...form, shippingAddress: e.target.value })}
+                      className={`${inputClass} resize-none`} placeholder="Улица, дом, квартира" />
+                  </div>
+                )}
               </div>
 
-              <div>
-                <label className="block text-[12px] font-semibold text-charcoal mb-1.5">Комментарий</label>
-                <textarea rows={2} value={form.comment}
-                  onChange={(e) => setForm({ ...form, comment: e.target.value })}
+              {/* Comment */}
+              <div className="bg-white rounded-[20px] border border-border p-6">
+                <label className="block text-[12px] font-semibold text-charcoal mb-1">Комментарий</label>
+                <textarea rows={2} value={form.comment} onChange={(e) => setForm({ ...form, comment: e.target.value })}
                   className={`${inputClass} resize-none`} placeholder="Пожелания к заказу" />
               </div>
 
-              <Button type="submit" className="w-full" disabled={submitting}>
-                {submitting ? 'Оформление...' : `Оформить заказ — ${totalPrice.toLocaleString('ru-RU')} ₽`}
+              <Button type="submit" className="w-full" size="lg" disabled={submitting}>
+                {submitting ? 'Оформление...' : `Оформить заказ — ${total.toLocaleString('ru-RU')} ₽`}
               </Button>
             </form>
           </div>
 
+          {/* Summary */}
           <div className="lg:col-span-2">
-            <div className="bg-white rounded-lg border border-border p-5 sticky top-28">
-              <h2 className="text-[13px] font-bold text-charcoal mb-3">Ваш заказ</h2>
+            <div className="bg-white rounded-[20px] border border-border p-5 sticky top-28">
+              <h2 className="text-[14px] font-bold text-charcoal mb-3">Ваш заказ</h2>
               <div className="space-y-2 mb-3">
                 {items.map((item) => (
                   <div key={item.product.id} className="flex justify-between text-[13px]">
-                    <span className="text-warm-gray">
-                      {item.product.name} <span className="text-warm-gray/60">x{item.quantity}</span>
-                    </span>
-                    <span className="text-charcoal font-medium">
-                      {((item.product.price ?? 0) * item.quantity).toLocaleString('ru-RU')} ₽
-                    </span>
+                    <span className="text-warm-gray">{item.product.name} <span className="text-warm-gray/50">×{item.quantity}</span></span>
+                    <span className="text-charcoal font-medium">{((item.product.price ?? 0) * item.quantity).toLocaleString('ru-RU')} ₽</span>
                   </div>
                 ))}
               </div>
-              <div className="border-t border-border pt-3 flex justify-between">
-                <span className="font-medium text-charcoal text-[14px]">Итого</span>
-                <span className="text-lg font-bold text-primary">
-                  {totalPrice.toLocaleString('ru-RU')} ₽
-                </span>
+
+              {deliveryCost > 0 && (
+                <div className="flex justify-between text-[13px] pt-2 border-t border-border">
+                  <span className="text-warm-gray">Доставка ({selectedOption?.provider})</span>
+                  <span className="text-charcoal font-medium">{deliveryCost.toLocaleString('ru-RU')} ₽</span>
+                </div>
+              )}
+
+              <div className="flex justify-between pt-3 mt-3 border-t border-border">
+                <span className="font-semibold text-charcoal">Итого</span>
+                <span className="text-xl font-bold text-primary">{total.toLocaleString('ru-RU')} ₽</span>
               </div>
             </div>
           </div>

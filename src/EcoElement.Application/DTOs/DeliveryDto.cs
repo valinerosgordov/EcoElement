@@ -1,0 +1,25 @@
+namespace EcoElement.Application.DTOs;
+
+public sealed record DeliveryPointDto
+{
+    public required string Code { get; init; }
+    public required string Name { get; init; }
+    public required string Address { get; init; }
+    public string? Phone { get; init; }
+    public string? WorkSchedule { get; init; }
+    public string Provider { get; init; } = "";
+}
+
+public sealed record DeliveryCalcRequestDto
+{
+    public required string City { get; init; }
+    public decimal Weight { get; init; } = 0.5m;
+}
+
+public sealed record DeliveryOptionDto
+{
+    public required string Provider { get; init; }
+    public required string Name { get; init; }
+    public decimal Price { get; init; }
+    public string? DeliveryDays { get; init; }
+}

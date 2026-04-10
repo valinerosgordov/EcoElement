@@ -1,6 +1,7 @@
 using EcoElement.Application.Services;
 using EcoElement.Domain.Interfaces;
 using EcoElement.Infrastructure.Auth;
+using EcoElement.Infrastructure.Delivery;
 using EcoElement.Infrastructure.Persistence;
 using EcoElement.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -29,6 +30,8 @@ public static class InfrastructureExtensions
         services.AddScoped<AuthService>();
         services.AddScoped<OrderService>();
         services.AddSingleton<JwtTokenService>();
+        services.AddHttpClient<CdekService>();
+        services.AddHttpClient<BoxberryService>();
 
         return services;
     }

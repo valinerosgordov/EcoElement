@@ -2,6 +2,7 @@ import type {
   Product, Review, ReviewFormData, Inquiry, Certificate, Promotion,
   AuthResponse, LoginData, RegisterData, UpdateProfileData, User,
   Order, CreateOrderData, CreateGuestOrderData, AdminOrder, Dashboard,
+  DeliveryOption, DeliveryPoint,
 } from '../types';
 
 const BASE_URL = '/api';
@@ -120,6 +121,14 @@ export const api = {
     create: (data: CreateOrderData) => postJson<Order>('/orders/', data, true),
     createGuest: (data: CreateGuestOrderData) => postJson<Order>('/orders/guest', data),
     getAll: () => fetchJson<Order[]>('/orders/', true),
+  },
+  delivery: {
+    calculate: (city: string, weight?: number) =>
+      fetchJson<DeliveryOption[]>(`/delivery/calculate?city=${encodeURIComponent(city)}${weight ? `&weight=${weight}` : ''}`),
+    getCdekPoints: (city: string) =>
+      fetchJson<DeliveryPoint[]>(`/delivery/points/cdek?city=${encodeURIComponent(city)}`),
+    getBoxberryPoints: (city: string) =>
+      fetchJson<DeliveryPoint[]>(`/delivery/points/boxberry?city=${encodeURIComponent(city)}`),
   },
   admin: {
     getDashboard: () => fetchJson<Dashboard>('/admin/dashboard', true),

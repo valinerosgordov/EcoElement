@@ -143,6 +143,23 @@ export interface Dashboard {
   recentOrders: AdminOrder[];
 }
 
+// Delivery types
+export interface DeliveryOption {
+  provider: string;
+  name: string;
+  price: number;
+  deliveryDays: string | null;
+}
+
+export interface DeliveryPoint {
+  code: string;
+  name: string;
+  address: string;
+  phone: string | null;
+  workSchedule: string | null;
+  provider: string;
+}
+
 // Cart types
 export interface CartItem {
   product: Product;

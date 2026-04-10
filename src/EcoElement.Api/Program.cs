@@ -66,6 +66,7 @@ app.MapContentEndpoints();
 app.MapAuthEndpoints();
 app.MapOrderEndpoints();
 app.MapAdminEndpoints();
+app.MapDeliveryEndpoints();
 
 // SPA fallback — serve index.html for client-side routes
 app.MapFallbackToFile("index.html");
