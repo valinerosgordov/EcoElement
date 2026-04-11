@@ -8,6 +8,7 @@ import { MobileMenu } from './components/layout/MobileMenu';
 import { CartSidebar } from './components/layout/CartSidebar';
 import { ScrollProgress } from './components/shared/ScrollProgress';
 import { PageTransition } from './components/shared/PageTransition';
+import { RunningCrabs } from './components/shared/RunningCrabs';
 import { HomePage } from './pages/HomePage';
 import { ProductsPage } from './pages/ProductsPage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
@@ -43,6 +44,7 @@ export default function App() {
       <Header />
       <MobileMenu />
       <CartSidebar />
+      <RunningCrabs />
       <AnimatePresence mode="wait">
         <PageTransition key={location.pathname}>
           <Routes location={location}>
