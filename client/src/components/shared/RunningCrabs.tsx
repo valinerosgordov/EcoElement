@@ -1,30 +1,51 @@
 import { motion } from 'framer-motion';
 
 const crabs = [
-  { delay: 0, duration: 18, y: 0, size: 16, opacity: 0.08 },
-  { delay: 4, duration: 22, y: 6, size: 12, opacity: 0.06 },
-  { delay: 9, duration: 15, y: 2, size: 14, opacity: 0.07 },
-  { delay: 14, duration: 20, y: 8, size: 10, opacity: 0.05 },
+  { delay: 0, duration: 16, y: 4, size: 28, opacity: 0.5 },
+  { delay: 5, duration: 20, y: 8, size: 22, opacity: 0.35 },
+  { delay: 10, duration: 14, y: 2, size: 26, opacity: 0.45 },
+  { delay: 15, duration: 22, y: 10, size: 20, opacity: 0.3 },
+  { delay: 8, duration: 18, y: 6, size: 24, opacity: 0.4 },
 ];
 
-function CrabSvg({ size, className }: { size: number; className?: string }) {
+function CrabSvg({ size }: { size: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" className={className}>
-      <path d="M19 8.5c-.5-1-1.5-2-3-2.5.5-.5 1.5-1.5 2-3l-1.5-.5c-.5 1-1 2-2 2.5C13.5 4.5 12.8 4 12 4s-1.5.5-2.5 1c-1-.5-1.5-1.5-2-2.5L6 3c.5 1.5 1.5 2.5 2 3C6.5 6.5 5.5 7.5 5 8.5l1.5.5c.5-1 1-1.5 1.5-2 0 1 .5 2 1 3-1 .5-2.5 1-4 1v1.5c1.5 0 3-.5 4-1 0 1-.5 2.5-1.5 4l1.5.5c.5-1.5 1-3 1-4 .5.5 1.5 1 2 1s1.5-.5 2-1c0 1 .5 2.5 1 4l1.5-.5c-1-1.5-1.5-3-1.5-4 1 .5 2.5 1 4 1V11c-1.5 0-3-.5-4-1 .5-1 1-2 1-3 .5.5 1 1 1.5 2l1.5-.5z"/>
+    <svg width={size} height={size} viewBox="0 0 64 64" fill="currentColor">
+      {/* Body */}
+      <ellipse cx="32" cy="34" rx="12" ry="9" />
+      {/* Eyes */}
+      <circle cx="27" cy="26" r="3" />
+      <circle cx="37" cy="26" r="3" />
+      <circle cx="27" cy="25" r="1.5" fill="white" />
+      <circle cx="37" cy="25" r="1.5" fill="white" />
+      {/* Eye stalks */}
+      <rect x="26" y="22" width="2" height="5" rx="1" />
+      <rect x="36" y="22" width="2" height="5" rx="1" />
+      {/* Claws */}
+      <path d="M16 30 C12 26 8 28 10 32 C12 36 16 34 18 32" />
+      <path d="M48 30 C52 26 56 28 54 32 C52 36 48 34 46 32" />
+      {/* Legs left */}
+      <line x1="22" y1="36" x2="14" y2="42" strokeWidth="2" stroke="currentColor" />
+      <line x1="21" y1="38" x2="12" y2="40" strokeWidth="2" stroke="currentColor" />
+      <line x1="21" y1="40" x2="13" y2="46" strokeWidth="2" stroke="currentColor" />
+      {/* Legs right */}
+      <line x1="42" y1="36" x2="50" y2="42" strokeWidth="2" stroke="currentColor" />
+      <line x1="43" y1="38" x2="52" y2="40" strokeWidth="2" stroke="currentColor" />
+      <line x1="43" y1="40" x2="51" y2="46" strokeWidth="2" stroke="currentColor" />
     </svg>
   );
 }
 
 export function RunningCrabs() {
   return (
-    <div className="fixed bottom-0 left-0 right-0 h-8 pointer-events-none z-30 overflow-hidden">
+    <div className="fixed bottom-0 left-0 right-0 h-14 pointer-events-none z-30 overflow-hidden">
       {crabs.map((crab, i) => (
         <motion.div
           key={i}
-          className="absolute"
+          className="absolute text-red-500"
           style={{ bottom: crab.y, opacity: crab.opacity }}
-          initial={{ x: '-5%' }}
-          animate={{ x: '105vw' }}
+          initial={{ x: '-10%' }}
+          animate={{ x: '110vw' }}
           transition={{
             duration: crab.duration,
             delay: crab.delay,
@@ -33,10 +54,10 @@ export function RunningCrabs() {
           }}
         >
           <motion.div
-            animate={{ y: [0, -2, 0, -1, 0] }}
-            transition={{ duration: 0.5, repeat: Infinity }}
+            animate={{ y: [0, -3, 0, -2, 0], rotate: [0, -3, 0, 3, 0] }}
+            transition={{ duration: 0.6, repeat: Infinity }}
           >
-            <CrabSvg size={crab.size} className="text-primary" />
+            <CrabSvg size={crab.size} />
           </motion.div>
         </motion.div>
       ))}
