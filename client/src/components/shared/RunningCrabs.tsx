@@ -11,49 +11,27 @@ interface CrabConfig {
 
 function CrabSvg({ size }: { size: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 64 68" fill="currentColor">
-      {/* Top hat */}
-      <rect x="24" y="6" width="16" height="12" rx="2" fill="#1a1a1a" />
-      <rect x="20" y="16" width="24" height="4" rx="1" fill="#1a1a1a" />
-      {/* Hat band */}
-      <rect x="24" y="14" width="16" height="2" fill="#C41E3A" />
-
+    <svg width={size} height={size} viewBox="0 0 64 64" fill="currentColor">
       {/* Body */}
-      <ellipse cx="32" cy="38" rx="12" ry="9" />
-
-      {/* Bow tie */}
-      <polygon points="28,30 32,33 36,30 36,36 32,33 28,36" fill="#1a1a1a" />
-      <circle cx="32" cy="33" r="1.5" fill="#C41E3A" />
-
-      {/* Tuxedo front - white shirt */}
-      <rect x="30" y="33" width="4" height="10" rx="1" fill="white" opacity="0.6" />
-      {/* Buttons */}
-      <circle cx="32" cy="36" r="0.8" fill="#1a1a1a" />
-      <circle cx="32" cy="39" r="0.8" fill="#1a1a1a" />
-
+      <ellipse cx="32" cy="34" rx="12" ry="9" />
       {/* Eyes */}
       <circle cx="27" cy="26" r="3" />
       <circle cx="37" cy="26" r="3" />
       <circle cx="27" cy="25" r="1.5" fill="white" />
       <circle cx="37" cy="25" r="1.5" fill="white" />
       {/* Eye stalks */}
-      <rect x="26" y="20" width="2" height="7" rx="1" />
-      <rect x="36" y="20" width="2" height="7" rx="1" />
-
-      {/* Monocle on right eye */}
-      <circle cx="37" cy="26" r="4.5" fill="none" stroke="#D4A830" strokeWidth="1" />
-      <line x1="41" y1="28" x2="44" y2="34" stroke="#D4A830" strokeWidth="0.8" />
-
+      <rect x="26" y="22" width="2" height="5" rx="1" />
+      <rect x="36" y="22" width="2" height="5" rx="1" />
       {/* Claws */}
-      <path d="M16 34 C12 30 8 32 10 36 C12 40 16 38 18 36" />
-      <path d="M48 34 C52 30 56 32 54 36 C52 40 48 38 46 36" />
+      <path d="M16 30 C12 26 8 28 10 32 C12 36 16 34 18 32" />
+      <path d="M48 30 C52 26 56 28 54 32 C52 36 48 34 46 32" />
       {/* Legs left */}
-      <line x1="22" y1="40" x2="14" y2="46" strokeWidth="2" stroke="currentColor" />
-      <line x1="21" y1="42" x2="12" y2="44" strokeWidth="2" stroke="currentColor" />
-      <line x1="21" y1="44" x2="13" y2="50" strokeWidth="2" stroke="currentColor" />
+      <line x1="22" y1="36" x2="14" y2="42" strokeWidth="2" stroke="currentColor" />
+      <line x1="21" y1="38" x2="12" y2="40" strokeWidth="2" stroke="currentColor" />
+      <line x1="21" y1="40" x2="13" y2="46" strokeWidth="2" stroke="currentColor" />
       {/* Legs right */}
-      <line x1="42" y1="40" x2="50" y2="46" strokeWidth="2" stroke="currentColor" />
-      <line x1="43" y1="42" x2="52" y2="44" strokeWidth="2" stroke="currentColor" />
+      <line x1="42" y1="36" x2="50" y2="42" strokeWidth="2" stroke="currentColor" />
+      <line x1="43" y1="38" x2="52" y2="40" strokeWidth="2" stroke="currentColor" />
       <line x1="43" y1="44" x2="51" y2="50" strokeWidth="2" stroke="currentColor" />
     </svg>
   );
