@@ -23,7 +23,7 @@ export function HeroSection() {
             transition={{ duration: 0.5 }}
             className="inline-block bg-accent/20 text-accent-light text-[13px] font-medium px-4 py-1.5 rounded-full mb-6 backdrop-blur-sm"
           >
-            Натуральный сорбент нового поколения
+            Из глубин океана — для вашего здоровья
           </motion.span>
 
           <motion.h1
