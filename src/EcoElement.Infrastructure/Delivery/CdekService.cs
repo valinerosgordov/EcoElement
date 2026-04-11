@@ -64,9 +64,11 @@ public sealed class CdekService
 
         if (json.TryGetProperty("tariff_codes", out var tariffs))
         {
-            foreach (var t in tariffs.EnumerateArray().Take(5))
+            // Collect all, then sort by price (cheapest first), take top 5
+            var allTariffs = new List<DeliveryOptionDto>();
+            foreach (var t in tariffs.EnumerateArray())
             {
-                results.Add(new DeliveryOptionDto
+                allTariffs.Add(new DeliveryOptionDto
                 {
                     Provider = "СДЭК",
                     Name = t.TryGetProperty("tariff_name", out var n) ? n.GetString() ?? "Доставка" : "Доставка",
@@ -76,6 +78,8 @@ public sealed class CdekService
                         : null,
                 });
             }
+
+            results.AddRange(allTariffs.OrderBy(t => t.Price).Take(5));
         }
 
         return results;

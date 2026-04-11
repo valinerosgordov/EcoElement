@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Navigate, useNavigate, Link } from 'react-router-dom';
 import { Button } from '../components/ui/Button';
+import { AddressInput } from '../components/ui/AddressInput';
 import { useAuthStore } from '../store/useAuthStore';
 import { useCartStore } from '../store/useCartStore';
 import { api } from '../services/api';
@@ -214,9 +215,15 @@ export function CheckoutPage() {
 
                 {deliveryMethod !== 'pickup' && (
                   <div>
-                    <label className="block text-[12px] font-semibold text-charcoal mb-1">Адрес доставки *</label>
-                    <textarea required rows={2} value={form.shippingAddress} onChange={(e) => setForm({ ...form, shippingAddress: e.target.value })}
-                      className={`${inputClass} resize-none`} placeholder="Улица, дом, квартира" />
+                    <AddressInput
+                      label="Адрес доставки *"
+                      value={form.shippingAddress}
+                      onChange={(v) => setForm({ ...form, shippingAddress: v })}
+                      onCityDetected={(city) => { if (!form.city) setForm(f => ({ ...f, city })); }}
+                      required
+                      className={inputClass}
+                      placeholder="Начните вводить адрес..."
+                    />
                   </div>
                 )}
               </div>
