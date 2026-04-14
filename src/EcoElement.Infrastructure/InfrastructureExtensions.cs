@@ -32,6 +32,7 @@ public static class InfrastructureExtensions
         services.AddSingleton<JwtTokenService>();
         services.AddHttpClient<CdekService>();
         services.AddHttpClient<BoxberryService>();
+        services.AddHttpClient<YandexDeliveryService>();
 
         return services;
     }

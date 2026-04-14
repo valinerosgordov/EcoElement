@@ -7,7 +7,7 @@ import { useCartStore } from '../store/useCartStore';
 import { api } from '../services/api';
 import type { DeliveryOption, DeliveryPoint } from '../types';
 
-type DeliveryMethod = 'cdek' | 'boxberry' | 'pickup';
+type DeliveryMethod = 'cdek' | 'boxberry' | 'yandex' | 'pickup';
 
 export function CheckoutPage() {
   const navigate = useNavigate();
@@ -159,6 +159,7 @@ export function CheckoutPage() {
                   {([
                     { key: 'cdek' as const, label: 'СДЭК' },
                     { key: 'boxberry' as const, label: 'Boxberry' },
+                    { key: 'yandex' as const, label: 'Яндекс' },
                     { key: 'pickup' as const, label: 'Пункт выдачи' },
                   ]).map((m) => (
                     <button key={m.key} type="button" onClick={() => setDeliveryMethod(m.key)}
@@ -177,7 +178,7 @@ export function CheckoutPage() {
                 {deliveryMethod !== 'pickup' && deliveryOptions.length > 0 && (
                   <div className="space-y-2 mb-4">
                     {deliveryOptions
-                      .filter(o => deliveryMethod === 'cdek' ? o.provider === 'СДЭК' : o.provider === 'Boxberry')
+                      .filter(o => deliveryMethod === 'cdek' ? o.provider === 'СДЭК' : deliveryMethod === 'yandex' ? o.provider === 'Яндекс' : o.provider === 'Boxberry')
                       .map((opt, i) => (
                       <label key={i} className={`flex items-center justify-between p-3 rounded-[12px] border cursor-pointer transition-colors ${
                         selectedOption === opt ? 'border-primary bg-primary/5' : 'border-border hover:border-border-dark'

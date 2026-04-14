@@ -9,13 +9,14 @@ public static class DeliveryEndpoints
     {
         var group = app.MapGroup("/api/delivery").WithTags("Delivery");
 
-        group.MapGet("/calculate", async (string city, decimal? weight, CdekService cdek, BoxberryService boxberry, CancellationToken ct) =>
+        group.MapGet("/calculate", async (string city, decimal? weight, CdekService cdek, BoxberryService boxberry, YandexDeliveryService yandex, CancellationToken ct) =>
         {
             var w = weight ?? 500;
             var tasks = new[]
             {
                 cdek.CalculateAsync(city, w / 1000, ct),
                 boxberry.CalculateAsync(city, w, ct),
+                yandex.CalculateAsync(city, w / 1000, ct),
             };
 
             var results = await Task.WhenAll(tasks);
