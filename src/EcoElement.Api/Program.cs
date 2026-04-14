@@ -7,10 +7,15 @@ using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Observability
+var otlpEndpoint = builder.Configuration["Observability:OtlpEndpoint"] ?? "http://72.56.9.91:4317";
+builder.AddObservability("eco-element", otlpEndpoint);
+
 var connectionString = builder.Configuration.GetConnectionString("Default")
     ?? "Data Source=ecoelement.db";
 
 builder.Services.AddInfrastructure(connectionString);
+builder.Services.AddHealthChecks();
 builder.Services.AddOpenApi();
 
 // JWT Authentication
@@ -67,6 +72,8 @@ app.MapAuthEndpoints();
 app.MapOrderEndpoints();
 app.MapAdminEndpoints();
 app.MapDeliveryEndpoints();
+
+app.MapHealthChecks("/health");
 
 // SPA fallback — serve index.html for client-side routes
 app.MapFallbackToFile("index.html");
