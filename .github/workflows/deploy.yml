@@ -21,8 +21,14 @@ jobs:
             cd /opt/EcoElement
             git pull origin main
 
+            # Backup production config
+            cp /opt/EcoElement/publish/appsettings.json /tmp/appsettings.prod.json 2>/dev/null || true
+
             # Build backend
             dotnet publish src/EcoElement.Api/EcoElement.Api.csproj -c Release -o /opt/EcoElement/publish
+
+            # Restore production config (don't use repo version)
+            cp /tmp/appsettings.prod.json /opt/EcoElement/publish/appsettings.json 2>/dev/null || true
 
             # Build frontend
             cd client
