@@ -29,15 +29,11 @@ export function ProductCard({ product }: Props) {
             </div>
           )}
 
-          {/* Hover overlay with quick-view */}
-          <div className="absolute inset-0 bg-primary/0 group-hover:bg-primary/20 transition-colors duration-300 flex items-center justify-center">
-            <motion.span
-              initial={{ opacity: 0, y: 10 }}
-              whileInView={{ opacity: 0 }}
-              className="text-white text-[13px] font-medium bg-white/90 text-charcoal px-4 py-2 rounded-full opacity-0 group-hover:opacity-100 transition-all duration-300 translate-y-2 group-hover:translate-y-0"
-            >
+          {/* Hover overlay */}
+          <div className="absolute inset-0 bg-charcoal/0 group-hover:bg-charcoal/30 transition-colors duration-300 flex items-center justify-center">
+            <span className="text-[13px] font-medium bg-white/90 text-charcoal px-4 py-2 rounded-full opacity-0 group-hover:opacity-100 transition-all duration-300 translate-y-2 group-hover:translate-y-0">
               Подробнее →
-            </motion.span>
+            </span>
           </div>
 
           <span className={`absolute top-3 left-3 text-[11px] font-medium px-3 py-1 rounded-full ${

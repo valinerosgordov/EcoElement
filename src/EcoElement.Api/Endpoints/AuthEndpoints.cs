@@ -70,7 +70,8 @@ public static class AuthEndpoints
 
         group.MapGet("/me", async (ClaimsPrincipal claims, AuthService authService, CancellationToken ct) =>
         {
-            var userId = int.Parse(claims.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            if (!int.TryParse(claims.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+                return Results.Unauthorized();
             var result = await authService.GetProfileAsync(userId, ct);
             return result.Match(
                 user => Results.Ok(user),
@@ -79,7 +80,8 @@ public static class AuthEndpoints
 
         group.MapPut("/me", async (UpdateProfileDto dto, ClaimsPrincipal claims, AuthService authService, CancellationToken ct) =>
         {
-            var userId = int.Parse(claims.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            if (!int.TryParse(claims.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+                return Results.Unauthorized();
             var result = await authService.UpdateProfileAsync(userId, dto, ct);
             return result.Match(
                 user => Results.Ok(user),

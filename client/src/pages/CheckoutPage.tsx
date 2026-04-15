@@ -32,8 +32,6 @@ export function CheckoutPage() {
   const orderCompleted = useRef(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  if (items.length === 0 && !orderCompleted.current) return <Navigate to="/products" replace />;
-
   const deliveryCost = selectedOption?.price ?? 0;
   const total = totalPrice + deliveryCost;
 
@@ -61,9 +59,18 @@ export function CheckoutPage() {
     }, 800);
   }, [form.city]);
 
+  // Early return AFTER all hooks
+  if (items.length === 0 && !orderCompleted.current) return <Navigate to="/products" replace />;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+
+    if (deliveryMethod === 'pickup' && !selectedPoint) {
+      setError('Выберите пункт выдачи');
+      return;
+    }
+
     setSubmitting(true);
 
     const address = deliveryMethod === 'pickup' && selectedPoint
