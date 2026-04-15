@@ -16,6 +16,12 @@ public sealed class OrderService(
         if (dto.Items.Count == 0)
             return Result<OrderDto>.Failure("Корзина пуста");
 
+        if (dto.Items.Any(i => i.Quantity <= 0))
+            return Result<OrderDto>.Failure("Количество должно быть больше 0");
+
+        if (dto.Items.Count > 50)
+            return Result<OrderDto>.Failure("Слишком много позиций в заказе");
+
         var order = new Order
         {
             UserId = userId,
@@ -58,6 +64,12 @@ public sealed class OrderService(
     {
         if (dto.Items.Count == 0)
             return Result<OrderDto>.Failure("Корзина пуста");
+
+        if (dto.Items.Any(i => i.Quantity <= 0))
+            return Result<OrderDto>.Failure("Количество должно быть больше 0");
+
+        if (dto.Items.Count > 50)
+            return Result<OrderDto>.Failure("Слишком много позиций в заказе");
 
         var order = new Order
         {

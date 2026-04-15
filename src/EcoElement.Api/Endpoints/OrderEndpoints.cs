@@ -23,7 +23,8 @@ public static class OrderEndpoints
 
         group.MapPost("/", async (CreateOrderDto dto, ClaimsPrincipal claims, OrderService orderService, CancellationToken ct) =>
         {
-            var userId = int.Parse(claims.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            if (!int.TryParse(claims.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+                return Results.Unauthorized();
             var result = await orderService.CreateAsync(userId, dto, ct);
             return result.Match(
                 order => Results.Created($"/api/orders/{order.Id}", order),
@@ -32,7 +33,8 @@ public static class OrderEndpoints
 
         group.MapGet("/", async (ClaimsPrincipal claims, OrderService orderService, CancellationToken ct) =>
         {
-            var userId = int.Parse(claims.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            if (!int.TryParse(claims.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+                return Results.Unauthorized();
             var result = await orderService.GetByUserAsync(userId, ct);
             return result.Match(
                 orders => Results.Ok(orders),

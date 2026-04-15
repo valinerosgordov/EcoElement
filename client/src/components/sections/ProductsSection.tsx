@@ -10,19 +10,25 @@ import { api } from '../../services/api';
 
 export function ProductsSection() {
   const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    api.products.getAll().then(setProducts).catch(() => {});
+    api.products.getAll()
+      .then(setProducts)
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, []);
 
   return (
-    <section className="py-16 md:py-24 bg-white">
+    <section className="py-16 md:py-24 bg-cream">
       <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
         <SectionHeading
           label="Продукция"
           title="Наши препараты"
           description="Каждый продукт — результат многолетних исследований в области биохимии"
         />
+
+        {loading && <p className="text-warm-gray text-center py-10">Загрузка...</p>}
 
         <StaggerContainer className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
           {products.slice(0, 3).map((product) => (
