@@ -103,8 +103,10 @@ public static class AdminEndpoints
         // Reviews management
         group.MapGet("/reviews", async (ReviewService reviewService, CancellationToken ct) =>
         {
-            var reviews = await reviewService.GetAllAsync(ct);
-            return Results.Ok(reviews);
+            var result = await reviewService.GetAllAsync(ct);
+            return result.Match(
+                reviews => Results.Ok(reviews),
+                error => Results.BadRequest(new { error }));
         });
 
         group.MapPut("/reviews/{id:int}/approve", async (int id, IReviewRepository repo, CancellationToken ct) =>
