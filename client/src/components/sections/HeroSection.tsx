@@ -1,8 +1,11 @@
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { Button } from '../ui/Button';
+import { useTextsStore } from '../../store/useTextsStore';
 
 export function HeroSection() {
+  const t = useTextsStore((s) => s.t);
+
   return (
     <section className="relative min-h-[85vh] flex items-center overflow-hidden">
       {/* Background image */}
@@ -23,7 +26,7 @@ export function HeroSection() {
             transition={{ duration: 0.5 }}
             className="inline-block bg-accent/20 text-accent-light text-[13px] font-medium px-4 py-1.5 rounded-full mb-6 backdrop-blur-sm"
           >
-            Из глубин океана — для вашего здоровья
+            {t('hero.badge', 'Из глубин океана — для вашего здоровья')}
           </motion.span>
 
           <motion.h1
@@ -32,8 +35,8 @@ export function HeroSection() {
             transition={{ duration: 0.7, delay: 0.15 }}
             className="text-4xl sm:text-5xl lg:text-[3.5rem] font-bold text-white leading-[1.1] mb-5"
           >
-            Безопасные хитозановые
-            <span className="block text-accent-light mt-1">препараты для здоровья</span>
+            {t('hero.title', 'Безопасные хитозановые')}
+            <span className="block text-accent-light mt-1">{t('hero.titleAccent', 'препараты для здоровья')}</span>
           </motion.h1>
 
           <motion.p
@@ -42,8 +45,7 @@ export function HeroSection() {
             transition={{ duration: 0.6, delay: 0.3 }}
             className="text-white/65 text-[16px] leading-relaxed mb-8 max-w-lg"
           >
-            Трансдермальная доставка активных веществ на клеточном уровне.
-            Разработано учёными Сибирского отделения РАН.
+            {t('hero.description', 'Трансдермальная доставка активных веществ на клеточном уровне. Разработано учёными Сибирского отделения РАН.')}
           </motion.p>
 
           <motion.div

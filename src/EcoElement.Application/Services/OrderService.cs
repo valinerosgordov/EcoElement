@@ -9,7 +9,8 @@ namespace EcoElement.Application.Services;
 public sealed class OrderService(
     IOrderRepository orderRepository,
     IProductRepository productRepository,
-    IUserRepository userRepository)
+    IUserRepository userRepository,
+    BonusService bonusService)
 {
     public async Task<Result<OrderDto>> CreateAsync(int userId, CreateOrderDto dto, CancellationToken ct = default)
     {
@@ -30,7 +31,7 @@ public sealed class OrderService(
             Comment = dto.Comment,
         };
 
-        decimal total = 0;
+        decimal subtotal = 0;
 
         var products = await productRepository.GetAllIncludingUnavailableAsync(ct);
         var productMap = products.ToDictionary(p => p.Id);
@@ -44,7 +45,7 @@ public sealed class OrderService(
                 return Result<OrderDto>.Failure($"Продукт «{product.Name}» недоступен");
 
             var unitPrice = product.Price ?? 0;
-            total += unitPrice * item.Quantity;
+            subtotal += unitPrice * item.Quantity;
 
             order.Items.Add(new OrderItem
             {
@@ -54,9 +55,26 @@ public sealed class OrderService(
             });
         }
 
-        order.TotalAmount = total;
+        // Apply bonus deduction
+        decimal bonusUsed = 0;
+        if (dto.BonusToSpend > 0)
+        {
+            var spendResult = await bonusService.SpendAsync(userId, dto.BonusToSpend, 0, subtotal, ct);
+            if (!spendResult.IsSuccess)
+                return Result<OrderDto>.Failure(spendResult.Error ?? "Ошибка списания бонусов");
+            bonusUsed = dto.BonusToSpend;
+        }
+
+        order.TotalAmount = subtotal - bonusUsed;
+        order.BonusUsed = bonusUsed;
 
         var created = await orderRepository.AddAsync(order, ct);
+
+        // Earn bonuses on order creation (5% of paid amount)
+        await bonusService.EarnAsync(userId, created.Id, order.TotalAmount, ct);
+        created.BonusEarned = Math.Round(order.TotalAmount * BonusService.EarnRate, 2);
+        await orderRepository.UpdateAsync(created, ct);
+
         return Result<OrderDto>.Success(MapToDto(created, productMap));
     }
 

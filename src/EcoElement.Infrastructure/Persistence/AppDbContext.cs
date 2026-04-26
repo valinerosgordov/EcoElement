@@ -13,6 +13,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<User> Users => Set<User>();
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
+    public DbSet<SiteText> SiteTexts => Set<SiteText>();
+    public DbSet<BonusTransaction> BonusTransactions => Set<BonusTransaction>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -103,6 +105,39 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             entity.HasOne(e => e.User)
                   .WithMany(u => u.Reviews)
                   .HasForeignKey(e => e.UserId)
+                  .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<User>(entity =>
+        {
+            entity.Property(e => e.BonusBalance).HasColumnType("decimal(10,2)");
+        });
+
+        modelBuilder.Entity<Order>(entity =>
+        {
+            entity.Property(e => e.BonusUsed).HasColumnType("decimal(10,2)");
+            entity.Property(e => e.BonusEarned).HasColumnType("decimal(10,2)");
+        });
+
+        modelBuilder.Entity<SiteText>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.Key).IsUnique();
+            entity.Property(e => e.Key).IsRequired().HasMaxLength(100);
+            entity.Property(e => e.Value).IsRequired();
+        });
+
+        modelBuilder.Entity<BonusTransaction>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Amount).HasColumnType("decimal(10,2)");
+            entity.HasOne(e => e.User)
+                  .WithMany(u => u.BonusTransactions)
+                  .HasForeignKey(e => e.UserId)
+                  .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(e => e.Order)
+                  .WithMany()
+                  .HasForeignKey(e => e.OrderId)
                   .OnDelete(DeleteBehavior.SetNull);
         });
     }

@@ -99,6 +99,20 @@ public static class DbSeeder
             new Certificate { Title = "Заключение СО РАН", ImageUrl = "/images/cert-2.jpg" }
         );
 
+        // Seed editable site texts (CMS)
+        if (!await db.SiteTexts.AnyAsync())
+        {
+            db.SiteTexts.AddRange(
+                new SiteText { Key = "hero.badge", Value = "Из глубин океана — для вашего здоровья", Description = "Бейдж над заголовком в Hero" },
+                new SiteText { Key = "hero.title", Value = "Безопасные хитозановые", Description = "Главный заголовок (1-я строка)" },
+                new SiteText { Key = "hero.titleAccent", Value = "препараты для здоровья", Description = "Главный заголовок (2-я строка, акцент)" },
+                new SiteText { Key = "hero.description", Value = "Трансдермальная доставка активных веществ на клеточном уровне. Разработано учёными Сибирского отделения РАН.", Description = "Описание под заголовком" },
+                new SiteText { Key = "consultation.title", Value = "Не знаете, какой продукт выбрать?", Description = "Заголовок секции консультации" },
+                new SiteText { Key = "consultation.description", Value = "Наши специалисты помогут подобрать оптимальный курс с учётом ваших индивидуальных потребностей.", Description = "Описание секции консультации" },
+                new SiteText { Key = "footer.about", Value = "Фармацевтическая компания, Новосибирск. Хитозановые препараты с трансдермальной доставкой.", Description = "Текст в футере о компании" }
+            );
+        }
+
         await db.SaveChangesAsync();
     }
 }

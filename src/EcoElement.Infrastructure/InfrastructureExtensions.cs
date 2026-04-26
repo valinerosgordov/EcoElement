@@ -22,6 +22,8 @@ public static class InfrastructureExtensions
         services.AddScoped<IContentRepository, ContentRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IOrderRepository, OrderRepository>();
+        services.AddScoped<ISiteTextRepository, SiteTextRepository>();
+        services.AddScoped<IBonusRepository, BonusRepository>();
 
         services.AddScoped<ProductService>();
         services.AddScoped<ReviewService>();
@@ -29,6 +31,8 @@ public static class InfrastructureExtensions
         services.AddScoped<ContentService>();
         services.AddScoped<AuthService>();
         services.AddScoped<OrderService>();
+        services.AddScoped<SiteTextService>();
+        services.AddScoped<BonusService>();
         services.AddSingleton<JwtTokenService>();
         services.AddHttpClient<CdekService>();
         services.AddHttpClient<BoxberryService>();

@@ -22,6 +22,7 @@ import { CheckoutPage } from './pages/CheckoutPage';
 import { AdminPage } from './pages/AdminPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { useAuthStore } from './store/useAuthStore';
+import { useTextsStore } from './store/useTextsStore';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -32,8 +33,9 @@ function ScrollToTop() {
 export default function App() {
   const location = useLocation();
   const loadUser = useAuthStore((s) => s.loadUser);
+  const loadTexts = useTextsStore((s) => s.load);
 
-  useEffect(() => { loadUser(); }, [loadUser]);
+  useEffect(() => { loadUser(); loadTexts(); }, [loadUser, loadTexts]);
 
   const isAdmin = location.pathname.startsWith('/admin');
 

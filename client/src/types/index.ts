@@ -117,6 +117,7 @@ export interface CreateOrderData {
   shippingAddress: string;
   phone: string;
   comment?: string;
+  bonusToSpend?: number;
   items: { productId: number; quantity: number }[];
 }
 
