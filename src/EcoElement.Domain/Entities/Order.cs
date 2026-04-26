@@ -14,6 +14,8 @@ public sealed class Order
     public string? Comment { get; set; }
     public string? GuestName { get; set; }
     public string? GuestEmail { get; set; }
+    public decimal BonusUsed { get; set; }
+    public decimal BonusEarned { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? UpdatedAt { get; set; }
 

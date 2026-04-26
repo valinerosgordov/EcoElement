@@ -29,11 +29,22 @@ export function CheckoutPage() {
   const [loadingDelivery, setLoadingDelivery] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [bonusBalance, setBonusBalance] = useState(0);
+  const [bonusToSpend, setBonusToSpend] = useState(0);
   const orderCompleted = useRef(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const deliveryCost = selectedOption?.price ?? 0;
-  const total = totalPrice + deliveryCost;
+  const subtotal = totalPrice;
+  const maxBonus = Math.min(bonusBalance, Math.floor(subtotal * 0.30));
+  const total = subtotal + deliveryCost - bonusToSpend;
+
+  // Load bonus balance for authenticated users
+  useEffect(() => {
+    if (isAuthenticated) {
+      api.bonuses.getBalance().then(d => setBonusBalance(d.balance)).catch(() => {});
+    }
+  }, [isAuthenticated]);
 
   // Calculate delivery when city changes
   useEffect(() => {
@@ -91,6 +102,7 @@ export function CheckoutPage() {
           shippingAddress: address,
           phone: form.phone,
           comment: [deliveryInfo, form.comment].filter(Boolean).join('\n'),
+          bonusToSpend: bonusToSpend > 0 ? bonusToSpend : undefined,
           items: orderItems,
         });
       } else {
@@ -236,6 +248,36 @@ export function CheckoutPage() {
                 )}
               </div>
 
+              {/* Bonuses */}
+              {isAuthenticated && bonusBalance > 0 && (
+                <div className="bg-gradient-to-br from-primary/5 to-accent/5 rounded-[20px] border border-primary/20 p-6">
+                  <div className="flex items-center justify-between mb-3">
+                    <h2 className="text-[15px] font-semibold text-charcoal">Использовать бонусы</h2>
+                    <span className="text-[13px] text-warm-gray">Доступно: <span className="font-bold text-primary">{bonusBalance.toLocaleString('ru-RU')} ₽</span></span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="number"
+                      min={0}
+                      max={maxBonus}
+                      step={1}
+                      value={bonusToSpend || ''}
+                      onChange={(e) => {
+                        const v = Math.min(Number(e.target.value) || 0, maxBonus);
+                        setBonusToSpend(v < 0 ? 0 : v);
+                      }}
+                      className={`${inputClass} flex-1`}
+                      placeholder="0"
+                    />
+                    <button type="button" onClick={() => setBonusToSpend(maxBonus)}
+                      className="text-[12px] font-medium text-primary hover:text-primary-dark px-3 py-2 rounded-lg bg-white border border-primary/20 transition-colors">
+                      Макс ({maxBonus} ₽)
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-warm-gray mt-2">Можно оплатить до 30% от стоимости товаров</p>
+                </div>
+              )}
+
               {/* Comment */}
               <div className="bg-white rounded-[20px] border border-border p-6">
                 <label className="block text-[12px] font-semibold text-charcoal mb-1">Комментарий</label>
@@ -269,10 +311,23 @@ export function CheckoutPage() {
                 </div>
               )}
 
+              {bonusToSpend > 0 && (
+                <div className="flex justify-between text-[13px] pt-2 border-t border-border">
+                  <span className="text-warm-gray">Скидка бонусами</span>
+                  <span className="text-success font-medium">−{bonusToSpend.toLocaleString('ru-RU')} ₽</span>
+                </div>
+              )}
+
               <div className="flex justify-between pt-3 mt-3 border-t border-border">
                 <span className="font-semibold text-charcoal">Итого</span>
                 <span className="text-xl font-bold text-primary">{total.toLocaleString('ru-RU')} ₽</span>
               </div>
+
+              {isAuthenticated && total > 0 && (
+                <div className="mt-2 text-[11px] text-warm-gray text-center">
+                  Вы получите <span className="font-semibold text-primary">+{Math.round(total * 0.05)} ₽</span> бонусов
+                </div>
+              )}
             </div>
           </div>
         </div>

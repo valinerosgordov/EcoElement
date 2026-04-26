@@ -29,6 +29,7 @@ public sealed record CreateOrderDto
     public required string ShippingAddress { get; init; }
     public required string Phone { get; init; }
     public string? Comment { get; init; }
+    public decimal BonusToSpend { get; init; }
     public required List<CreateOrderItemDto> Items { get; init; }
 }
 

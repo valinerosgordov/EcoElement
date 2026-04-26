@@ -72,6 +72,8 @@ app.MapAuthEndpoints();
 app.MapOrderEndpoints();
 app.MapAdminEndpoints();
 app.MapDeliveryEndpoints();
+app.MapSiteTextEndpoints();
+app.MapBonusEndpoints();
 
 app.MapHealthChecks("/health");
 

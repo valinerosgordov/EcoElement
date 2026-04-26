@@ -144,5 +144,13 @@ export const api = {
     approveReview: (id: number) => putJson<void>(`/admin/reviews/${id}/approve`, {}, true),
     deleteReview: (id: number) => deleteRequest(`/admin/reviews/${id}`),
     getUsers: () => fetchJson<User[]>('/admin/users', true),
+    getTexts: () => fetchJson<{ key: string; value: string; description?: string }[]>('/admin/texts/', true),
+    updateText: (key: string, value: string) => putJson<void>(`/admin/texts/${encodeURIComponent(key)}`, { value }, true),
+  },
+  texts: {
+    getAll: () => fetchJson<Record<string, string>>('/content/texts'),
+  },
+  bonuses: {
+    getBalance: () => fetchJson<{ balance: number; transactions: Array<{ id: number; amount: number; type: string; orderId?: number; description?: string; createdAt: string }> }>('/bonuses/', true),
   },
 };

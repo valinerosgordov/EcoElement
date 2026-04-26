@@ -15,6 +15,9 @@ public sealed class User
     public DateTime? RefreshTokenExpiresAt { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
+    public decimal BonusBalance { get; set; }
+
     public ICollection<Order> Orders { get; set; } = [];
     public ICollection<Review> Reviews { get; set; } = [];
+    public ICollection<BonusTransaction> BonusTransactions { get; set; } = [];
 }
