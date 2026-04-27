@@ -1,7 +1,9 @@
 import { motion, AnimatePresence } from 'framer-motion';
+import { useNavigate } from 'react-router-dom';
 import { useCartStore } from '../../store/useCartStore';
 
 export function CartSidebar() {
+  const navigate = useNavigate();
   const { items, isOpen, closeCart, removeItem, updateQuantity, totalPrice, clearCart } = useCartStore();
 
   return (
@@ -97,7 +99,7 @@ export function CartSidebar() {
                   </span>
                 </div>
                 <button
-                  onClick={() => { closeCart(); window.location.href = '/checkout'; }}
+                  onClick={() => { closeCart(); navigate('/checkout'); }}
                   className="w-full bg-charcoal text-white font-body font-medium uppercase tracking-wide text-sm py-3 rounded-full hover:bg-primary-light transition-colors"
                 >
                   Оформить заказ

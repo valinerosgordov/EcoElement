@@ -50,8 +50,10 @@ export function CheckoutPage() {
   useEffect(() => {
     if (form.city.length < 2) return;
 
+    let cancelled = false;
     if (debounceRef.current !== null) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(async () => {
+      if (cancelled) return;
       setLoadingDelivery(true);
       try {
         const [options, cdekPts, bbPts] = await Promise.all([
@@ -59,16 +61,35 @@ export function CheckoutPage() {
           api.delivery.getCdekPoints(form.city),
           api.delivery.getBoxberryPoints(form.city),
         ]);
+        if (cancelled) return;
         setDeliveryOptions(options);
         setPickupPoints([...cdekPts, ...bbPts]);
         setSelectedOption(options[0] || null);
       } catch {
+        if (cancelled) return;
         setDeliveryOptions([]);
         setPickupPoints([]);
       }
-      setLoadingDelivery(false);
+      if (!cancelled) setLoadingDelivery(false);
     }, 800);
+
+    return () => {
+      cancelled = true;
+      if (debounceRef.current !== null) clearTimeout(debounceRef.current);
+    };
   }, [form.city]);
+
+  // Reset selected option when changing delivery method
+  useEffect(() => {
+    setSelectedOption(null);
+    setSelectedPoint(null);
+    if (deliveryMethod !== 'pickup' && deliveryOptions.length > 0) {
+      const provider = deliveryMethod === 'cdek' ? 'СДЭК' : deliveryMethod === 'yandex' ? 'Яндекс' : 'Boxberry';
+      const first = deliveryOptions.find(o => o.provider === provider);
+      if (first) setSelectedOption(first);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deliveryMethod]);
 
   // Early return AFTER all hooks
   if (items.length === 0 && !orderCompleted.current) return <Navigate to="/products" replace />;
@@ -79,6 +100,16 @@ export function CheckoutPage() {
 
     if (deliveryMethod === 'pickup' && !selectedPoint) {
       setError('Выберите пункт выдачи');
+      return;
+    }
+
+    if (deliveryMethod !== 'pickup' && !selectedOption) {
+      setError('Выберите способ доставки');
+      return;
+    }
+
+    if (deliveryMethod !== 'pickup' && !form.shippingAddress.trim()) {
+      setError('Введите адрес доставки');
       return;
     }
 
@@ -96,9 +127,10 @@ export function CheckoutPage() {
 
     try {
       const orderItems = items.map((i) => ({ productId: i.product.id, quantity: i.quantity }));
+      let createdOrder;
 
       if (isAuthenticated) {
-        await api.orders.create({
+        createdOrder = await api.orders.create({
           shippingAddress: address,
           phone: form.phone,
           comment: [deliveryInfo, form.comment].filter(Boolean).join('\n'),
@@ -106,7 +138,7 @@ export function CheckoutPage() {
           items: orderItems,
         });
       } else {
-        await api.orders.createGuest({
+        createdOrder = await api.orders.createGuest({
           name: form.name,
           phone: form.phone,
           email: form.email || undefined,
@@ -118,7 +150,10 @@ export function CheckoutPage() {
 
       orderCompleted.current = true;
       clearCart();
-      navigate(isAuthenticated ? '/cabinet' : '/', { replace: true });
+      navigate('/order-success', {
+        replace: true,
+        state: { orderId: createdOrder.id, total: createdOrder.totalAmount },
+      });
     } catch {
       setError('Ошибка при оформлении заказа');
     } finally {
