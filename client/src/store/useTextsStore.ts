@@ -5,10 +5,9 @@ interface TextsState {
   texts: Record<string, string>;
   loaded: boolean;
   load: () => Promise<void>;
-  t: (key: string, fallback: string) => string;
 }
 
-export const useTextsStore = create<TextsState>((set, get) => ({
+export const useTextsStore = create<TextsState>((set) => ({
   texts: {},
   loaded: false,
   load: async () => {
@@ -19,8 +18,17 @@ export const useTextsStore = create<TextsState>((set, get) => ({
       set({ loaded: true });
     }
   },
-  t: (key, fallback) => {
-    const v = get().texts[key];
-    return v && v.length > 0 ? v : fallback;
-  },
 }));
+
+/**
+ * Hook that subscribes to texts and returns a `t` function.
+ * Use in components: const t = useText(); ... t('hero.title', 'fallback')
+ * The component re-renders when texts change because it subscribes to `texts`.
+ */
+export function useText() {
+  const texts = useTextsStore((s) => s.texts);
+  return (key: string, fallback: string): string => {
+    const v = texts[key];
+    return v && v.length > 0 ? v : fallback;
+  };
+}

@@ -8,11 +8,11 @@ export function LoginPage() {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuthStore();
   const login = useAuthStore((s) => s.login);
-
-  if (isAuthenticated) return <Navigate to="/cabinet" replace />;
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  if (isAuthenticated) return <Navigate to="/cabinet" replace />;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

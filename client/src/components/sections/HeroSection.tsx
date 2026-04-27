@@ -1,10 +1,10 @@
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { Button } from '../ui/Button';
-import { useTextsStore } from '../../store/useTextsStore';
+import { useText } from '../../store/useTextsStore';
 
 export function HeroSection() {
-  const t = useTextsStore((s) => s.t);
+  const t = useText();
 
   return (
     <section className="relative min-h-[85vh] flex items-center overflow-hidden">
