@@ -1,50 +1,82 @@
 @import "tailwindcss";
 
 @theme {
-  /* Pharma palette — ocean/chitosan origin */
-  --color-primary: #1B5E6B;
-  --color-primary-light: #257A8A;
-  --color-primary-dark: #134550;
-  --color-accent: #F9944F;
-  --color-accent-light: #FDCE4A;
-  --color-accent-dark: #E07D3A;
-  --color-cream: #F8F6F5;
+  /* ── Pharma-2030 · cold mint · scientific premium ── */
+
+  /* Surfaces */
+  --color-bg: #EBF1EE;
+  --color-surface: #FFFFFF;
+  --color-surface-soft: #F4F7F5;
+  --color-surface-tint: #DCE9E4;
+
+  /* Text */
+  --color-ink: #0F1A17;
+  --color-muted: #5C6A66;
+  --color-subtle: #8A9491;
+
+  /* Brand mint */
+  --color-mint: #5BA395;
+  --color-mint-deep: #3D7A6D;
+  --color-mint-darker: #2B5A50;
+
+  /* Optional warm — для редких CTA */
+  --color-warm: #D4734A;
+
+  /* Lines / hairline borders */
+  --color-line: rgba(15, 26, 23, 0.08);
+  --color-line-strong: rgba(15, 26, 23, 0.16);
+  --color-line-strongest: rgba(15, 26, 23, 0.40);
+
+  /* Semantic */
+  --color-success: #3D7A6D;
+  --color-warning: #C97D3F;
+  --color-danger: #B94545;
+  --color-star: #C9A94F;
+
+  /* ── Legacy aliases · soft migration ──
+     Старые имена остаются работать, но ремаплены на холодную палитру.
+     Постепенно заменять на новые имена при правке секций. */
+  --color-primary: #3D7A6D;
+  --color-primary-light: #5BA395;
+  --color-primary-dark: #2B5A50;
+  --color-accent: #5BA395;
+  --color-accent-light: #5BA395;
+  --color-accent-dark: #3D7A6D;
+  --color-cream: #F4F7F5;
   --color-warm-white: #FFFFFF;
-  --color-offwhite: #F8F6F5;
-  --color-warm-gray: #6B6B6B;
-  --color-charcoal: #1E1E1E;
-  --color-light-gray: #F7F7F7;
-  --color-border: rgba(0,0,0,0.08);
-  --color-border-dark: rgba(0,0,0,0.12);
-  --color-success: #28B241;
-  --color-warning: #F9944F;
-  --color-star: #FDCE4A;
-  --color-danger: #E04040;
+  --color-offwhite: #F4F7F5;
+  --color-warm-gray: #5C6A66;
+  --color-charcoal: #0F1A17;
+  --color-light-gray: #F4F7F5;
+  --color-border: rgba(15, 26, 23, 0.08);
+  --color-border-dark: rgba(15, 26, 23, 0.16);
+  --color-forest: #3D7A6D;
+  --color-forest-light: #5BA395;
+  --color-forest-dark: #2B5A50;
+  --color-deep-green: #2B5A50;
+  --color-gold: #D4734A;
+  --color-gold-light: #D4734A;
+  --color-gold-dark: #B05E37;
+  --color-amber: #F4F7F5;
+  --color-sage: rgba(15, 26, 23, 0.08);
+  --color-sage-dark: rgba(15, 26, 23, 0.16);
+  --color-emerald-glow: #5BA395;
+  --color-info: #3D7A6D;
+  --color-info-light: #5BA395;
 
-  /* Aliases */
-  --color-forest: #1B5E6B;
-  --color-forest-light: #257A8A;
-  --color-forest-dark: #134550;
-  --color-deep-green: #134550;
-  --color-gold: #F9944F;
-  --color-gold-light: #FDCE4A;
-  --color-gold-dark: #E07D3A;
-  --color-amber: #F8F6F5;
-  --color-sage: rgba(0,0,0,0.08);
-  --color-sage-dark: rgba(0,0,0,0.12);
-  --color-emerald-glow: #28B241;
-  --color-info: #257A8A;
-  --color-info-light: #4DC9B0;
-
-  --font-heading: "Inter", system-ui, sans-serif;
+  /* Fonts */
+  --font-display: "Inter Tight", "Inter", system-ui, sans-serif;
+  --font-heading: "Inter Tight", "Inter", system-ui, sans-serif;
   --font-body: "Inter", system-ui, sans-serif;
-  --font-accent: "Inter", system-ui, sans-serif;
+  --font-accent: "Inter Tight", system-ui, sans-serif;
 
-  --shadow-card: 0 0 10px rgba(44,44,44,0.06);
-  --shadow-hover: 0 4px 20px rgba(44,44,44,0.1);
-  --shadow-elevated: 0 8px 30px rgba(44,44,44,0.12);
-  --shadow-inner-light: inset 0 1px 0 rgba(255,255,255,0.1);
+  /* Shadows · минимальные, hairline-first */
+  --shadow-card: 0 0 0 0.5px rgba(15, 26, 23, 0.06);
+  --shadow-hover: 0 8px 24px -8px rgba(15, 26, 23, 0.08);
+  --shadow-elevated: 0 16px 40px -12px rgba(15, 26, 23, 0.12);
+  --shadow-inner-light: inset 0 1px 0 rgba(255, 255, 255, 0.1);
 
+  /* Animations */
   --animate-fade-in: fade-in 0.5s ease-out forwards;
   --animate-slide-up: slide-up 0.5s ease-out forwards;
   --animate-float: float 6s ease-in-out infinite;
@@ -55,43 +87,112 @@
 @keyframes float { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-6px) } }
 
 @layer base {
-  html { scroll-behavior: smooth; -webkit-font-smoothing: antialiased; }
-  body { @apply bg-white text-charcoal font-body antialiased; margin: 0; min-height: 100vh; font-size: 15px; line-height: 1.6; }
-  h1, h2, h3, h4, h5, h6 { @apply font-heading text-charcoal; font-weight: 600; line-height: 1.2; }
-  p { line-height: 1.7; color: #6B6B6B; }
-  a { @apply text-primary transition-colors duration-200; }
-  a:hover { @apply text-accent; }
-  ::selection { background: rgba(27,94,107,0.12); }
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    background: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    margin: 0;
+    min-height: 100vh;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading);
+    color: var(--color-ink);
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+  }
+  p { line-height: 1.7; color: var(--color-muted); }
+  a {
+    color: var(--color-ink);
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+  a:hover { color: var(--color-mint-deep); }
+  ::selection { background: rgba(91, 163, 149, 0.20); color: var(--color-ink); }
   ::-webkit-scrollbar { width: 5px; }
   ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.12); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb { background: rgba(15, 26, 23, 0.15); border-radius: 3px; }
 }
 
 @layer utilities {
-  .text-gradient-gold { background: linear-gradient(90deg, #F9944F, #FDCE4A); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
-  .bg-gradient-hero { background: linear-gradient(155deg, #0E3D48 0%, #1B5E6B 50%, #257A8A 100%); }
-  .bg-gradient-dark { background: linear-gradient(180deg, #0E3D48 0%, #1B5E6B 100%); }
-  .bg-gradient-section { background: #F8F6F5; }
+  .tabular-nums {
+    font-feature-settings: "tnum", "lnum";
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  /* Eyebrow / category label · uppercase tracked */
+  .eyebrow {
+    font-family: var(--font-body);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-ink);
+  }
+
+  /* Outline pill · chip-метки в стиле референса (Crispr-Cas9 ↗) */
+  .pill-outline {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border: 0.5px solid var(--color-line-strong);
+    border-radius: 999px;
+    background: var(--color-surface);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--color-ink);
+    transition: border-color 0.2s ease, background 0.2s ease;
+  }
+  .pill-outline:hover {
+    border-color: var(--color-line-strongest);
+  }
+
+  /* ── Legacy compat utilities ── */
+  .text-gradient-gold,
+  .text-gradient-green {
+    color: var(--color-mint-deep);
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    -webkit-background-clip: initial;
+    background-clip: initial;
+  }
+  .bg-gradient-hero { background: var(--color-bg); }
+  .bg-gradient-dark { background: var(--color-surface-soft); }
+  .bg-gradient-section { background: var(--color-surface-soft); }
 
   .glass {
-    background: rgba(255,255,255,0.95);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border-bottom: 1px solid rgba(0,0,0,0.06);
+    background: rgba(235, 241, 238, 0.85);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 0.5px solid var(--color-line);
   }
 
   .card-luxury {
-    background: #FFFFFF;
-    border: 1px solid rgba(0,0,0,0.06);
-    border-radius: 20px;
-    box-shadow: 0 0 10px rgba(44,44,44,0.05);
-    transition: box-shadow 0.3s ease;
+    background: var(--color-surface);
+    border: 0.5px solid var(--color-line);
+    border-radius: 12px;
+    box-shadow: none;
+    transition: box-shadow 0.3s ease, border-color 0.3s ease;
   }
   .card-luxury:hover {
-    box-shadow: 0 4px 20px rgba(44,44,44,0.1);
+    box-shadow: var(--shadow-hover);
+    border-color: var(--color-line-strong);
   }
 
-  .divider-gold { height: 2px; background: linear-gradient(90deg, #F9944F, #FDCE4A); border-radius: 1px; }
+  .divider-gold,
+  .divider-hairline {
+    height: 0.5px;
+    background: var(--color-line);
+    border-radius: 0;
+  }
+
   .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .line-clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 
@@ -99,10 +200,10 @@
   .link-hover-underline::after {
     content: '';
     position: absolute;
-    bottom: -2px;
+    bottom: -3px;
     left: 0;
     width: 100%;
-    height: 2px;
+    height: 0.5px;
     background: currentColor;
     transform: scaleX(0);
     transform-origin: right;
