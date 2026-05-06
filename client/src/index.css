@@ -214,3 +214,51 @@
     transform-origin: left;
   }
 }
+
+/* ─────────────────────────────────────────────────────────
+   Hero · GPU-friendly animations · CSS keyframes на transform/opacity
+   Заменяют Framer Motion для повторяющихся бесконечных циклов,
+   браузер обрабатывает их на GPU без JS-нагрузки.
+   ───────────────────────────────────────────────────────── */
+@keyframes hero-orbit-counter {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(-360deg); }
+}
+@keyframes hero-scan-sweep {
+  0%, 100% { transform: translate3d(0, -180px, 0); }
+  50% { transform: translate3d(0, 180px, 0); }
+}
+@keyframes hero-scan-pulse {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
+@keyframes hero-bond-pulse {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 0.9; }
+}
+.hero-orbit-counter {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hero-orbit-counter 90s linear infinite;
+  will-change: transform;
+}
+.hero-scan-sweep {
+  animation: hero-scan-sweep 9s linear infinite;
+  will-change: transform;
+}
+.hero-scan-pulse {
+  animation: hero-scan-pulse 1.5s ease-in-out infinite;
+  will-change: opacity;
+}
+.hero-bond-pulse {
+  animation: hero-bond-pulse 3s ease-in-out infinite;
+  will-change: opacity;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-orbit-counter,
+  .hero-scan-sweep,
+  .hero-scan-pulse,
+  .hero-bond-pulse {
+    animation: none;
+  }
+}
