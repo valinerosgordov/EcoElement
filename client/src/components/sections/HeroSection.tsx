@@ -1,55 +1,205 @@
-import { useRef } from 'react';
-import { motion, useScroll, useTransform } from 'framer-motion';
-import { Phase1Crab } from './hero/Phase1Crab';
-import { Phase2Molecule } from './hero/Phase2Molecule';
-import { Phase3Cell } from './hero/Phase3Cell';
-import { HeroPhaseIndicator } from './hero/HeroPhaseIndicator';
+import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { ArrowUpRight, Plus, Zap, Target } from 'lucide-react';
 
-/**
- * Scroll-driven hero · 3 фазы крабом → молекулой → клеткой.
- * 300vh контейнер на desktop, sticky viewport внутри.
- * На мобиле — короткий 100vh, рендерим только Phase1 (мобильный UX без стори).
- */
+const item = {
+  hidden: { opacity: 0, y: 40, filter: 'blur(10px)' },
+  visible: (i: number) => ({
+    opacity: 1, y: 0, filter: 'blur(0px)',
+    transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] as [number, number, number, number], delay: i * 0.1 },
+  }),
+};
+
+function HudTag({ label, style }: { label: string; style?: React.CSSProperties }) {
+  return (
+    <div className="hud-tag hidden sm:flex" style={style}>
+      <div className="hud-tag__dot" />
+      <div className="hud-tag__label">{label}</div>
+    </div>
+  );
+}
+
 export function HeroSection() {
-  const ref = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({
-    target: ref,
-    offset: ['start start', 'end end'],
-  });
+  const [mouseX, setMouseX] = useState(0);
+  const [mouseY, setMouseY] = useState(0);
 
-  // Crossfade ranges:
-  // 0   → 0.20 : phase 1 visible
-  // 0.20 → 0.33: phase 1 fades out, phase 2 fades in
-  // 0.33 → 0.55: phase 2 visible
-  // 0.55 → 0.70: phase 2 fades out, phase 3 fades in
-  // 0.70 → 1.0 : phase 3 visible
-  const opacity1 = useTransform(scrollYProgress, [0, 0.20, 0.33], [1, 1, 0]);
-  const opacity2 = useTransform(scrollYProgress, [0.20, 0.33, 0.55, 0.70], [0, 1, 1, 0]);
-  const opacity3 = useTransform(scrollYProgress, [0.55, 0.70, 1], [0, 1, 1]);
+  useEffect(() => {
+    const handle = (e: MouseEvent) => {
+      setMouseX((e.clientX / window.innerWidth  - 0.5) * 30);
+      setMouseY((e.clientY / window.innerHeight - 0.5) * 20);
+    };
+    window.addEventListener('mousemove', handle);
+    return () => window.removeEventListener('mousemove', handle);
+  }, []);
 
   return (
-    <>
-      {/* Mobile · single static phase, no scroll story */}
-      <div className="lg:hidden">
-        <Phase1Crab />
+    <section
+      className="grid-bg"
+      style={{
+        minHeight: '100vh',
+        paddingTop: 96,
+        paddingBottom: 80,
+        overflow: 'hidden',
+        position: 'relative',
+      }}
+    >
+      {/* Wireframe circles */}
+      <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden', zIndex: 0 }}>
+        <div style={{ position: 'absolute', width: 900, height: 900, top: -320, left: -320, border: '1px solid var(--color-accent)', borderRadius: '50%', opacity: .04 }} />
+        <div style={{ position: 'absolute', width: 500, height: 500, top: '20%', right: '3%', border: '1px solid var(--color-accent)', borderRadius: '50%', opacity: .025 }} />
       </div>
 
-      {/* Desktop · scroll-driven 3-phase story */}
-      <section ref={ref} className="hidden lg:block relative" style={{ height: '300vh' }}>
-        <div className="sticky top-0 h-screen overflow-hidden">
-          <motion.div style={{ opacity: opacity1 }} className="absolute inset-0">
-            <Phase1Crab />
-          </motion.div>
-          <motion.div style={{ opacity: opacity2 }} className="absolute inset-0">
-            <Phase2Molecule />
-          </motion.div>
-          <motion.div style={{ opacity: opacity3 }} className="absolute inset-0">
-            <Phase3Cell />
-          </motion.div>
-
-          <HeroPhaseIndicator progress={scrollYProgress} />
+      {/* Floating particles */}
+      {Array.from({ length: 12 }, (_, i) => (
+        <div
+          key={i}
+          className="animate-particle"
+          style={{
+            position: 'absolute',
+            left: `${(i * 41 + 7) % 100}%`,
+            top: `${(i * 67 + 13) % 100}%`,
+            '--dur': `${20 + i * 2.5}s`,
+            '--delay': `${i * 1.3}s`,
+            pointerEvents: 'none', zIndex: 0,
+          } as React.CSSProperties}
+        >
+          <Plus size={10} style={{ color: 'var(--color-accent)', opacity: .15 }} />
         </div>
-      </section>
-    </>
+      ))}
+
+      <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 relative" style={{ zIndex: 1 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1.3fr 1fr', gap: 72, alignItems: 'center' }}
+          className="flex flex-col lg:grid">
+
+          {/* Image block */}
+          <div style={{ position: 'relative', cursor: 'crosshair' }}>
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] as [number, number, number, number] }}
+              style={{
+                transform: `translate(${-mouseX * 0.45}px, ${-mouseY * 0.45}px)`,
+                transition: 'transform 0.6s ease',
+                borderRadius: 64,
+                overflow: 'hidden',
+                border: '1px solid rgba(255,255,255,.25)',
+                boxShadow: '0 80px 160px -40px rgba(173,201,214,.35)',
+              }}
+            >
+              {/* Overlay tint */}
+              <div style={{ position: 'absolute', inset: 0, background: 'rgba(173,201,214,.1)', mixBlendMode: 'overlay', zIndex: 2 }} />
+
+              <img
+                src="https://images.unsplash.com/photo-1532187863486-abf9dbad1b69?auto=format&fit=crop&q=80&w=1500"
+                alt="Biotech laboratory"
+                style={{ width: '100%', height: 640, objectFit: 'cover', filter: 'grayscale(100%) brightness(1.08)', display: 'block' }}
+                referrerPolicy="no-referrer"
+              />
+
+              {/* HUD overlay */}
+              <div style={{ position: 'absolute', inset: 0, padding: 40, zIndex: 3, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', pointerEvents: 'none' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                  <div>
+                    <div style={{ height: 2, width: 120, background: 'rgba(255,255,255,.3)', marginBottom: 8 }} />
+                    <div style={{ fontSize: 10, fontWeight: 900, color: 'rgba(255,255,255,.6)', letterSpacing: '0.45em', textTransform: 'uppercase', fontFamily: 'monospace' }}>
+                      LINK_ESTABLISHED: SIBERIA_HUB
+                    </div>
+                  </div>
+                  <div style={{ width: 40, height: 40, border: '1px solid rgba(255,255,255,.2)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <Plus size={16} style={{ color: 'rgba(255,255,255,.35)' }} />
+                  </div>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+                  <div style={{ position: 'relative' }}>
+                    <div style={{ width: 56, height: 56, border: '1px solid rgba(255,255,255,.2)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <div className="animate-hud-ring" style={{ position: 'absolute', inset: 6, border: '2px solid var(--color-coral)', borderTopColor: 'transparent', borderRadius: '50%' }} />
+                      <Target size={18} style={{ color: 'rgba(255,255,255,.4)' }} />
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    {[0, 1, 2].map((i) => (
+                      <div key={i} style={{ width: 3, height: 24, background: 'rgba(173,201,214,.6)', borderRadius: 2 }} />
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+
+            {/* Floating HUD tags */}
+            <HudTag label="Deep_Molecular_Purification" style={{ left: '6%',  top: '18%' }} />
+            <HudTag label="Cationic_Charge_Tech"        style={{ right: '2%', top: '38%' }} />
+            <HudTag label="Nano_Matrix_Synthesis"       style={{ left: '50%', bottom: '14%' }} />
+          </div>
+
+          {/* Text block */}
+          <motion.div
+            initial="hidden"
+            animate="visible"
+            style={{ display: 'flex', flexDirection: 'column', gap: 32 }}
+          >
+            <motion.div custom={0} variants={item} style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
+              <div style={{ width: 36, height: 2, background: 'var(--color-coral)', borderRadius: 1 }} />
+              <span className="eyebrow-coral">Koltsovo Science City</span>
+            </motion.div>
+
+            <motion.h1
+              custom={1} variants={item}
+              className="font-display"
+              style={{ fontSize: 'clamp(52px, 6.5vw, 100px)', fontWeight: 300, lineHeight: 0.88, letterSpacing: '-0.03em', color: 'var(--color-ink)' }}
+            >
+              Чистота<br />
+              <span style={{ opacity: .2, fontStyle: 'italic' }}>на уровне</span><br />
+              клеток.
+            </motion.h1>
+
+            <motion.p
+              custom={2} variants={item}
+              style={{ fontSize: 18, opacity: .48, fontWeight: 300, maxWidth: 400, lineHeight: 1.7 }}
+            >
+              EcoElement — это результат многолетней работы учёных из Наукограда Кольцово по созданию интеллектуальных форм хитозана.
+            </motion.p>
+
+            <motion.div custom={3} variants={item} style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
+              <Link to="/products" className="btn-dark no-underline"
+                style={{
+                  flex: '1 1 180px',
+                  padding: '20px 28px',
+                  borderRadius: 40,
+                  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                  boxShadow: '0 16px 50px rgba(255,127,109,.18)',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                  <Zap size={18} style={{ opacity: .4 }} />
+                  <span style={{ fontSize: 11, letterSpacing: '0.3em' }}>В КАТАЛОГ</span>
+                </div>
+                <ArrowUpRight size={16} style={{ opacity: .35 }} />
+              </Link>
+
+              <Link to="/technology" className="btn-outline no-underline"
+                style={{ flex: '1 1 140px', padding: '20px 24px', borderRadius: 40, textAlign: 'center', fontSize: 10, letterSpacing: '0.25em', textTransform: 'uppercase', opacity: .65 }}
+              >
+                ТЕХНОЛОГИИ
+              </Link>
+            </motion.div>
+
+            {/* Mini stats */}
+            <motion.div custom={4} variants={item} style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 20, paddingTop: 12 }}>
+              {[
+                { v: '99.9%', l: 'Эффективность' },
+                { v: '0.01μ', l: 'Размер частиц'  },
+                { v: '20',    l: 'Патентов'        },
+              ].map(({ v, l }) => (
+                <div key={l} className="stat-block">
+                  <div className="font-display" style={{ fontSize: 28, fontWeight: 300, lineHeight: 1 }}>{v}</div>
+                  <div style={{ fontSize: 9, fontWeight: 900, letterSpacing: '0.25em', textTransform: 'uppercase', opacity: .32, marginTop: 6 }}>{l}</div>
+                </div>
+              ))}
+            </motion.div>
+          </motion.div>
+        </div>
+      </div>
+    </section>
   );
 }
