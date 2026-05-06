@@ -29,3 +29,6 @@ appsettings.Development.json
 .claude/
 client/README.md
 *.bak-*
+
+# Локальные превью кандидатов на иллюстрацию краба (не коммитим)
+.crab-candidates/
