@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { Button } from '../../ui/Button';
 import { useText } from '../../../store/useTextsStore';
@@ -14,14 +13,12 @@ function LabGrid() {
       className="absolute inset-0 w-full h-full"
       aria-hidden="true"
     >
-      {/* Reference circles */}
       <g fill="none" stroke="currentColor" strokeWidth="0.5">
         <circle r="180" opacity="0.16" />
         <circle r="120" opacity="0.10" />
         <circle r="60" opacity="0.10" />
       </g>
 
-      {/* Major ticks */}
       <g stroke="currentColor" strokeWidth="0.7" opacity="0.32">
         {majorTicks.map((deg) => {
           const a = (deg * Math.PI) / 180;
@@ -35,7 +32,6 @@ function LabGrid() {
         })}
       </g>
 
-      {/* Minor ticks */}
       <g stroke="currentColor" strokeWidth="0.4" opacity="0.18">
         {minorTicks.map((deg) => {
           const a = (deg * Math.PI) / 180;
@@ -49,7 +45,6 @@ function LabGrid() {
         })}
       </g>
 
-      {/* Cardinal angle labels */}
       <g fill="currentColor" opacity="0.45" fontSize="7.5" fontFamily="Inter, sans-serif"
          style={{ fontFeatureSettings: '"tnum"', letterSpacing: '0.05em' }}>
         <text x="0" y="-194" textAnchor="middle">0°</text>
@@ -58,7 +53,6 @@ function LabGrid() {
         <text x="-194" y="2" textAnchor="end">270°</text>
       </g>
 
-      {/* Counter-rotating dashed orbit · CSS keyframes (GPU) */}
       <circle
         r="155"
         fill="none" stroke="currentColor" strokeWidth="0.5"
@@ -66,14 +60,12 @@ function LabGrid() {
         className="hero-orbit-counter"
       />
 
-      {/* Scanning line sweep · CSS keyframes */}
       <g className="hero-scan-sweep">
         <line x1="-178" x2="178" y1="0" y2="0" stroke="currentColor" strokeWidth="0.9" opacity="0.55" />
         <line x1="-178" x2="178" y1="2.5" y2="2.5" stroke="currentColor" strokeWidth="0.4" opacity="0.22" />
         <line x1="-178" x2="178" y1="5" y2="5" stroke="currentColor" strokeWidth="0.4" opacity="0.10" />
       </g>
 
-      {/* Frame brackets */}
       <g stroke="currentColor" strokeWidth="0.9" opacity="0.45" fill="none">
         <path d="M -190 -180 L -190 -190 L -180 -190" />
         <path d="M 180 -190 L 190 -190 L 190 -180" />
@@ -81,19 +73,18 @@ function LabGrid() {
         <path d="M -180 190 L -190 190 L -190 180" />
       </g>
 
-      {/* Top-left meta */}
+      {/* Top-left · brand meta */}
       <g fill="currentColor" fontSize="7.5" fontFamily="Inter, sans-serif"
          style={{ fontFeatureSettings: '"tnum"', letterSpacing: '0.08em' }}>
-        <text x="-178" y="-168" opacity="0.65">ECOELEMENT · R&amp;D</text>
-        <text x="-178" y="-159" opacity="0.45">CHITOSAN · BATCH 02-17</text>
+        <text x="-178" y="-168" opacity="0.65">EST · 2014</text>
+        <text x="-178" y="-159" opacity="0.45">PHARMACOPOEIA · RU</text>
       </g>
 
-      {/* Top-right coordinates */}
+      {/* Top-right · partner */}
       <g fill="currentColor" fontSize="7.5" fontFamily="Inter, sans-serif" textAnchor="end"
          style={{ fontFeatureSettings: '"tnum"', letterSpacing: '0.06em' }}>
-        <text x="178" y="-168" opacity="0.65">SAMPLE-04</text>
-        <text x="178" y="-159" opacity="0.45">x +0.082</text>
-        <text x="178" y="-150" opacity="0.45">y −0.043</text>
+        <text x="178" y="-168" opacity="0.65">СО РАН</text>
+        <text x="178" y="-159" opacity="0.45">SCIENTIFIC PARTNER</text>
       </g>
 
       {/* Scale bar */}
@@ -105,16 +96,15 @@ function LabGrid() {
       </g>
       <text x="178" y="186" textAnchor="end" fill="currentColor" opacity="0.65"
             fontSize="7.5" fontFamily="Inter, sans-serif"
-            style={{ fontFeatureSettings: '"tnum"', letterSpacing: '0.06em' }}>10 mm</text>
+            style={{ fontFeatureSettings: '"tnum"', letterSpacing: '0.06em' }}>GMP · CERTIFIED</text>
 
-      {/* Status */}
+      {/* Bottom-left · scan active */}
       <g fill="currentColor" fontSize="7.5" fontFamily="Inter, sans-serif"
          style={{ fontFeatureSettings: '"tnum"', letterSpacing: '0.08em' }}>
         <text x="-178" y="184" opacity="0.65">SCAN ACTIVE</text>
       </g>
       <circle cx="-122" cy="181" r="2" fill="currentColor" className="hero-scan-pulse" />
 
-      {/* Center crosshair */}
       <g stroke="currentColor" strokeWidth="0.6" opacity="0.3">
         <line x1="-12" y1="0" x2="-3" y2="0" />
         <line x1="3" y1="0" x2="12" y2="0" />
@@ -126,109 +116,7 @@ function LabGrid() {
   );
 }
 
-/* ──────────────── Crab specimen + measurement labels ──────────────── */
-function CrabSpecimen() {
-  return (
-    <motion.svg
-      viewBox="-160 -130 320 260"
-      className="relative w-full h-full"
-      aria-hidden="true"
-      animate={{ scale: [1, 1.015, 1] }}
-      transition={{ duration: 6, ease: 'easeInOut', repeat: Infinity }}
-    >
-      <g fill="none" stroke="currentColor" strokeWidth="1.2"
-         strokeLinecap="round" strokeLinejoin="round">
-        <ellipse cx="0" cy="8" rx="68" ry="40" />
-        <path d="M -52 -2 C -42 -22, -22 -30, 0 -30 C 22 -30, 42 -22, 52 -2" opacity="0.5" />
-        <path d="M -36 6 C -28 -8, -14 -14, 0 -14 C 14 -14, 28 -8, 36 6" opacity="0.28" />
-        <path d="M -8 28 Q 0 32, 8 28" opacity="0.4" />
-
-        <line x1="-16" y1="-14" x2="-18" y2="-22" opacity="0.6" />
-        <line x1="16" y1="-14" x2="18" y2="-22" opacity="0.6" />
-
-        <motion.circle
-          cx="-18" cy="-22" r="3" fill="currentColor" stroke="none"
-          animate={{ scaleY: [1, 1, 0.1, 1, 1] }}
-          transition={{ duration: 5, times: [0, 0.42, 0.46, 0.5, 1], ease: 'easeInOut', repeat: Infinity }}
-          style={{ transformOrigin: '-18px -22px' }}
-        />
-        <motion.circle
-          cx="18" cy="-22" r="3" fill="currentColor" stroke="none"
-          animate={{ scaleY: [1, 1, 0.1, 1, 1] }}
-          transition={{ duration: 5, times: [0, 0.42, 0.46, 0.5, 1], ease: 'easeInOut', repeat: Infinity }}
-          style={{ transformOrigin: '18px -22px' }}
-        />
-
-        <path d="M -50 -8 C -68 -22, -82 -36, -90 -52" />
-        <path d="M -90 -52 C -98 -64, -106 -72, -116 -78" />
-        <motion.g
-          animate={{ rotate: [0, -6, 0] }}
-          transition={{ duration: 4, ease: 'easeInOut', repeat: Infinity }}
-          style={{ transformOrigin: '-116px -78px' }}
-        >
-          <path d="M -116 -78 C -126 -86, -134 -88, -140 -82 C -136 -76, -128 -74, -120 -78" />
-          <path d="M -116 -78 C -120 -68, -120 -60, -114 -56 C -108 -60, -106 -68, -110 -74" />
-        </motion.g>
-        <circle cx="-90" cy="-52" r="1.5" fill="currentColor" stroke="none" opacity="0.5" />
-
-        <path d="M 50 -8 C 68 -22, 82 -36, 90 -52" />
-        <path d="M 90 -52 C 98 -64, 106 -72, 116 -78" />
-        <motion.g
-          animate={{ rotate: [0, 6, 0] }}
-          transition={{ duration: 4, ease: 'easeInOut', repeat: Infinity, delay: 2 }}
-          style={{ transformOrigin: '116px -78px' }}
-        >
-          <path d="M 116 -78 C 126 -86, 134 -88, 140 -82 C 136 -76, 128 -74, 120 -78" />
-          <path d="M 116 -78 C 120 -68, 120 -60, 114 -56 C 108 -60, 106 -68, 110 -74" />
-        </motion.g>
-        <circle cx="90" cy="-52" r="1.5" fill="currentColor" stroke="none" opacity="0.5" />
-
-        <path d="M -56 4 C -78 0, -96 4, -108 16" />
-        <path d="M -108 16 L -118 22" />
-        <path d="M -60 18 C -84 22, -102 32, -116 44" />
-        <path d="M -116 44 L -126 50" />
-        <path d="M -56 30 C -78 40, -94 56, -106 72" />
-        <path d="M -106 72 L -114 80" />
-        <path d="M -46 40 C -62 56, -74 74, -82 92" />
-        <path d="M -82 92 L -86 102" />
-        <path d="M 56 4 C 78 0, 96 4, 108 16" />
-        <path d="M 108 16 L 118 22" />
-        <path d="M 60 18 C 84 22, 102 32, 116 44" />
-        <path d="M 116 44 L 126 50" />
-        <path d="M 56 30 C 78 40, 94 56, 106 72" />
-        <path d="M 106 72 L 114 80" />
-        <path d="M 46 40 C 62 56, 74 74, 82 92" />
-        <path d="M 82 92 L 86 102" />
-      </g>
-
-      {/* Measurement leaders */}
-      <g stroke="currentColor" strokeWidth="0.4" opacity="0.5" fill="none">
-        <line x1="52" y1="-14" x2="106" y2="-46" />
-        <circle cx="52" cy="-14" r="1.2" fill="currentColor" stroke="none" />
-        <line x1="-130" y1="-82" x2="-152" y2="-100" />
-        <circle cx="-130" cy="-82" r="1.2" fill="currentColor" stroke="none" />
-        <line x1="100" y1="56" x2="138" y2="62" />
-        <circle cx="100" cy="56" r="1.2" fill="currentColor" stroke="none" />
-        <line x1="-30" y1="38" x2="-110" y2="84" />
-        <circle cx="-30" cy="38" r="1.2" fill="currentColor" stroke="none" />
-      </g>
-
-      <g fill="currentColor" fontFamily="Inter, sans-serif"
-         style={{ fontFeatureSettings: '"tnum"', letterSpacing: '0.10em' }}>
-        <text x="108" y="-50" fontSize="7" opacity="0.85">CARAPACE</text>
-        <text x="108" y="-42" fontSize="6.5" opacity="0.55">68 × 40 mm</text>
-        <text x="-154" y="-104" fontSize="7" opacity="0.85" textAnchor="end">CHELIPED</text>
-        <text x="-154" y="-96" fontSize="6.5" opacity="0.55" textAnchor="end">L 12.4 mm</text>
-        <text x="140" y="58" fontSize="7" opacity="0.85">PEREIOPOD</text>
-        <text x="140" y="66" fontSize="6.5" opacity="0.55">8 segments</text>
-        <text x="-112" y="88" fontSize="7" opacity="0.85" textAnchor="end">CHITIN SOURCE</text>
-        <text x="-112" y="96" fontSize="6.5" opacity="0.55" textAnchor="end">N-acetyl-D-glucosamine</text>
-      </g>
-    </motion.svg>
-  );
-}
-
-/* ───────────────── Phase 1 · краб со сканером (full hero content) ───────────────── */
+/* ─────────────── Phase 1 · логотип в лабораторной сетке ─────────────── */
 export function Phase1Crab() {
   const t = useText();
 
@@ -267,13 +155,20 @@ export function Phase1Crab() {
             </p>
           </div>
 
+          {/* Right · lab grid + logo as specimen */}
           <div className="lg:col-span-6 relative">
             <div className="relative aspect-square max-w-[560px] mx-auto w-full">
-              <div className="absolute inset-0 text-ink"><LabGrid /></div>
-              <div className="absolute inset-0 flex items-center justify-center text-ink p-12">
-                <div className="w-full h-full max-w-[420px] max-h-[420px]">
-                  <CrabSpecimen />
-                </div>
+              <div className="absolute inset-0 text-ink">
+                <LabGrid />
+              </div>
+              <div className="absolute inset-0 flex items-center justify-center p-16">
+                <img
+                  src="/logo.png"
+                  alt="EcoElement"
+                  className="w-full h-full object-contain max-w-[320px] max-h-[320px]"
+                  loading="eager"
+                  decoding="async"
+                />
               </div>
             </div>
           </div>
