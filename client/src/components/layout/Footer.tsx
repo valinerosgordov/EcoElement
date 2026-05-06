@@ -1,36 +1,71 @@
 import { Link } from 'react-router-dom';
+import { Activity, Globe, Mail } from 'lucide-react';
 
-const sections = [
+const cols = [
   {
-    title: 'Разделы',
+    title: 'Продукция',
     links: [
-      ['Каталог', '/products'],
-      ['Технология', '/technology'],
-      ['Отзывы', '/reviews'],
-      ['Доставка', '/delivery'],
+      ['Энтеросорбенты', '/products'],
+      ['Гели и Спреи',   '/products'],
+      ['Косметика',      '/products'],
+      ['Здоровое питание', '/products'],
+    ],
+  },
+  {
+    title: 'Поддержка',
+    links: [
+      ['Доставка и оплата',   '/delivery'],
+      ['Сертификаты',         '/technology'],
+      ['Вопросы и ответы',    '/technology'],
+      ['Партнёрская программа', '/'],
     ],
   },
 ];
 
 export function Footer() {
   return (
-    <footer className="bg-mint-darker text-white">
-      <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 py-14">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 mb-12">
-          <div>
-            <p className="font-display text-[18px] font-medium tracking-tight mb-4">EcoElement</p>
-            <p className="text-white/55 text-[13px] leading-relaxed max-w-[260px]">
-              Фармацевтическая компания, Новосибирск. Хитозановые препараты с трансдермальной доставкой.
+    <footer
+      style={{
+        borderTop: '1px solid rgba(44,62,80,.1)',
+        background: 'rgba(255,255,255,.2)',
+        backdropFilter: 'blur(8px)',
+        position: 'relative',
+        zIndex: 10,
+      }}
+    >
+      <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 py-20">
+        <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr 1fr 1fr', gap: 48, marginBottom: 56 }}
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4">
+
+          {/* Brand */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+            <div style={{ fontSize: 16, fontWeight: 900, letterSpacing: '0.35em', textTransform: 'uppercase' }}>
+              ECO-ELEMENT
+            </div>
+            <p style={{ fontSize: 13, opacity: .38, lineHeight: 1.8, fontWeight: 300, maxWidth: 260 }}>
+              Разработка и производство высокоэффективных биологически активных комплексов на основе очищенного хитозана. Сибирское качество в каждой молекуле.
             </p>
+            <div style={{ display: 'flex', gap: 16, opacity: .4 }}>
+              <Globe size={18} style={{ cursor: 'pointer' }} />
+              <Mail size={18} style={{ cursor: 'pointer' }} />
+              <Activity size={18} style={{ cursor: 'pointer' }} />
+            </div>
           </div>
 
-          {sections.map((s) => (
-            <div key={s.title}>
-              <p className="text-[11px] font-medium text-white/45 tracking-[0.18em] uppercase mb-4">{s.title}</p>
-              <ul className="space-y-2.5">
-                {s.links.map(([label, href]) => (
-                  <li key={href}>
-                    <Link to={href} className="text-white/70 hover:text-white text-[13px] no-underline transition-colors">
+          {/* Link cols */}
+          {cols.map(({ title, links }) => (
+            <div key={title}>
+              <div style={{ fontSize: 9, fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.38em', color: 'var(--color-accent-dark)', marginBottom: 20 }}>
+                {title}
+              </div>
+              <ul style={{ listStyle: 'none', padding: 0, display: 'flex', flexDirection: 'column', gap: 14 }}>
+                {links.map(([label, href]) => (
+                  <li key={label}>
+                    <Link to={href} className="no-underline"
+                      style={{ fontSize: 12, fontWeight: 700, opacity: .38, color: 'var(--color-ink)', transition: 'opacity .2s, color .2s' }}
+                      onMouseEnter={(e) => { e.currentTarget.style.opacity = '1'; e.currentTarget.style.color = 'var(--color-accent-dark)'; }}
+                      onMouseLeave={(e) => { e.currentTarget.style.opacity = '.38'; e.currentTarget.style.color = 'var(--color-ink)'; }}
+                    >
                       {label}
                     </Link>
                   </li>
@@ -39,26 +74,35 @@ export function Footer() {
             </div>
           ))}
 
+          {/* Contacts */}
           <div>
-            <p className="text-[11px] font-medium text-white/45 tracking-[0.18em] uppercase mb-4">Контакты</p>
-            <div className="space-y-2 text-[13px]">
-              <a href="tel:+79853949091" className="block text-white/70 hover:text-white no-underline tabular-nums">+7 (985) 394-90-91</a>
-              <a href="tel:+79858770058" className="block text-white/70 hover:text-white no-underline tabular-nums">+7 (985) 877-00-58</a>
-              <a href="mailto:ecoelement@inbox.ru" className="block text-white/70 hover:text-white no-underline">ecoelement@inbox.ru</a>
+            <div style={{ fontSize: 9, fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.38em', color: 'var(--color-accent-dark)', marginBottom: 20 }}>
+              Офис
             </div>
-          </div>
-
-          <div>
-            <p className="text-[11px] font-medium text-white/45 tracking-[0.18em] uppercase mb-4">Документы</p>
-            <p className="text-white/55 text-[12px] leading-relaxed">
-              Продукция не является лекарственным средством. Сертификаты GMP, ISO.
-            </p>
+            <div style={{ fontSize: 12, fontWeight: 700, opacity: .38, lineHeight: 2.2, color: 'var(--color-ink)' }}>
+              г. Новосибирск,<br />
+              Наукоград Кольцово,<br />
+              Инновационный центр.<br />
+              <a href="tel:+79853949091" style={{ color: 'inherit', textDecoration: 'none' }}>+7 (985) 394-90-91</a><br />
+              <a href="mailto:ecoelement@inbox.ru" style={{ color: 'inherit', textDecoration: 'none' }}>ecoelement@inbox.ru</a>
+            </div>
           </div>
         </div>
 
-        <div className="pt-6 border-t border-white/12 flex flex-col md:flex-row items-center justify-between gap-3">
-          <p className="text-white/40 text-[12px]">© {new Date().getFullYear()} ООО «ЭкоЭлемент». Все права защищены.</p>
-          <p className="text-white/30 text-[11px] tracking-[0.14em] uppercase">Made in Novosibirsk</p>
+        <div style={{ borderTop: '1px solid rgba(44,62,80,.08)', paddingTop: 28, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+          <div style={{ fontSize: 9, fontFamily: 'monospace', opacity: .22, letterSpacing: '0.1em' }}>
+            © {new Date().getFullYear()} ECO-ELEMENT BIOTECHNOLOGIES. ALL RIGHTS RESERVED.
+          </div>
+          <div style={{ display: 'flex', gap: 28 }}>
+            {['SECURITY_ENFORCEMENT', 'BIO_ETHICS_POLICY'].map((t) => (
+              <span key={t} style={{ fontSize: 9, fontFamily: 'monospace', opacity: .22, cursor: 'pointer', letterSpacing: '0.1em', transition: 'opacity .2s' }}
+                onMouseEnter={(e) => (e.currentTarget.style.opacity = '.7')}
+                onMouseLeave={(e) => (e.currentTarget.style.opacity = '.22')}
+              >
+                {t}
+              </span>
+            ))}
+          </div>
         </div>
       </div>
     </footer>
