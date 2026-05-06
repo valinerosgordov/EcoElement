@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
+import { Link } from 'react-router-dom';
 import { ProductCard } from '../components/ui/ProductCard';
 import { StaggerContainer, staggerItem } from '../components/shared/StaggerContainer';
 import type { Product } from '../types';
@@ -7,9 +8,9 @@ import { ProductCategory } from '../types';
 import { api } from '../services/api';
 
 const tabs = [
-  { label: 'Все', value: null },
-  { label: 'Здоровье', value: ProductCategory.Health },
-  { label: 'Красота', value: ProductCategory.Beauty },
+  { label: 'Р’СЃРµ', value: null },
+  { label: 'Р—РґРѕСЂРѕРІСЊРµ', value: ProductCategory.Health },
+  { label: 'РљСЂР°СЃРѕС‚Р°', value: ProductCategory.Beauty },
 ];
 
 export function ProductsPage() {
@@ -27,20 +28,23 @@ export function ProductsPage() {
 
   return (
     <main className="min-h-screen bg-bg">
-      {/* Page hero · light */}
+      {/* Page hero В· light */}
       <section className="pt-32 pb-12 md:pt-40 md:pb-16 border-b border-line">
         <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
+          <Link to="/" className="inline-flex items-center gap-1.5 text-[12px] text-muted hover:text-ink mb-6 transition-colors">
+            <span aria-hidden="true">&larr;</span> На главную
+          </Link>
           <div className="flex items-center gap-3 mb-4">
             <span className="text-[11px] font-medium tracking-[0.18em] uppercase text-mint-deep">
-              Каталог
+              РљР°С‚Р°Р»РѕРі
             </span>
             <span className="h-px w-10 bg-line-strong" />
           </div>
           <h1 className="font-display text-4xl md:text-5xl lg:text-6xl font-bold text-ink leading-[1.05] tracking-tight max-w-3xl">
-            Наша продукция
+            РќР°С€Р° РїСЂРѕРґСѓРєС†РёСЏ
           </h1>
           <p className="text-muted text-[16px] mt-5 max-w-xl leading-relaxed">
-            Хитозановые формулы с трансдермальной доставкой активных веществ.
+            РҐРёС‚РѕР·Р°РЅРѕРІС‹Рµ С„РѕСЂРјСѓР»С‹ СЃ С‚СЂР°РЅСЃРґРµСЂРјР°Р»СЊРЅРѕР№ РґРѕСЃС‚Р°РІРєРѕР№ Р°РєС‚РёРІРЅС‹С… РІРµС‰РµСЃС‚РІ.
           </p>
         </div>
       </section>
@@ -66,7 +70,7 @@ export function ProductsPage() {
           </div>
 
           {loading ? (
-            <div className="text-center py-20 text-muted text-[14px]">Загрузка...</div>
+            <div className="text-center py-20 text-muted text-[14px]">Р—Р°РіСЂСѓР·РєР°...</div>
           ) : (
             <StaggerContainer className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {products.map((product) => (
@@ -78,7 +82,7 @@ export function ProductsPage() {
           )}
 
           {!loading && products.length === 0 && (
-            <div className="text-center py-20 text-muted text-[14px]">Товары не найдены</div>
+            <div className="text-center py-20 text-muted text-[14px]">РўРѕРІР°СЂС‹ РЅРµ РЅР°Р№РґРµРЅС‹</div>
           )}
         </div>
       </section>

@@ -1,5 +1,5 @@
 import { Routes, Route, useLocation } from 'react-router-dom';
-import { AnimatePresence } from 'framer-motion';
+import { AnimatePresence, MotionConfig } from 'framer-motion';
 import { useEffect } from 'react';
 import { ReactLenis } from 'lenis/react';
 import { Header } from './components/layout/Header';
@@ -41,33 +41,35 @@ export default function App() {
   const isAdmin = location.pathname.startsWith('/admin');
 
   return (
-    <ReactLenis root options={{ lerp: 0.08, duration: 1.4 }}>
-      <ScrollToTop />
-      <ScrollProgress />
-      <Header />
-      <MobileMenu />
-      <CartSidebar />
-      <RunningCrabs />
-      <AnimatePresence mode="wait">
-        <PageTransition key={location.pathname}>
-          <Routes location={location}>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/products" element={<ProductsPage />} />
-            <Route path="/products/:slug" element={<ProductDetailPage />} />
-            <Route path="/technology" element={<TechnologyPage />} />
-            <Route path="/reviews" element={<ReviewsPage />} />
-            <Route path="/delivery" element={<DeliveryPage />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/register" element={<RegisterPage />} />
-            <Route path="/cabinet" element={<CabinetPage />} />
-            <Route path="/checkout" element={<CheckoutPage />} />
-            <Route path="/order-success" element={<OrderSuccessPage />} />
-            <Route path="/admin" element={<AdminPage />} />
-            <Route path="*" element={<NotFoundPage />} />
-          </Routes>
-          {!isAdmin && <Footer />}
-        </PageTransition>
-      </AnimatePresence>
-    </ReactLenis>
+    <MotionConfig reducedMotion="never">
+      <ReactLenis root options={{ lerp: 0.08, duration: 1.4 }}>
+        <ScrollToTop />
+        <ScrollProgress />
+        <Header />
+        <MobileMenu />
+        <CartSidebar />
+        <RunningCrabs />
+        <AnimatePresence mode="wait">
+          <PageTransition key={location.pathname}>
+            <Routes location={location}>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/products" element={<ProductsPage />} />
+              <Route path="/products/:slug" element={<ProductDetailPage />} />
+              <Route path="/technology" element={<TechnologyPage />} />
+              <Route path="/reviews" element={<ReviewsPage />} />
+              <Route path="/delivery" element={<DeliveryPage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+              <Route path="/cabinet" element={<CabinetPage />} />
+              <Route path="/checkout" element={<CheckoutPage />} />
+              <Route path="/order-success" element={<OrderSuccessPage />} />
+              <Route path="/admin" element={<AdminPage />} />
+              <Route path="*" element={<NotFoundPage />} />
+            </Routes>
+            {!isAdmin && <Footer />}
+          </PageTransition>
+        </AnimatePresence>
+      </ReactLenis>
+    </MotionConfig>
   );
 }

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { Link } from 'react-router-dom';
 import { AnimatedReveal } from '../components/shared/AnimatedReveal';
 import { Button } from '../components/ui/Button';
 import { api } from '../services/api';
@@ -76,17 +77,20 @@ export function ReviewsPage() {
 
   return (
     <main className="min-h-screen bg-bg">
-      {/* Page hero · light */}
+      {/* Page hero В· light */}
       <section className="pt-32 pb-12 md:pt-40 md:pb-16 border-b border-line">
         <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
+          <Link to="/" className="inline-flex items-center gap-1.5 text-[12px] text-muted hover:text-ink mb-6 transition-colors">
+            <span aria-hidden="true">&larr;</span> На главную
+          </Link>
           <div className="flex items-center gap-3 mb-4">
             <span className="text-[11px] font-medium tracking-[0.18em] uppercase text-mint-deep">
-              Отзывы
+              РћС‚Р·С‹РІС‹
             </span>
             <span className="h-px w-10 bg-line-strong" />
           </div>
           <h1 className="font-display text-4xl md:text-5xl lg:text-6xl font-bold text-ink leading-[1.05] tracking-tight max-w-3xl">
-            Отзывы наших клиентов
+            РћС‚Р·С‹РІС‹ РЅР°С€РёС… РєР»РёРµРЅС‚РѕРІ
           </h1>
         </div>
       </section>
@@ -99,11 +103,11 @@ export function ReviewsPage() {
               <span className="font-display text-5xl font-semibold text-ink tabular-nums leading-none">{avgRating}</span>
               <div>
                 <StarRating rating={Math.round(Number(avgRating))} />
-                <p className="text-[12px] text-muted mt-1.5 tabular-nums">{reviews.length} отзывов</p>
+                <p className="text-[12px] text-muted mt-1.5 tabular-nums">{reviews.length} РѕС‚Р·С‹РІРѕРІ</p>
               </div>
             </div>
             <Button variant="outline" onClick={() => setShowForm(!showForm)}>
-              {showForm ? 'Закрыть' : 'Оставить отзыв'}
+              {showForm ? 'Р—Р°РєСЂС‹С‚СЊ' : 'РћСЃС‚Р°РІРёС‚СЊ РѕС‚Р·С‹РІ'}
             </Button>
           </div>
 
@@ -113,7 +117,7 @@ export function ReviewsPage() {
               <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden mb-10">
                 <form onSubmit={handleSubmit} className="bg-surface border border-line rounded-2xl p-6 space-y-4">
                   <div>
-                    <label className={labelCls}>Ваше имя</label>
+                    <label className={labelCls}>Р’Р°С€Рµ РёРјСЏ</label>
                     <input
                       type="text" required value={formData.authorName}
                       onChange={(e) => setFormData({ ...formData, authorName: e.target.value })}
@@ -121,11 +125,11 @@ export function ReviewsPage() {
                     />
                   </div>
                   <div>
-                    <label className={labelCls}>Оценка</label>
+                    <label className={labelCls}>РћС†РµРЅРєР°</label>
                     <StarRating rating={formData.rating} interactive onChange={(r) => setFormData({ ...formData, rating: r })} />
                   </div>
                   <div>
-                    <label className={labelCls}>Отзыв</label>
+                    <label className={labelCls}>РћС‚Р·С‹РІ</label>
                     <textarea
                       required rows={4} value={formData.text}
                       onChange={(e) => setFormData({ ...formData, text: e.target.value })}
@@ -133,9 +137,9 @@ export function ReviewsPage() {
                     />
                   </div>
                   <Button type="submit" arrow disabled={submitting}>
-                    {submitting ? 'Отправка...' : 'Отправить отзыв'}
+                    {submitting ? 'РћС‚РїСЂР°РІРєР°...' : 'РћС‚РїСЂР°РІРёС‚СЊ РѕС‚Р·С‹РІ'}
                   </Button>
-                  <p className="text-subtle text-[11px]">Отзыв будет опубликован после модерации</p>
+                  <p className="text-subtle text-[11px]">РћС‚Р·С‹РІ Р±СѓРґРµС‚ РѕРїСѓР±Р»РёРєРѕРІР°РЅ РїРѕСЃР»Рµ РјРѕРґРµСЂР°С†РёРё</p>
                 </form>
               </motion.div>
             )}
@@ -143,15 +147,15 @@ export function ReviewsPage() {
 
           {submitted && (
             <div className="bg-mint-deep/10 text-mint-deep text-[14px] px-4 py-3 rounded-md mb-6 border border-mint-deep/20">
-              Спасибо! Ваш отзыв отправлен на модерацию.
+              РЎРїР°СЃРёР±Рѕ! Р’Р°С€ РѕС‚Р·С‹РІ РѕС‚РїСЂР°РІР»РµРЅ РЅР° РјРѕРґРµСЂР°С†РёСЋ.
             </div>
           )}
 
           {/* Reviews list */}
           {loading ? (
-            <p className="text-muted text-center py-10 text-[14px]">Загрузка отзывов...</p>
+            <p className="text-muted text-center py-10 text-[14px]">Р—Р°РіСЂСѓР·РєР° РѕС‚Р·С‹РІРѕРІ...</p>
           ) : reviews.length === 0 ? (
-            <p className="text-muted text-center py-10 text-[14px]">Пока нет отзывов. Будьте первым!</p>
+            <p className="text-muted text-center py-10 text-[14px]">РџРѕРєР° РЅРµС‚ РѕС‚Р·С‹РІРѕРІ. Р‘СѓРґСЊС‚Рµ РїРµСЂРІС‹Рј!</p>
           ) : (
             <div className="space-y-3">
               {reviews.map((r, i) => (
