@@ -26,35 +26,38 @@ export function ProductsPage() {
   }, [activeCategory]);
 
   return (
-    <main className="min-h-screen">
-      {/* Hero */}
-      <section className="bg-gradient-hero pt-36 pb-20">
-        <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 text-center">
-          <span className="inline-block text-accent-light text-xs font-medium tracking-widest uppercase mb-4">
-            Каталог
-          </span>
-          <h1 className="text-3xl md:text-4xl font-heading font-normal text-white">
+    <main className="min-h-screen bg-bg">
+      {/* Page hero · light */}
+      <section className="pt-32 pb-12 md:pt-40 md:pb-16 border-b border-line">
+        <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
+          <div className="flex items-center gap-3 mb-4">
+            <span className="text-[11px] font-medium tracking-[0.18em] uppercase text-mint-deep">
+              Каталог
+            </span>
+            <span className="h-px w-10 bg-line-strong" />
+          </div>
+          <h1 className="font-display text-4xl md:text-5xl lg:text-6xl font-bold text-ink leading-[1.05] tracking-tight max-w-3xl">
             Наша продукция
           </h1>
-          <p className="text-white/40 text-base mt-4 max-w-xl mx-auto">
-            Хитозановые формулы с трансдермальной доставкой
+          <p className="text-muted text-[16px] mt-5 max-w-xl leading-relaxed">
+            Хитозановые формулы с трансдермальной доставкой активных веществ.
           </p>
         </div>
       </section>
 
       {/* Content */}
-      <section className="py-20 bg-cream">
+      <section className="py-16 md:py-20">
         <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           {/* Tabs */}
-          <div className="flex justify-center gap-2 mb-16">
+          <div className="flex justify-center gap-2 mb-12">
             {tabs.map((tab) => (
               <button
                 key={tab.label}
                 onClick={() => setActiveCategory(tab.value)}
-                className={`relative px-6 py-2.5 text-sm font-medium rounded-full transition-all duration-300 ${
+                className={`relative px-5 py-2.5 text-[12px] font-medium uppercase tracking-[0.12em] rounded-full transition-all duration-200 ${
                   activeCategory === tab.value
-                    ? 'bg-charcoal text-white'
-                    : 'text-warm-gray hover:text-charcoal hover:bg-light-gray'
+                    ? 'bg-ink text-white border border-ink'
+                    : 'bg-transparent text-muted border border-line-strong hover:text-ink hover:border-ink'
                 }`}
               >
                 {tab.label}
@@ -63,9 +66,9 @@ export function ProductsPage() {
           </div>
 
           {loading ? (
-            <div className="text-center py-20 text-warm-gray">Загрузка...</div>
+            <div className="text-center py-20 text-muted text-[14px]">Загрузка...</div>
           ) : (
-            <StaggerContainer className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+            <StaggerContainer className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {products.map((product) => (
                 <motion.div key={product.id} variants={staggerItem}>
                   <ProductCard product={product} />
@@ -75,7 +78,7 @@ export function ProductsPage() {
           )}
 
           {!loading && products.length === 0 && (
-            <div className="text-center py-20 text-warm-gray">Товары не найдены</div>
+            <div className="text-center py-20 text-muted text-[14px]">Товары не найдены</div>
           )}
         </div>
       </section>
