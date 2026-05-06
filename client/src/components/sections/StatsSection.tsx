@@ -50,7 +50,7 @@ export function StatsSection() {
       style={{
         borderTop: '1px solid rgba(44,62,80,0.08)',
         borderBottom: '1px solid rgba(44,62,80,0.08)',
-        padding: '56px 0',
+        padding: 'clamp(36px,6vw,56px) 0',
       }}
     >
       <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">

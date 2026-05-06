@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;700&family=Outfit:wght@300;400;500;700;900&display=swap');
+﻿@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;700&family=Outfit:wght@300;400;500;700;900&display=swap');
 @import "tailwindcss";
 
 @theme {
@@ -426,3 +426,28 @@
   .animate-spin-slow, .animate-spin-medium, .animate-particle, .animate-pulse-glow,
   .animate-hud-ring, .animate-marquee { animation: none; }
 }
+
+/* ── Mobile bottom bar offset ── */
+@media (max-width: 1023px) {
+  body {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  main, .page-content {
+    padding-bottom: 80px;
+  }
+  /* Hero не нужен отступ - fullscreen */
+  section:first-of-type {
+    padding-bottom: clamp(40px, 6vw, 80px);
+  }
+}
+
+/* ── Typography mobile scale ── */
+@media (max-width: 640px) {
+  h1 { letter-spacing: -0.025em !important; }
+  .font-display { letter-spacing: -0.025em; }
+}
+
+/* ── Prevent overflow ── */
+* { max-width: 100%; }
+img { height: auto; }
+section { overflow-x: hidden; }

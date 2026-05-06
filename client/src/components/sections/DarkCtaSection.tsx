@@ -12,7 +12,7 @@ export function DarkCtaSection() {
             transition={{ duration: 0.4 }}
             style={{
               background: '#2C3E50',
-              borderRadius: 64,
+              borderRadius: 'clamp(24px,5vw,64px)',
               padding: 'clamp(48px, 6vw, 80px) clamp(32px, 5vw, 64px)',
               textAlign: 'center',
               position: 'relative',

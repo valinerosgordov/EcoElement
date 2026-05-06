@@ -38,8 +38,8 @@ export function HeroSection() {
       className="grid-bg"
       style={{
         minHeight: '100vh',
-        paddingTop: 96,
-        paddingBottom: 80,
+        paddingTop: 'clamp(72px, 10vw, 96px)',
+        paddingBottom: 'clamp(40px, 6vw, 80px)',
         overflow: 'hidden',
         position: 'relative',
       }}
@@ -81,7 +81,7 @@ export function HeroSection() {
               style={{
                 transform: `translate(${-mouseX * 0.45}px, ${-mouseY * 0.45}px)`,
                 transition: 'transform 0.6s ease',
-                borderRadius: 64,
+                borderRadius: 'clamp(20px, 5vw, 64px)',
                 overflow: 'hidden',
                 border: '1px solid rgba(255,255,255,.25)',
                 boxShadow: '0 80px 160px -40px rgba(173,201,214,.35)',
@@ -93,7 +93,7 @@ export function HeroSection() {
               <img
                 src="https://images.unsplash.com/photo-1532187863486-abf9dbad1b69?auto=format&fit=crop&q=80&w=1500"
                 alt="Biotech laboratory"
-                style={{ width: '100%', height: 640, objectFit: 'cover', filter: 'grayscale(100%) brightness(1.08)', display: 'block' }}
+                style={{ width: '100%', height: 'clamp(260px, 45vw, 640px)', objectFit: 'cover', filter: 'grayscale(100%) brightness(1.08)', display: 'block' }}
                 referrerPolicy="no-referrer"
               />
 

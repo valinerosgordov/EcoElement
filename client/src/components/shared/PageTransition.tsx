@@ -4,7 +4,10 @@ import type { ReactNode } from 'react';
 export function PageTransition({ children }: { children: ReactNode }) {
   return (
     <>
-      {children}
+      {/* Добавляем padding-bottom на мобилке под ControlBar */}
+      <div className="pb-20 lg:pb-0">
+        {children}
+      </div>
       <motion.div
         className="fixed inset-0 z-[9999] bg-primary origin-bottom pointer-events-none"
         initial={{ scaleY: 1 }}
