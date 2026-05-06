@@ -1,3 +1,4 @@
+import { motion } from 'framer-motion';
 import { AnimatedReveal } from '../shared/AnimatedReveal';
 import { Link } from 'react-router-dom';
 import { Button } from '../ui/Button';
@@ -20,6 +21,14 @@ function HexChain() {
     });
   }
 
+  // Build flat list for staggered atom animation
+  const allAtoms: { x: number; y: number; hexIdx: number; vertIdx: number }[] = [];
+  hexes.forEach((h, hexIdx) => {
+    vertices(h.cx, h.cy).forEach((v, vertIdx) => {
+      allAtoms.push({ ...v, hexIdx, vertIdx });
+    });
+  });
+
   return (
     <svg viewBox="0 0 460 280" className="w-full h-full" aria-hidden="true">
       {/* Decoration · concentric guides */}
@@ -29,40 +38,69 @@ function HexChain() {
         <circle cx="230" cy="140" r="100" />
       </g>
 
-      {/* Hex chain */}
+      {/* Hex polygons · static outline */}
       {hexes.map((h, i) => {
         const v = vertices(h.cx, h.cy);
         return (
-          <g key={i}>
-            <polygon
-              points={v.map((p) => `${p.x},${p.y}`).join(' ')}
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1"
-              strokeLinejoin="round"
-              opacity="0.6"
-            />
-            {v.map((p, j) => (
-              <circle key={j} cx={p.x} cy={p.y} r="2.4" fill="currentColor" opacity="0.8" />
-            ))}
-          </g>
+          <polygon
+            key={i}
+            points={v.map((p) => `${p.x},${p.y}`).join(' ')}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1"
+            strokeLinejoin="round"
+            opacity="0.55"
+          />
         );
       })}
 
-      {/* Bonds between hexes */}
-      <g stroke="currentColor" strokeWidth="1" opacity="0.5">
+      {/* Bonds between hexes · pulse */}
+      <motion.g
+        stroke="currentColor"
+        strokeWidth="1"
+        animate={{ opacity: [0.4, 0.9, 0.4] }}
+        transition={{ duration: 3, ease: 'easeInOut', repeat: Infinity }}
+      >
         <line x1="116" y1="118" x2="154" y2="142" />
         <line x1="206" y1="98" x2="244" y2="118" />
         <line x1="296" y1="118" x2="334" y2="142" />
-      </g>
+      </motion.g>
 
-      {/* Highlighted active group · Cas-like accent */}
-      <g>
-        <circle cx="180" cy="76" r="6" fill="none" stroke="currentColor" strokeWidth="0.6" opacity="0.4" />
-        <circle cx="180" cy="76" r="3" fill="currentColor" />
-      </g>
+      {/* All atoms · staggered chain pulse */}
+      {allAtoms.map((v, i) => (
+        <motion.circle
+          key={i}
+          cx={v.x}
+          cy={v.y}
+          r="2.4"
+          fill="currentColor"
+          animate={{
+            r: [2.4, 4, 2.4],
+            opacity: [0.55, 1, 0.55],
+          }}
+          transition={{
+            duration: 2.4,
+            ease: 'easeInOut',
+            repeat: Infinity,
+            delay: v.hexIdx * 0.4 + v.vertIdx * 0.08,
+          }}
+        />
+      ))}
 
-      {/* Coordinate ticks for scientific feel */}
+      {/* Highlighted active group · breathing ring */}
+      <motion.circle
+        cx="180"
+        cy="76"
+        r="6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="0.6"
+        animate={{ r: [6, 12, 6], opacity: [0.4, 0.1, 0.4] }}
+        transition={{ duration: 3, ease: 'easeInOut', repeat: Infinity }}
+      />
+      <circle cx="180" cy="76" r="3" fill="currentColor" />
+
+      {/* Coordinate axis · static */}
       <g stroke="currentColor" strokeWidth="0.5" opacity="0.2">
         <line x1="40" y1="240" x2="420" y2="240" />
         <line x1="40" y1="234" x2="40" y2="246" />
@@ -71,7 +109,13 @@ function HexChain() {
         <line x1="325" y1="234" x2="325" y2="246" />
         <line x1="420" y1="234" x2="420" y2="246" />
       </g>
-      <g fill="currentColor" opacity="0.4" fontSize="9" fontFamily="Inter, sans-serif" style={{ fontFeatureSettings: '"tnum"' }}>
+      <g
+        fill="currentColor"
+        opacity="0.4"
+        fontSize="9"
+        fontFamily="Inter, sans-serif"
+        style={{ fontFeatureSettings: '"tnum"' }}
+      >
         <text x="40" y="260" textAnchor="middle">C-1</text>
         <text x="135" y="260" textAnchor="middle">C-2</text>
         <text x="230" y="260" textAnchor="middle">C-3</text>
@@ -127,9 +171,12 @@ export function WhatIsSection() {
 
           <AnimatedReveal delay={0.15} direction="right">
             <div className="relative">
-              <div className="aspect-[4/3] rounded-2xl border border-line bg-surface-soft p-8 text-mint-deep">
+              <motion.div
+                className="aspect-[4/3] rounded-2xl border border-line bg-surface-soft p-8 text-mint-deep overflow-hidden"
+                whileInView={{ opacity: 1 }}
+              >
                 <HexChain />
-              </div>
+              </motion.div>
               <div className="absolute -bottom-5 -left-5 bg-surface border border-line rounded-2xl px-5 py-4 hidden md:block">
                 <p className="font-display text-[28px] font-semibold text-ink tabular-nums leading-none">10+</p>
                 <p className="text-[12px] text-muted mt-1.5">лет исследований</p>
