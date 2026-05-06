@@ -28,3 +28,4 @@ appsettings.Development.json
 # Claude
 .claude/
 client/README.md
+*.bak-*
