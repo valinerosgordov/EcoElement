@@ -9,7 +9,7 @@ function LabGrid() {
 
   return (
     <svg
-      viewBox="-200 -200 400 400"
+      viewBox="-220 -220 440 440"
       className="absolute inset-0 w-full h-full"
       aria-hidden="true"
     >
@@ -45,12 +45,13 @@ function LabGrid() {
         })}
       </g>
 
-      <g fill="currentColor" opacity="0.45" fontSize="7.5" fontFamily="Inter, sans-serif"
+      {/* Cardinal angle labels — теперь с правильным viewBox-запасом, не обрезаются */}
+      <g fill="currentColor" opacity="0.45" fontSize="9" fontFamily="Inter, sans-serif"
          style={{ fontFeatureSettings: '"tnum"', letterSpacing: '0.05em' }}>
-        <text x="0" y="-194" textAnchor="middle">0°</text>
-        <text x="194" y="2" textAnchor="start">90°</text>
-        <text x="0" y="200" textAnchor="middle">180°</text>
-        <text x="-194" y="2" textAnchor="end">270°</text>
+        <text x="0" y="-196" textAnchor="middle">0°</text>
+        <text x="200" y="3" textAnchor="start">90°</text>
+        <text x="0" y="206" textAnchor="middle">180°</text>
+        <text x="-200" y="3" textAnchor="end">270°</text>
       </g>
 
       <circle
@@ -67,43 +68,43 @@ function LabGrid() {
       </g>
 
       <g stroke="currentColor" strokeWidth="0.9" opacity="0.45" fill="none">
-        <path d="M -190 -180 L -190 -190 L -180 -190" />
-        <path d="M 180 -190 L 190 -190 L 190 -180" />
-        <path d="M 190 180 L 190 190 L 180 190" />
-        <path d="M -180 190 L -190 190 L -190 180" />
+        <path d="M -200 -190 L -200 -200 L -190 -200" />
+        <path d="M 190 -200 L 200 -200 L 200 -190" />
+        <path d="M 200 190 L 200 200 L 190 200" />
+        <path d="M -190 200 L -200 200 L -200 190" />
       </g>
 
       {/* Top-left · brand meta */}
-      <g fill="currentColor" fontSize="7.5" fontFamily="Inter, sans-serif"
-         style={{ fontFeatureSettings: '"tnum"', letterSpacing: '0.08em' }}>
-        <text x="-178" y="-168" opacity="0.65">EST · 2014</text>
-        <text x="-178" y="-159" opacity="0.45">PHARMACOPOEIA · RU</text>
+      <g fill="currentColor" fontSize="8" fontFamily="Inter, sans-serif"
+         style={{ fontFeatureSettings: '"tnum"', letterSpacing: '0.10em' }}>
+        <text x="-188" y="-178" opacity="0.65">EST · 2014</text>
+        <text x="-188" y="-167" opacity="0.45">PHARMACOPOEIA · RU</text>
       </g>
 
       {/* Top-right · partner */}
-      <g fill="currentColor" fontSize="7.5" fontFamily="Inter, sans-serif" textAnchor="end"
-         style={{ fontFeatureSettings: '"tnum"', letterSpacing: '0.06em' }}>
-        <text x="178" y="-168" opacity="0.65">СО РАН</text>
-        <text x="178" y="-159" opacity="0.45">SCIENTIFIC PARTNER</text>
+      <g fill="currentColor" fontSize="8" fontFamily="Inter, sans-serif" textAnchor="end"
+         style={{ fontFeatureSettings: '"tnum"', letterSpacing: '0.08em' }}>
+        <text x="188" y="-178" opacity="0.65">СО РАН</text>
+        <text x="188" y="-167" opacity="0.45">SCIENTIFIC PARTNER</text>
       </g>
 
-      {/* Scale bar */}
+      {/* Scale bar · bottom-right */}
       <g stroke="currentColor" strokeWidth="0.7" opacity="0.55">
-        <line x1="98" y1="172" x2="178" y2="172" />
-        <line x1="98" y1="167" x2="98" y2="177" />
-        <line x1="138" y1="169" x2="138" y2="175" />
-        <line x1="178" y1="167" x2="178" y2="177" />
+        <line x1="108" y1="180" x2="188" y2="180" />
+        <line x1="108" y1="175" x2="108" y2="185" />
+        <line x1="148" y1="177" x2="148" y2="183" />
+        <line x1="188" y1="175" x2="188" y2="185" />
       </g>
-      <text x="178" y="186" textAnchor="end" fill="currentColor" opacity="0.65"
-            fontSize="7.5" fontFamily="Inter, sans-serif"
-            style={{ fontFeatureSettings: '"tnum"', letterSpacing: '0.06em' }}>GMP · CERTIFIED</text>
+      <text x="188" y="194" textAnchor="end" fill="currentColor" opacity="0.65"
+            fontSize="8" fontFamily="Inter, sans-serif"
+            style={{ fontFeatureSettings: '"tnum"', letterSpacing: '0.08em' }}>GMP · CERTIFIED</text>
 
       {/* Bottom-left · scan active */}
-      <g fill="currentColor" fontSize="7.5" fontFamily="Inter, sans-serif"
-         style={{ fontFeatureSettings: '"tnum"', letterSpacing: '0.08em' }}>
-        <text x="-178" y="184" opacity="0.65">SCAN ACTIVE</text>
+      <g fill="currentColor" fontSize="8" fontFamily="Inter, sans-serif"
+         style={{ fontFeatureSettings: '"tnum"', letterSpacing: '0.10em' }}>
+        <text x="-188" y="194" opacity="0.65">SCAN ACTIVE</text>
       </g>
-      <circle cx="-122" cy="181" r="2" fill="currentColor" className="hero-scan-pulse" />
+      <circle cx="-128" cy="191" r="2" fill="currentColor" className="hero-scan-pulse" />
 
       <g stroke="currentColor" strokeWidth="0.6" opacity="0.3">
         <line x1="-12" y1="0" x2="-3" y2="0" />
@@ -116,7 +117,7 @@ function LabGrid() {
   );
 }
 
-/* ─────────────── Phase 1 · логотип в лабораторной сетке ─────────────── */
+/* ───────────── Phase 1 · пустая лабораторная сетка пока выбираем краба ───────────── */
 export function Phase1Crab() {
   const t = useText();
 
@@ -155,20 +156,21 @@ export function Phase1Crab() {
             </p>
           </div>
 
-          {/* Right · lab grid + logo as specimen */}
+          {/* Right · empty lab grid (краб появится сюда после выбора) */}
           <div className="lg:col-span-6 relative">
             <div className="relative aspect-square max-w-[560px] mx-auto w-full">
               <div className="absolute inset-0 text-ink">
                 <LabGrid />
               </div>
-              <div className="absolute inset-0 flex items-center justify-center p-16">
-                <img
-                  src="/logo.png"
-                  alt="EcoElement"
-                  className="w-full h-full object-contain max-w-[320px] max-h-[320px]"
-                  loading="eager"
-                  decoding="async"
-                />
+
+              {/* Subtle placeholder watermark пока нет краба · хитозановая молекула C₈H₁₃NO₅ */}
+              <div className="absolute inset-0 flex flex-col items-center justify-center text-mint-deep/30 pointer-events-none select-none">
+                <span className="font-display text-[clamp(2.5rem,5vw,4rem)] font-semibold tabular-nums tracking-tight">
+                  C₈H₁₃NO₅
+                </span>
+                <span className="text-[10px] tracking-[0.24em] uppercase mt-2 text-mint-deep/50">
+                  Chitosan monomer
+                </span>
               </div>
             </div>
           </div>
