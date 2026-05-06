@@ -39,15 +39,11 @@ export function Header() {
     >
       <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
         <div className="flex items-center justify-between h-16 lg:h-20">
-          {/* Logo · brand wordmark image (со старого сайта, header-версия) */}
-          <Link to="/" className="flex items-center no-underline group" aria-label="EcoElement — на главную">
-            <img
-              src="/logo.png"
-              alt="EcoElement"
-              className="h-7 lg:h-9 w-auto select-none"
-              decoding="async"
-              draggable={false}
-            />
+          {/* Logo · split-color text wordmark (у компании нет настоящего brand image) */}
+          <Link to="/" className="flex items-center no-underline group" aria-label="EcoElement">
+            <span className="font-display text-[18px] lg:text-[19px] font-semibold tracking-tight leading-none">
+              <span className="text-mint-deep">Eco</span><span className="text-ink">Element</span>
+            </span>
           </Link>
 
           {/* Desktop nav · pipes-style */}
