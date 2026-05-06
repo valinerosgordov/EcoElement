@@ -1,72 +1,87 @@
+import { motion } from 'framer-motion';
 import { AnimatedReveal } from '../shared/AnimatedReveal';
 
 function OrbitalDiagram() {
-  // R&D ядро + 4 орбиты-препарата
+  // 4 атома-препарата вращаются по своим circular orbits вокруг R&D ядра
+  const orbits = [
+    { phase: 180, r: 190, dotR: 6, ringR: 14, duration: 60 },  // far left
+    { phase: 30,  r: 150, dotR: 5, ringR: 12, duration: 80 },  // upper right
+    { phase: 340, r: 130, dotR: 5, ringR: 12, duration: 100 }, // right
+    { phase: 210, r: 110, dotR: 4, ringR: 10, duration: 120 }, // lower left
+  ];
+
   return (
     <svg viewBox="0 0 460 360" className="w-full h-full" aria-hidden="true">
-      {/* Концентрические орбиты */}
+      {/* Concentric orbital guides · static */}
       <g fill="none" stroke="currentColor" strokeWidth="0.5">
-        <ellipse cx="230" cy="180" rx="200" ry="80" opacity="0.08" />
-        <ellipse cx="230" cy="180" rx="160" ry="64" opacity="0.12" />
-        <ellipse cx="230" cy="180" rx="120" ry="48" opacity="0.18" />
-        <ellipse cx="230" cy="180" rx="80" ry="32" opacity="0.24" />
+        <circle cx="230" cy="180" r="190" opacity="0.07" />
+        <circle cx="230" cy="180" r="150" opacity="0.10" />
+        <circle cx="230" cy="180" r="130" opacity="0.13" />
+        <circle cx="230" cy="180" r="110" opacity="0.16" />
       </g>
 
-      {/* 4 узла-препарата на разных орбитах */}
-      <g>
-        {/* Препарат 1 — внешняя орбита */}
-        <circle cx="40" cy="180" r="6" fill="currentColor" />
-        <circle cx="40" cy="180" r="14" fill="none" stroke="currentColor" strokeWidth="0.5" opacity="0.35" />
-        {/* Препарат 2 */}
-        <circle cx="370" cy="220" r="5" fill="currentColor" />
-        <circle cx="370" cy="220" r="12" fill="none" stroke="currentColor" strokeWidth="0.5" opacity="0.35" />
-        {/* Препарат 3 */}
-        <circle cx="350" cy="148" r="5" fill="currentColor" />
-        <circle cx="350" cy="148" r="12" fill="none" stroke="currentColor" strokeWidth="0.5" opacity="0.35" />
-        {/* Препарат 4 */}
-        <circle cx="110" cy="212" r="4" fill="currentColor" />
-        <circle cx="110" cy="212" r="10" fill="none" stroke="currentColor" strokeWidth="0.5" opacity="0.35" />
-      </g>
+      {/* Orbiting atoms · each on its own orbit, different speeds */}
+      {orbits.map(({ phase, r, dotR, ringR, duration }, i) => {
+        const x = 230 + r * Math.cos((phase * Math.PI) / 180);
+        const y = 180 + r * Math.sin((phase * Math.PI) / 180);
+        return (
+          <motion.g
+            key={i}
+            animate={{ rotate: 360 }}
+            transition={{ duration, ease: 'linear', repeat: Infinity }}
+            style={{ transformOrigin: '230px 180px' }}
+          >
+            <circle cx={x} cy={y} r={dotR} fill="currentColor" />
+            <circle
+              cx={x}
+              cy={y}
+              r={ringR}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="0.5"
+              opacity="0.4"
+            />
+          </motion.g>
+        );
+      })}
 
-      {/* Центральное ядро · R&D */}
-      <g>
-        <circle cx="230" cy="180" r="44" fill="none" stroke="currentColor" strokeWidth="0.8" opacity="0.6" />
-        <circle cx="230" cy="180" r="32" fill="none" stroke="currentColor" strokeWidth="0.6" opacity="0.4" />
-        <circle cx="230" cy="180" r="20" fill="currentColor" opacity="0.08" />
-        <text
-          x="230"
-          y="178"
-          textAnchor="middle"
-          fill="currentColor"
-          fontSize="10"
-          fontWeight="500"
-          fontFamily="Inter Tight, Inter, sans-serif"
-          style={{ letterSpacing: '0.18em' }}
-        >
-          R&amp;D
-        </text>
-        <text
-          x="230"
-          y="192"
-          textAnchor="middle"
-          fill="currentColor"
-          fontSize="9"
-          opacity="0.55"
-          fontFamily="Inter, sans-serif"
-        >
-          СО РАН
-        </text>
-      </g>
+      {/* Center · R&D core with pulse glow */}
+      <motion.circle
+        cx="230"
+        cy="180"
+        r="20"
+        fill="currentColor"
+        opacity="0.08"
+        animate={{ r: [20, 28, 20], opacity: [0.08, 0.14, 0.08] }}
+        transition={{ duration: 4, ease: 'easeInOut', repeat: Infinity }}
+      />
+      <circle cx="230" cy="180" r="44" fill="none" stroke="currentColor" strokeWidth="0.8" opacity="0.6" />
+      <circle cx="230" cy="180" r="32" fill="none" stroke="currentColor" strokeWidth="0.6" opacity="0.4" />
+      <text
+        x="230"
+        y="178"
+        textAnchor="middle"
+        fill="currentColor"
+        fontSize="10"
+        fontWeight="500"
+        fontFamily="Inter Tight, Inter, sans-serif"
+        style={{ letterSpacing: '0.18em' }}
+      >
+        R&amp;D
+      </text>
+      <text
+        x="230"
+        y="192"
+        textAnchor="middle"
+        fill="currentColor"
+        fontSize="9"
+        opacity="0.55"
+        fontFamily="Inter, sans-serif"
+      >
+        СО РАН
+      </text>
 
-      {/* Пунктирные связи ядро → орбиты */}
-      <g stroke="currentColor" strokeWidth="0.5" strokeDasharray="2 3" opacity="0.3">
-        <line x1="186" y1="180" x2="54" y2="180" />
-        <line x1="274" y1="180" x2="356" y2="216" />
-        <line x1="266" y1="166" x2="338" y2="150" />
-        <line x1="194" y1="190" x2="120" y2="208" />
-      </g>
-
-      {/* Coordinate ticks снизу */}
+      {/* Timeline ticks · static */}
       <g stroke="currentColor" strokeWidth="0.5" opacity="0.18">
         <line x1="30" y1="320" x2="430" y2="320" />
         {[0, 1, 2, 3, 4].map((i) => (
