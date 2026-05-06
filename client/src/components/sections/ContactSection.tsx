@@ -24,40 +24,63 @@ export function ContactSection() {
     setLoading(false);
   };
 
-  const inputClass = "w-full px-4 py-3 rounded-[12px] border border-border bg-white text-charcoal text-[14px] placeholder:text-warm-gray/40 focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none transition-all";
+  const inputCls = "w-full px-4 py-3 rounded-md border border-line-strong bg-surface text-ink text-[14px] placeholder:text-subtle focus:border-mint-deep focus:ring-2 focus:ring-mint-deep/20 outline-none transition-all";
+  const labelCls = "block text-[11px] font-medium uppercase tracking-[0.14em] text-ink mb-2";
 
   return (
-    <section id="contact" className="py-16 md:py-24 bg-cream">
+    <section id="contact" className="py-16 md:py-24 bg-surface-soft">
       <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
-        <SectionHeading label="Контакты" title="Остались вопросы?" description="Напишите нам — мы ответим в течение рабочего дня" />
+        <SectionHeading
+          label="Контакты"
+          title="Остались вопросы?"
+          description="Напишите нам — мы ответим в течение рабочего дня"
+        />
 
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-10 max-w-5xl mx-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 max-w-5xl mx-auto">
           <AnimatedReveal className="lg:col-span-3">
-            <div className="bg-white rounded-[20px] p-8 shadow-card">
+            <div className="bg-surface rounded-2xl p-8 border border-line">
               {submitted ? (
-                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-center py-10">
-                  <span className="text-4xl mb-4 block">✓</span>
-                  <h3 className="text-xl font-bold text-charcoal mb-2">Спасибо!</h3>
-                  <p className="text-warm-gray">Мы свяжемся с вами в ближайшее время.</p>
-                  <button onClick={() => setSubmitted(false)} className="mt-4 text-primary text-[13px] hover:underline">Отправить ещё</button>
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-center py-12">
+                  <div className="w-12 h-12 rounded-full bg-mint-deep/10 mx-auto mb-4 flex items-center justify-center">
+                    <svg className="w-6 h-6 text-mint-deep" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                  </div>
+                  <h3 className="font-display text-xl font-semibold text-ink mb-2">Спасибо</h3>
+                  <p className="text-muted">Мы свяжемся с вами в ближайшее время.</p>
+                  <button onClick={() => setSubmitted(false)} className="mt-5 text-mint-deep text-[13px] hover:underline">
+                    Отправить ещё одно сообщение
+                  </button>
                 </motion.div>
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-[12px] font-semibold text-charcoal mb-1.5">Имя</label>
-                      <input type="text" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={inputClass} placeholder="Ваше имя" />
+                      <label className={labelCls}>Имя</label>
+                      <input
+                        type="text" required value={form.name}
+                        onChange={(e) => setForm({ ...form, name: e.target.value })}
+                        className={inputCls} placeholder="Ваше имя"
+                      />
                     </div>
                     <div>
-                      <label className="block text-[12px] font-semibold text-charcoal mb-1.5">Телефон</label>
-                      <input type="tel" required value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className={inputClass} placeholder="+7 (999) 123-45-67" />
+                      <label className={labelCls}>Телефон</label>
+                      <input
+                        type="tel" required value={form.phone}
+                        onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                        className={`${inputCls} tabular-nums`} placeholder="+7 (999) 123-45-67"
+                      />
                     </div>
                   </div>
                   <div>
-                    <label className="block text-[12px] font-semibold text-charcoal mb-1.5">Сообщение</label>
-                    <textarea rows={4} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} className={`${inputClass} resize-none`} placeholder="Ваш вопрос" />
+                    <label className={labelCls}>Сообщение</label>
+                    <textarea
+                      rows={4} value={form.message}
+                      onChange={(e) => setForm({ ...form, message: e.target.value })}
+                      className={`${inputCls} resize-none`} placeholder="Ваш вопрос"
+                    />
                   </div>
-                  <Button type="submit" size="lg" className="w-full" disabled={loading}>
+                  <Button type="submit" variant="primary" size="lg" arrow className="w-full" disabled={loading}>
                     {loading ? 'Отправка...' : 'Отправить'}
                   </Button>
                 </form>
@@ -66,20 +89,20 @@ export function ContactSection() {
           </AnimatedReveal>
 
           <AnimatedReveal delay={0.15} className="lg:col-span-2">
-            <div className="space-y-6">
-              <div className="bg-white rounded-[20px] p-6 shadow-card">
-                <h4 className="text-[13px] font-semibold text-charcoal mb-3">Телефон</h4>
-                <a href="tel:+79853949091" className="block text-primary text-[15px] font-medium no-underline mb-1">+7 (985) 394-90-91</a>
-                <a href="tel:+79858770058" className="block text-primary text-[15px] font-medium no-underline">+7 (985) 877-00-58</a>
+            <div className="space-y-3">
+              <div className="bg-surface rounded-2xl p-6 border border-line">
+                <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-mint-deep mb-3">Телефон</p>
+                <a href="tel:+79853949091" className="block text-ink text-[15px] font-medium no-underline mb-1 tabular-nums hover:text-mint-deep transition-colors">+7 (985) 394-90-91</a>
+                <a href="tel:+79858770058" className="block text-ink text-[15px] font-medium no-underline tabular-nums hover:text-mint-deep transition-colors">+7 (985) 877-00-58</a>
               </div>
-              <div className="bg-white rounded-[20px] p-6 shadow-card">
-                <h4 className="text-[13px] font-semibold text-charcoal mb-3">Email</h4>
-                <a href="mailto:ecoelement@inbox.ru" className="text-primary text-[15px] font-medium no-underline">ecoelement@inbox.ru</a>
+              <div className="bg-surface rounded-2xl p-6 border border-line">
+                <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-mint-deep mb-3">Email</p>
+                <a href="mailto:ecoelement@inbox.ru" className="text-ink text-[15px] font-medium no-underline hover:text-mint-deep transition-colors">ecoelement@inbox.ru</a>
               </div>
-              <div className="bg-white rounded-[20px] p-6 shadow-card">
-                <h4 className="text-[13px] font-semibold text-charcoal mb-3">Режим работы</h4>
-                <p className="text-charcoal text-[14px]">Пн–Пт: 10:00–19:00</p>
-                <p className="text-warm-gray text-[13px]">Сб–Вс: выходной</p>
+              <div className="bg-surface rounded-2xl p-6 border border-line">
+                <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-mint-deep mb-3">Режим работы</p>
+                <p className="text-ink text-[14px]">Пн–Пт: <span className="tabular-nums">10:00–19:00</span></p>
+                <p className="text-muted text-[13px] mt-0.5">Сб–Вс: выходной</p>
               </div>
             </div>
           </AnimatedReveal>
