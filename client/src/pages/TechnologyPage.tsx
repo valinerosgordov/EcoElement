@@ -56,9 +56,9 @@ export function TechnologyPage() {
               <AnimatedReveal key={item.step} delay={i * 0.12}>
                 <div
                   style={{
-                    padding: '36px 32px',
+                    padding: 'clamp(20px,4vw,36px) clamp(16px,3.5vw,32px)',
                     border: '1px solid rgba(44,62,80,0.10)',
-                    borderRadius: 52,
+                    borderRadius: 'clamp(24px,4vw,52px)',
                     background: 'rgba(255,255,255,0.45)',
                     backdropFilter: 'blur(12px)',
                     position: 'relative',

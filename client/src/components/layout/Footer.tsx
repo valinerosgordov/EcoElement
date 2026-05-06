@@ -34,7 +34,7 @@ export function Footer() {
       }}
     >
       <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 py-20">
-        <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr 1fr 1fr', gap: 48, marginBottom: 56 }}
+        <div style={{ gap: 48, marginBottom: 56 }}
           className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4">
 
           {/* Brand */}
