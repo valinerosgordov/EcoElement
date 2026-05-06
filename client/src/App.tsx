@@ -1,4 +1,4 @@
-import { Routes, Route, useLocation } from 'react-router-dom';
+﻿import { Routes, Route, useLocation } from 'react-router-dom';
 import { AnimatePresence, MotionConfig } from 'framer-motion';
 import { useEffect } from 'react';
 import { ReactLenis } from 'lenis/react';
@@ -21,6 +21,7 @@ import { CheckoutPage } from './pages/CheckoutPage';
 import { OrderSuccessPage } from './pages/OrderSuccessPage';
 import { AdminPage } from './pages/AdminPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { ControlBar } from './components/layout/ControlBar';
 import { useAuthStore } from './store/useAuthStore';
 import { useTextsStore } from './store/useTextsStore';
 
@@ -38,6 +39,7 @@ export default function App() {
   useEffect(() => { loadUser(); loadTexts(); }, [loadUser, loadTexts]);
 
   const isAdmin = location.pathname.startsWith('/admin');
+  const hideControlBar = ['/admin', '/checkout', '/cabinet', '/order-success', '/login', '/register'].some(p => location.pathname.startsWith(p));
 
   return (
     <MotionConfig reducedMotion="never">
@@ -67,6 +69,7 @@ export default function App() {
             {!isAdmin && <Footer />}
           </PageTransition>
         </AnimatePresence>
+        {!hideControlBar && <ControlBar />}
       </ReactLenis>
     </MotionConfig>
   );

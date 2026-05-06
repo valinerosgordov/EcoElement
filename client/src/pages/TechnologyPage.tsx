@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+﻿import { motion } from 'framer-motion';
 import { SectionHeading } from '../components/ui/SectionHeading';
 import { AnimatedReveal } from '../components/shared/AnimatedReveal';
 import { StaggerContainer, staggerItem } from '../components/shared/StaggerContainer';
@@ -50,23 +50,76 @@ export function TechnologyPage() {
       <section className="py-28 md:py-36 relative">
         <div className="absolute inset-0 bg-gradient-to-b from-cream/40 via-offwhite to-offwhite" />
         <div className="max-w-5xl mx-auto px-6 sm:px-8 lg:px-12 relative">
-          <div className="space-y-0">
+          <div>
+          <div className="grid md:grid-cols-3 gap-6">
             {techSteps.map((item, i) => (
-              <AnimatedReveal key={item.step} delay={i * 0.1}>
-                <div className="flex gap-8 md:gap-12 items-start py-14 border-b border-sage-dark/15 last:border-0">
-                  <div className="shrink-0 w-20 h-20 rounded-2xl bg-gradient-to-br from-forest/10 to-forest/5 flex items-center justify-center">
-                    <span className="font-heading text-2xl font-bold text-gradient-green">{item.step}</span>
+              <AnimatedReveal key={item.step} delay={i * 0.12}>
+                <div
+                  style={{
+                    padding: '36px 32px',
+                    border: '1px solid rgba(44,62,80,0.10)',
+                    borderRadius: 52,
+                    background: 'rgba(255,255,255,0.45)',
+                    backdropFilter: 'blur(12px)',
+                    position: 'relative',
+                    overflow: 'hidden',
+                    height: '100%',
+                  }}
+                >
+                  {/* Ghost step number */}
+                  <div
+                    aria-hidden="true"
+                    style={{
+                      position: 'absolute',
+                      top: -16,
+                      right: -8,
+                      fontSize: 120,
+                      fontWeight: 900,
+                      lineHeight: 1,
+                      opacity: 0.035,
+                      userSelect: 'none',
+                      fontFamily: "'Space Grotesk', sans-serif",
+                      color: '#2C3E50',
+                      transition: 'opacity 0.3s',
+                    }}
+                  >
+                    {item.step}
                   </div>
-                  <div>
-                    <h3 className="font-heading text-2xl md:text-3xl font-bold text-charcoal mb-4">{item.title}</h3>
-                    <p className="text-warm-gray leading-[1.8] max-w-2xl">{item.description}</p>
+                  {/* Step number pill */}
+                  <div
+                    style={{
+                      width: 48,
+                      height: 48,
+                      background: '#FF7F6D',
+                      borderRadius: 16,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontWeight: 900,
+                      fontSize: 18,
+                      color: '#fff',
+                      marginBottom: 20,
+                      fontFamily: "'Space Grotesk', sans-serif",
+                    }}
+                  >
+                    {item.step}
                   </div>
+                  <h3
+                    className="font-display"
+                    style={{ fontSize: 22, fontWeight: 500, marginBottom: 12, letterSpacing: '-0.02em' }}
+                  >
+                    {item.title}
+                  </h3>
+                  <p style={{ fontSize: 13, opacity: 0.48, lineHeight: 1.72, fontWeight: 300 }}>
+                    {item.description}
+                  </p>
                 </div>
               </AnimatedReveal>
             ))}
           </div>
-        </div>
-      </section>
+</div>
+          </div>
+        </section>
 
       {/* Advantages */}
       <section className="py-28 md:py-36 relative overflow-hidden">

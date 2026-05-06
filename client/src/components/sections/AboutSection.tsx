@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+﻿import { motion } from 'framer-motion';
 import { AnimatedReveal } from '../shared/AnimatedReveal';
 
 function OrbitalDiagram() {
@@ -150,6 +150,26 @@ export function AboutSection() {
               ))}
             </div>
           </AnimatedReveal>
+
+        {/* Development Timeline */}
+        <AnimatedReveal delay={0.1}>
+          <div style={{ marginTop: 48, padding: 'clamp(28px,4vw,44px) clamp(20px,4vw,52px)', border: '1px solid rgba(44,62,80,0.08)', borderRadius: 52, background: 'rgba(255,255,255,0.28)' }}>
+            <div style={{ fontSize: 10, fontWeight: 900, letterSpacing: '0.44em', textTransform: 'uppercase', color: '#ADC9D6', marginBottom: 28, fontFamily: 'Outfit, sans-serif' }}>
+              Development_Timeline
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 'clamp(20px,3vw,36px)' }}>
+              {[{y:'2009',e:'Основание лаборатории'},{y:'2014',e:'Первый патент на хитозан'},{y:'2019',e:'Запуск серийного производства'},{y:'2024',e:'Выход на международный рынок'}].map(({y,e}) => (
+                <div key={y} style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
+                  <div style={{ width: 3, minHeight: 56, background: '#ADC9D6', borderRadius: 2, marginTop: 6, flexShrink: 0, opacity: 0.6 }} />
+                  <div>
+                    <div className="font-display" style={{ fontSize: 'clamp(28px, 3.5vw, 34px)', fontWeight: 300, color: '#ADC9D6', letterSpacing: '-0.03em', lineHeight: 1 }}>{y}</div>
+                    <div style={{ fontSize: 12, opacity: 0.48, fontWeight: 400, marginTop: 6, lineHeight: 1.55 }}>{e}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </AnimatedReveal>
         </div>
       </div>
     </section>

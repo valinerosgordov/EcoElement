@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowUpRight, Plus, Zap, Target } from 'lucide-react';
@@ -130,6 +130,8 @@ export function HeroSection() {
             <HudTag label="Deep_Molecular_Purification" style={{ left: '6%',  top: '18%' }} />
             <HudTag label="Cationic_Charge_Tech"        style={{ right: '2%', top: '38%' }} />
             <HudTag label="Nano_Matrix_Synthesis"       style={{ left: '50%', bottom: '14%' }} />
+          {/* Ghost BIOS ambient */}
+          <div aria-hidden="true" style={{ position: 'absolute', bottom: -50, left: -10, fontSize: 'min(28vw, 220px)', fontFamily: "'Space Grotesk', sans-serif", fontWeight: 900, lineHeight: 1, opacity: 0.015, userSelect: 'none', pointerEvents: 'none', textTransform: 'uppercase', letterSpacing: '-0.05em', zIndex: 0 }}>BIOS</div>
           </div>
 
           {/* Text block */}
