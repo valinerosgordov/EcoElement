@@ -1,4 +1,7 @@
-﻿import { useState, useEffect } from 'react';
+﻿// TODO: заменить на иллюстрацию краба когда будет готова
+const HERO_IMAGE = 'https://images.unsplash.com/photo-1532187863486-abf9dbad1b69?auto=format&fit=crop&q=80&w=1500';
+
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowUpRight, Plus, Zap, Target } from 'lucide-react';
@@ -91,7 +94,7 @@ export function HeroSection() {
               <div style={{ position: 'absolute', inset: 0, background: 'rgba(173,201,214,.1)', mixBlendMode: 'overlay', zIndex: 2 }} />
 
               <img
-                src="https://images.unsplash.com/photo-1532187863486-abf9dbad1b69?auto=format&fit=crop&q=80&w=1500"
+                src={HERO_IMAGE}
                 alt="Biotech laboratory"
                 style={{ width: '100%', height: 'clamp(260px, 45vw, 640px)', objectFit: 'cover', filter: 'grayscale(100%) brightness(1.08)', display: 'block' }}
                 referrerPolicy="no-referrer"
