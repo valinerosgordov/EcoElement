@@ -408,7 +408,42 @@
     background: none; -webkit-text-fill-color: currentColor;
   }
   .card-dark { background: var(--color-ink); color: #fff; }
-}
+
+  /* ── Dark CTA buttons ── */
+  .cta-btn-white {
+    display: inline-block;
+    background: #fff;
+    color: #2C3E50;
+    transition: background 0.3s, color 0.3s;
+    text-decoration: none;
+  }
+  .cta-btn-white:hover { background: var(--color-coral); color: #fff; }
+
+  .cta-btn-outline {
+    display: inline-block;
+    border: 1px solid rgba(255,255,255,0.2);
+    color: rgba(255,255,255,0.6);
+    transition: border-color 0.3s, color 0.3s;
+    text-decoration: none;
+  }
+  .cta-btn-outline:hover { border-color: rgba(255,255,255,0.5); color: #fff; }
+
+  /* ── Logo wordmark ── */
+  .logo-wordmark {
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.38em;
+    text-transform: uppercase;
+    line-height: 1;
+    color: var(--color-ink);
+    text-decoration: none;
+  }
+  .logo-eco   { color: var(--color-coral); }
+  .logo-dash  { color: var(--color-ink); opacity: 0.5; }
+
+  /* ── Section heading consistent spacing ── */
+  .section-gap { padding: clamp(48px,8vw,96px) 0; }
+}}
 
 /* ── Hero scroll-driven (kept for HeroSection compatibility) ── */
 @keyframes hero-orbit-counter  { from { transform: rotate(0deg) } to { transform: rotate(-360deg) } }
@@ -435,10 +470,7 @@
   main, .page-content {
     padding-bottom: 80px;
   }
-  /* Hero не нужен отступ - fullscreen */
-  section:first-of-type {
-    padding-bottom: clamp(40px, 6vw, 80px);
-  }
+  /* PageTransition.tsx обеспечивает pb-20 на мобилке */
 }
 
 /* ── Typography mobile scale ── */
@@ -448,6 +480,5 @@
 }
 
 /* ── Prevent overflow ── */
-* { max-width: 100%; }
-img { height: auto; }
-section { overflow-x: hidden; }
+img, video, canvas { max-width: 100%; height: auto; }
+.overflow-x-hidden { overflow-x: hidden; }

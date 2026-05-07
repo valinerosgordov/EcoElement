@@ -5,7 +5,7 @@ export function PageTransition({ children }: { children: ReactNode }) {
   return (
     <>
       {/* Добавляем padding-bottom на мобилке под ControlBar */}
-      <div className="pb-20 lg:pb-0">
+      <div className="pb-20 lg:pb-0 overflow-x-hidden">
         {children}
       </div>
       <motion.div
