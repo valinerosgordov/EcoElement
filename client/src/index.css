@@ -58,6 +58,21 @@
   --shadow-hover:    0 20px 60px -12px rgba(44, 62, 80, 0.12);
   --shadow-elevated: 0 40px 100px -20px rgba(44, 62, 80, 0.14);
 
+
+  /* ── Legacy palette aliases (from old TW v3 design — keep for compat) ── */
+  --color-warm-gray:    #5C7080;   /* = muted */
+  --color-sage:         #4D8599;   /* = accent-dark */
+  --color-sage-dark:    #2C3E50;   /* = ink */
+  --color-forest:       #2C3E50;   /* = ink */
+  --color-forest-dark:  #1A2B38;
+  --color-deep-green:   #4D8599;
+  --color-offwhite:     #F2F8FB;   /* = surface-soft */
+  --color-cream:        #F2F8FB;   /* = surface-soft */
+  --color-light-gray:   #EBF5F9;   /* = bg */
+  --color-accent-light: #C8DDE8;   /* = primary-light */
+  --color-gradient-green: #4D8599;
+  --color-base:         #EBF5F9;
+
   /* Animations */
   --animate-fade-in:  fade-in 0.6s cubic-bezier(.22,1,.36,1) both;
   --animate-slide-up: slide-up 0.7s cubic-bezier(.22,1,.36,1) both;
@@ -444,6 +459,36 @@
   /* ── Section heading consistent spacing ── */
   .section-gap { padding: clamp(48px,8vw,96px) 0; }
 }}
+
+
+  /* ── Header nav link (replaces JS hover mutations) ── */
+  .nav-link {
+    color: var(--color-muted);
+    opacity: 0.7;
+    transition: color 0.2s, opacity 0.2s;
+  }
+  .nav-link:hover {
+    color: var(--color-accent-dark);
+    opacity: 1;
+  }
+
+  /* ── Header icon button ── */
+  .header-icon-btn {
+    color: var(--color-muted);
+    transition: color 0.2s, background 0.2s;
+  }
+  .header-icon-btn:hover {
+    color: var(--color-ink);
+    background: rgba(44,62,80,.06);
+  }
+
+  /* ── Footer policy link ── */
+  .footer-policy-link {
+    opacity: 0.22;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .footer-policy-link:hover { opacity: 0.7; }
 
 /* ── Hero scroll-driven (kept for HeroSection compatibility) ── */
 @keyframes hero-orbit-counter  { from { transform: rotate(0deg) } to { transform: rotate(-360deg) } }

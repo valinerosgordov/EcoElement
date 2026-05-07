@@ -61,10 +61,7 @@ export function Footer() {
               <ul style={{ listStyle: 'none', padding: 0, display: 'flex', flexDirection: 'column', gap: 14 }}>
                 {links.map(([label, href]) => (
                   <li key={label}>
-                    <Link to={href} className="no-underline"
-                      style={{ fontSize: 12, fontWeight: 700, opacity: .38, color: 'var(--color-ink)', transition: 'opacity .2s, color .2s' }}
-                      onMouseEnter={(e) => { e.currentTarget.style.opacity = '1'; e.currentTarget.style.color = 'var(--color-accent-dark)'; }}
-                      onMouseLeave={(e) => { e.currentTarget.style.opacity = '.38'; e.currentTarget.style.color = 'var(--color-ink)'; }}
+                    <Link to={href} className="footer-link no-underline"
                     >
                       {label}
                     </Link>
@@ -96,8 +93,6 @@ export function Footer() {
           <div style={{ display: 'flex', gap: 28 }}>
             {['SECURITY_ENFORCEMENT', 'BIO_ETHICS_POLICY'].map((t) => (
               <span key={t} style={{ fontSize: 9, fontFamily: 'monospace', opacity: .22, cursor: 'pointer', letterSpacing: '0.1em', transition: 'opacity .2s' }}
-                onMouseEnter={(e) => (e.currentTarget.style.opacity = '.7')}
-                onMouseLeave={(e) => (e.currentTarget.style.opacity = '.22')}
               >
                 {t}
               </span>

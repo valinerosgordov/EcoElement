@@ -67,7 +67,7 @@ export function Header() {
                 <Link
                   key={item.label}
                   to={item.href}
-                  className="no-underline"
+                  className="nav-link no-underline"
                   style={{
                     fontSize: 10,
                     fontWeight: 900,
@@ -78,16 +78,6 @@ export function Header() {
                     color: active ? 'var(--color-accent-dark)' : 'var(--color-muted)',
                     opacity: active ? 1 : 0.7,
                     transition: 'color .2s, opacity .2s',
-                  }}
-                  onMouseEnter={(e) => {
-                    (e.target as HTMLElement).style.color = 'var(--color-accent-dark)';
-                    (e.target as HTMLElement).style.opacity = '1';
-                  }}
-                  onMouseLeave={(e) => {
-                    if (!active) {
-                      (e.target as HTMLElement).style.color = 'var(--color-muted)';
-                      (e.target as HTMLElement).style.opacity = '0.7';
-                    }
                   }}
                 >
                   {item.label}
@@ -112,11 +102,8 @@ export function Header() {
             {isAuthenticated ? (
               <Link
                 to="/cabinet"
-                className="hidden sm:flex w-9 h-9 items-center justify-center rounded-full no-underline"
-                style={{ color: 'var(--color-muted)', transition: 'color .2s, background .2s' }}
+                className="hidden sm:flex w-9 h-9 items-center justify-center rounded-full no-underline header-icon-btn"
                 title={user?.firstName}
-                onMouseEnter={(e) => { const t = e.currentTarget; t.style.color = 'var(--color-ink)'; t.style.background = 'rgba(44,62,80,.06)'; }}
-                onMouseLeave={(e) => { const t = e.currentTarget; t.style.color = 'var(--color-muted)'; t.style.background = 'transparent'; }}
               >
                 <svg className="w-[17px] h-[17px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.4}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
@@ -127,8 +114,6 @@ export function Header() {
                 to="/login"
                 className="hidden sm:inline-flex no-underline"
                 style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.2em', fontWeight: 900, padding: '8px 16px', color: 'var(--color-muted)', transition: 'color .2s' }}
-                onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--color-ink)')}
-                onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--color-muted)')}
               >
                 Войти
               </Link>

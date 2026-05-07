@@ -45,8 +45,6 @@ export function CartSidebar() {
               <button
                 onClick={closeCart}
                 style={{ padding: '10px 14px', borderRadius: 14, border: 'none', background: 'var(--color-bg)', cursor: 'pointer', color: 'var(--color-muted)', transition: 'color .2s' }}
-                onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--color-ink)')}
-                onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--color-muted)')}
                 aria-label="Закрыть"
               >
                 <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
@@ -77,8 +75,6 @@ export function CartSidebar() {
                       borderRadius: 36,
                       transition: 'border-color .2s',
                     }}
-                    onMouseEnter={(e) => (e.currentTarget.style.borderColor = 'var(--color-accent)')}
-                    onMouseLeave={(e) => (e.currentTarget.style.borderColor = 'var(--color-line-strong)')}
                   >
                     <div style={{ width: 48, height: 48, borderRadius: 18, background: 'var(--color-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-accent-dark)', flexShrink: 0 }}>
                       {cartItem.product.imageUrls?.[0]
@@ -95,14 +91,10 @@ export function CartSidebar() {
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       <button onClick={() => updateQuantity(cartItem.product.id, cartItem.quantity - 1)}
                         style={{ width: 28, height: 28, borderRadius: 10, border: '1px solid var(--color-line-strong)', background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, transition: 'border-color .2s' }}
-                        onMouseEnter={(e) => (e.currentTarget.style.borderColor = 'var(--color-accent)')}
-                        onMouseLeave={(e) => (e.currentTarget.style.borderColor = 'var(--color-line-strong)')}
                       >−</button>
                       <span style={{ fontSize: 13, fontWeight: 700, width: 22, textAlign: 'center' }}>{cartItem.quantity}</span>
                       <button onClick={() => updateQuantity(cartItem.product.id, cartItem.quantity + 1)}
                         style={{ width: 28, height: 28, borderRadius: 10, border: '1px solid var(--color-line-strong)', background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, transition: 'border-color .2s' }}
-                        onMouseEnter={(e) => (e.currentTarget.style.borderColor = 'var(--color-accent)')}
-                        onMouseLeave={(e) => (e.currentTarget.style.borderColor = 'var(--color-line-strong)')}
                       >+</button>
                     </div>
                     <div style={{ fontFamily: 'monospace', fontWeight: 700, fontSize: 14, minWidth: 72, textAlign: 'right' }}>
@@ -110,8 +102,6 @@ export function CartSidebar() {
                     </div>
                     <button onClick={() => removeItem(cartItem.product.id)}
                       style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--color-subtle)', padding: 4, transition: 'color .2s' }}
-                      onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--color-danger)')}
-                      onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--color-subtle)')}
                       aria-label="Удалить"
                     >
                       <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
@@ -141,8 +131,6 @@ export function CartSidebar() {
                 </button>
                 <button onClick={clearCart}
                   style={{ background: 'transparent', border: 'none', cursor: 'pointer', fontSize: 11, opacity: .35, transition: 'color .2s', color: 'var(--color-ink)' }}
-                  onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--color-danger)'; e.currentTarget.style.opacity = '1'; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--color-ink)'; e.currentTarget.style.opacity = '.35'; }}
                 >
                   Очистить корзину
                 </button>
