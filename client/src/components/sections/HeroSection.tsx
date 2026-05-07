@@ -1,5 +1,4 @@
-﻿// TODO: заменить на иллюстрацию краба когда будет готова
-const HERO_IMAGE = 'https://images.unsplash.com/photo-1532187863486-abf9dbad1b69?auto=format&fit=crop&q=80&w=1500';
+﻿const HERO_IMAGE = '/images/hero-crab.png';
 
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
@@ -88,15 +87,15 @@ export function HeroSection() {
                 overflow: 'hidden',
                 border: '1px solid rgba(255,255,255,.25)',
                 boxShadow: '0 80px 160px -40px rgba(173,201,214,.35)',
+                background: '#EAEAEA',
               }}
             >
-              {/* Overlay tint */}
-              <div style={{ position: 'absolute', inset: 0, background: 'rgba(173,201,214,.1)', mixBlendMode: 'overlay', zIndex: 2 }} />
+
 
               <img
                 src={HERO_IMAGE}
-                alt="Biotech laboratory"
-                style={{ width: '100%', height: 'clamp(260px, 45vw, 640px)', objectFit: 'cover', filter: 'grayscale(100%) brightness(1.08)', display: 'block' }}
+                alt="Краб — источник хитозана EcoElement"
+                style={{ width: '100%', height: 'clamp(260px, 45vw, 640px)', objectFit: 'contain', filter: 'brightness(1.02) contrast(1.02)', display: 'block' }}
                 referrerPolicy="no-referrer"
               />
 
@@ -106,7 +105,7 @@ export function HeroSection() {
                   <div>
                     <div style={{ height: 2, width: 120, background: 'rgba(255,255,255,.3)', marginBottom: 8 }} />
                     <div style={{ fontSize: 10, fontWeight: 900, color: 'rgba(255,255,255,.6)', letterSpacing: '0.45em', textTransform: 'uppercase', fontFamily: 'monospace' }}>
-                      LINK_ESTABLISHED: SIBERIA_HUB
+                      SOURCE: ARCTIC_CRUSTACEAN
                     </div>
                   </div>
                   <div style={{ width: 40, height: 40, border: '1px solid rgba(255,255,255,.2)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
