@@ -49,8 +49,8 @@ export function HeroSection() {
     >
       {/* Wireframe circles */}
       <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden', zIndex: 0 }}>
-        <div style={{ position: 'absolute', width: 900, height: 900, top: -320, left: -320, border: '1px solid var(--color-accent)', borderRadius: '50%', opacity: .04 }} />
-        <div style={{ position: 'absolute', width: 500, height: 500, top: '20%', right: '3%', border: '1px solid var(--color-accent)', borderRadius: '50%', opacity: .025 }} />
+        <div style={{ position: 'absolute', width: 'min(900px, 140vw)', height: 'min(900px, 140vw)', top: -320, left: -320, border: '1px solid var(--color-accent)', borderRadius: '50%', opacity: .04 }} />
+        <div style={{ position: 'absolute', width: 'min(500px, 80vw)', height: 'min(500px, 80vw)', top: '20%', right: '3%', border: '1px solid var(--color-accent)', borderRadius: '50%', opacity: .025 }} />
       </div>
 
       {/* Floating particles */}
