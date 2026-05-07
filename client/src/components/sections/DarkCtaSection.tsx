@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+﻿import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { AnimatedReveal } from '../shared/AnimatedReveal';
 
@@ -102,7 +102,7 @@ export function DarkCtaSection() {
               <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
                 <Link
                   to="/products"
-                  className="no-underline"
+                  
                   style={{
                     background: '#fff',
                     color: '#2C3E50',
@@ -117,14 +117,13 @@ export function DarkCtaSection() {
                     boxShadow: '0 16px 52px rgba(0,0,0,0.22)',
                     display: 'inline-block',
                   }}
-                  onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = '#FF7F6D'; (e.currentTarget as HTMLElement).style.color = '#fff'; }}
-                  onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = '#fff'; (e.currentTarget as HTMLElement).style.color = '#2C3E50'; }}
+                  className="cta-btn-white no-underline" 
                 >
                   В каталог
                 </Link>
                 <Link
                   to="/technology"
-                  className="no-underline"
+                  
                   style={{
                     background: 'transparent',
                     color: 'rgba(255,255,255,0.6)',
@@ -139,8 +138,7 @@ export function DarkCtaSection() {
                     transition: 'border-color 0.3s, color 0.3s',
                     display: 'inline-block',
                   }}
-                  onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = 'rgba(255,255,255,0.5)'; (e.currentTarget as HTMLElement).style.color = '#fff'; }}
-                  onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = 'rgba(255,255,255,0.2)'; (e.currentTarget as HTMLElement).style.color = 'rgba(255,255,255,0.6)'; }}
+                  className="cta-btn-outline no-underline" 
                 >
                   Технологии
                 </Link>

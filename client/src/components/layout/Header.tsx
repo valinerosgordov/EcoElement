@@ -54,8 +54,8 @@ export function Header() {
               <Activity size={15} style={{ color: 'var(--color-accent-dark)' }} />
             </div>
             <div style={{ fontSize: 11, fontWeight: 900, letterSpacing: '0.38em', textTransform: 'uppercase', lineHeight: 1 }}>
-              ECO-ELEMENT
-              <span style={{ color: 'var(--color-coral)', fontWeight: 300 }}>.BIO</span>
+              <span style={{ color: 'var(--color-coral)' }}>ЭКО</span>
+              <span>-ЭЛЕМЕНТ</span>
             </div>
           </Link>
 

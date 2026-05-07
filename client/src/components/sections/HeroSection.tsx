@@ -187,7 +187,7 @@ export function HeroSection() {
             </motion.div>
 
             {/* Mini stats */}
-            <motion.div custom={4} variants={item} style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 20, paddingTop: 12 }}>
+            <motion.div custom={4} variants={item} className="flex flex-row gap-5 pt-3 flex-wrap sm:flex-nowrap">
               {[
                 { v: '99.9%', l: 'Эффективность' },
                 { v: '0.01μ', l: 'Размер частиц'  },
