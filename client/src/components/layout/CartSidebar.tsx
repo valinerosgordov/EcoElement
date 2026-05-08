@@ -59,7 +59,7 @@ export function CartSidebar() {
                 <div style={{ padding: '60px 0', textAlign: 'center' }}>
                   <ShoppingBag size={52} style={{ opacity: .1, display: 'block', margin: '0 auto 16px' }} />
                   <p style={{ opacity: .4, fontWeight: 300, fontSize: 14 }}>
-                    Корзина пуста. Выберите нужный препарат в каталоге.
+                    Корзина пуста. Выберите нужный продукт в каталоге.
                   </p>
                 </div>
               ) : (

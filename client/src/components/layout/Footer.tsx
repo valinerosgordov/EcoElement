@@ -39,9 +39,7 @@ export function Footer() {
 
           {/* Brand */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-            <div style={{ fontSize: 16, fontWeight: 900, letterSpacing: '0.35em', textTransform: 'uppercase' }}>
-              ECO-ELEMENT
-            </div>
+            <div style={{ color: "#C8171C", fontWeight: 900, letterSpacing: "0.15em" }}>ECO-ELEMENT</div>
             <p style={{ fontSize: 13, opacity: .38, lineHeight: 1.8, fontWeight: 300, maxWidth: 260 }}>
               Разработка и производство высокоэффективных биологически активных комплексов на основе очищенного хитозана. Сибирское качество в каждой молекуле.
             </p>
@@ -78,7 +76,7 @@ export function Footer() {
             </div>
             <div style={{ fontSize: 12, fontWeight: 700, opacity: .38, lineHeight: 2.2, color: 'var(--color-ink)' }}>
               г. Новосибирск,<br />
-              Наукоград Кольцово,<br />
+              <br />
               Инновационный центр.<br />
               <a href="tel:+79853949091" style={{ color: 'inherit', textDecoration: 'none' }}>+7 (985) 394-90-91</a><br />
               <a href="mailto:ecoelement@inbox.ru" style={{ color: 'inherit', textDecoration: 'none' }}>ecoelement@inbox.ru</a>

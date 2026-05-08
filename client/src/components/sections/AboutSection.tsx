@@ -2,7 +2,7 @@
 import { AnimatedReveal } from '../shared/AnimatedReveal';
 
 function OrbitalDiagram() {
-  // 4 атома-препарата вращаются по своим circular orbits вокруг R&D ядра
+  // 4 атома-продукта вращаются по своим circular orbits вокруг R&D ядра
   const orbits = [
     { phase: 180, r: 190, dotR: 6, ringR: 14, duration: 60 },  // far left
     { phase: 30,  r: 150, dotR: 5, ringR: 12, duration: 80 },  // upper right
@@ -130,10 +130,10 @@ export function AboutSection() {
               <span className="h-px w-10 bg-line-strong" />
             </div>
             <h2 className="font-display text-3xl md:text-4xl lg:text-5xl font-bold text-ink leading-[1.05] tracking-tight mb-5">
-              Препараты, которых раньше не&nbsp;существовало
+              Продукты, которых раньше не&nbsp;существовало
             </h2>
             <p className="text-muted text-[15px] leading-relaxed mb-4">
-              EcoElement — фармацевтическая компания из Новосибирска. Мы разрабатываем препараты на основе хитозана — биосовместимого полимера с уникальными сорбционными свойствами.
+              EcoElement — фармацевтическая компания из Новосибирска. Мы разрабатываем продукты на основе хитозана — биосовместимого полимера с уникальными сорбционными свойствами.
             </p>
             <p className="text-muted text-[15px] leading-relaxed mb-8">
               Запатентованная трансдермальная система доставки позволяет активным веществам работать непосредственно в тканях.

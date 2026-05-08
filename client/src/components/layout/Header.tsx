@@ -1,13 +1,12 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Activity } from 'lucide-react';
 import { useUIStore } from '../../store/useUIStore';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useCartStore } from '../../store/useCartStore';
 
 const navItems = [
-  { label: 'Препараты',  href: '/products' },
+  { label: 'Продукты',   href: '/products' },
   { label: 'Технология', href: '/technology' },
   { label: 'Отзывы',     href: '/reviews' },
   { label: 'Доставка',   href: '/delivery' },
@@ -41,21 +40,8 @@ export function Header() {
 
           {/* Logo */}
           <Link to="/" className="flex items-center gap-3 no-underline group" aria-label="EcoElement">
-            <div
-              className="animate-spin-slow"
-              style={{
-                width: 38, height: 38,
-                border: '2px solid var(--color-accent)',
-                borderRadius: '50%',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                transition: 'border-color .3s',
-              }}
-            >
-              <Activity size={15} style={{ color: 'var(--color-accent-dark)' }} />
-            </div>
-            <div style={{ fontSize: 11, fontWeight: 900, letterSpacing: '0.38em', textTransform: 'uppercase', lineHeight: 1 }}>
-              <span style={{ color: 'var(--color-coral)' }}>ЭКО</span>
-              <span>-ЭЛЕМЕНТ</span>
+            <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 22, fontWeight: 900, letterSpacing: '0.12em', color: '#C8171C', lineHeight: 1, textTransform: 'uppercase' }}>
+              ECO-ELEMENT
             </div>
           </Link>
 

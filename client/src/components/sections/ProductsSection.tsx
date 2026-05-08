@@ -24,7 +24,7 @@ export function ProductsSection() {
       <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
         <SectionHeading
           label="Продукция"
-          title="Наши препараты"
+          title="Наши продукты"
           description="Каждый продукт — результат многолетних исследований в области биохимии"
         />
 
