@@ -55,7 +55,7 @@ export function ControlBar() {
                   background: 'transparent',
                   padding: '4px 12px',
                   borderRadius: 16,
-                  color: active ? '#FF7F6D' : '#2C3E50',
+                  color: active ? '#C8171C' : '#2C3E50',
                   opacity: active ? 1 : 0.35,
                   transition: 'opacity 0.2s, color 0.2s',
                   position: 'relative',
@@ -84,7 +84,7 @@ export function ControlBar() {
                       transform: 'translateX(-50%)',
                       width: 20,
                       height: 2,
-                      background: '#FF7F6D',
+                      background: '#C8171C',
                       borderRadius: 1,
                     }}
                   />

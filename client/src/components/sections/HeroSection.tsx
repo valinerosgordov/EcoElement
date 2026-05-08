@@ -15,7 +15,7 @@ const item = {
 
 function HudTag({ label, style }: { label: string; style?: React.CSSProperties }) {
   return (
-    <div className="hud-tag hidden sm:flex" style={style}>
+    <div className="hud-tag hidden lg:flex" style={style}>
       <div className="hud-tag__dot" />
       <div className="hud-tag__label">{label}</div>
     </div>
@@ -71,11 +71,11 @@ export function HeroSection() {
       ))}
 
       <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 relative" style={{ zIndex: 1 }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1.3fr 1fr', gap: 72, alignItems: 'center' }}
-          className="flex flex-col lg:grid">
+        <div style={{ gap: 'clamp(24px,5vw,72px)', alignItems: 'center' }}
+          className="flex flex-col lg:grid lg:grid-cols-[1.3fr_1fr]">
 
           {/* Image block */}
-          <div style={{ position: 'relative', cursor: 'crosshair' }}>
+          <div className="order-2 lg:order-1" style={{ position: 'relative', cursor: 'crosshair' }}>
             <motion.div
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -133,11 +133,11 @@ export function HeroSection() {
             <HudTag label="Cationic_Charge_Tech"        style={{ right: '2%', top: '38%' }} />
             <HudTag label="Nano_Matrix_Synthesis"       style={{ left: '50%', bottom: '14%' }} />
           {/* Ghost BIOS ambient */}
-          <div aria-hidden="true" style={{ position: 'absolute', bottom: -50, left: -10, fontSize: 'min(28vw, 220px)', fontFamily: "'Space Grotesk', sans-serif", fontWeight: 900, lineHeight: 1, opacity: 0.015, userSelect: 'none', pointerEvents: 'none', textTransform: 'uppercase', letterSpacing: '-0.05em', zIndex: 0 }}>BIOS</div>
+          <div aria-hidden="true" className="hidden lg:block" style={{ position: 'absolute', bottom: -50, left: -10, fontSize: 'min(28vw, 220px)', fontFamily: "'Space Grotesk', sans-serif", fontWeight: 900, lineHeight: 1, opacity: 0.015, userSelect: 'none', pointerEvents: 'none', textTransform: 'uppercase', letterSpacing: '-0.05em', zIndex: 0 }}>BIOS</div>
           </div>
 
           {/* Text block */}
-          <motion.div
+          <motion.div className="order-1 lg:order-2"
             initial="hidden"
             animate="visible"
             style={{ display: 'flex', flexDirection: 'column', gap: 32 }}
@@ -152,7 +152,7 @@ export function HeroSection() {
               className="font-display"
               style={{ fontSize: 'clamp(52px, 6.5vw, 100px)', fontWeight: 300, lineHeight: 0.88, letterSpacing: '-0.03em', color: 'var(--color-ink)' }}
             >
-              Чистота<br />
+              Детокс<br />
               <span style={{ opacity: .2, fontStyle: 'italic' }}>на уровне</span><br />
               клеток.
             </motion.h1>
@@ -161,7 +161,7 @@ export function HeroSection() {
               custom={2} variants={item}
               style={{ fontSize: 18, opacity: .48, fontWeight: 300, maxWidth: 400, lineHeight: 1.7 }}
             >
-              EcoElement — это результат многолетней работы учёных Новосибирска по созданию интеллектуальных форм хитозана.
+              EcoElement — это результат многолетней работы команды специалистов — биохимиков и врачей Новосибирска — по созданию интеллектуальных форм хитозана.
             </motion.p>
 
             <motion.div custom={3} variants={item} style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
