@@ -144,7 +144,7 @@ export function HeroSection() {
           >
             <motion.div custom={0} variants={item} style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
               <div style={{ width: 36, height: 2, background: 'var(--color-coral)', borderRadius: 1 }} />
-              <span className="eyebrow-coral">Koltsovo Science City</span>
+              <span className="eyebrow-coral">Новосибирск</span>
             </motion.div>
 
             <motion.h1
@@ -161,7 +161,7 @@ export function HeroSection() {
               custom={2} variants={item}
               style={{ fontSize: 18, opacity: .48, fontWeight: 300, maxWidth: 400, lineHeight: 1.7 }}
             >
-              EcoElement — это результат многолетней работы учёных из Наукограда Кольцово по созданию интеллектуальных форм хитозана.
+              EcoElement — это результат многолетней работы учёных Новосибирска по созданию интеллектуальных форм хитозана.
             </motion.p>
 
             <motion.div custom={3} variants={item} style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>

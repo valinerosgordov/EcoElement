@@ -68,7 +68,7 @@ export function DarkCtaSection() {
                   fontFamily: 'Outfit, sans-serif',
                 }}
               >
-                Koltsovo_Science_City
+                Novosibirsk
               </div>
 
               <h2
@@ -96,7 +96,7 @@ export function DarkCtaSection() {
                   lineHeight: 1.7,
                 }}
               >
-                Выберите интеллектуальный препарат, созданный в сердце российской науки, — и почувствуйте разницу уже с первого курса.
+                Выберите интеллектуальный продукт, созданный в сердце российской науки, — и почувствуйте разницу уже с первого курса.
               </p>
 
               <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
