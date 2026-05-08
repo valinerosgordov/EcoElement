@@ -21,7 +21,7 @@
   --color-accent-dark:  #4D8599;
 
   /* Coral · CTA warm pop */
-  --color-coral:        #FF7F6D;
+  --color-coral:        #C8171C;
   --color-coral-deep:   #E05A47;
 
   /* Lines / hairline borders */
@@ -44,8 +44,8 @@
   --color-border:        rgba(44, 62, 80, 0.08);
   --color-border-dark:   rgba(44, 62, 80, 0.16);
   --color-charcoal:      #2C3E50;
-  --color-warm:          #FF7F6D;
-  --color-gold:          #FF7F6D;
+  --color-warm:          #C8171C;
+  --color-gold:          #C8171C;
 
   /* Fonts */
   --font-display: 'Space Grotesk', 'Inter Tight', system-ui, sans-serif;

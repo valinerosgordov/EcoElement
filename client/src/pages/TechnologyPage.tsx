@@ -90,7 +90,7 @@ export function TechnologyPage() {
                     style={{
                       width: 48,
                       height: 48,
-                      background: '#FF7F6D',
+                      background: '#C8171C',
                       borderRadius: 16,
                       display: 'flex',
                       alignItems: 'center',

@@ -50,7 +50,7 @@ export function DarkCtaSection() {
                 width: 6,
                 height: 6,
                 borderRadius: '50%',
-                background: '#FF7F6D',
+                background: '#C8171C',
                 boxShadow: '0 0 12px rgba(255,127,109,0.8)',
               }}
             />
