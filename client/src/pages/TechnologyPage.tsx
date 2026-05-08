@@ -66,9 +66,10 @@ export function TechnologyPage() {
                     height: '100%',
                   }}
                 >
-                  {/* Ghost step number */}
+                  {/* Ghost step number — desktop only */}
                   <div
                     aria-hidden="true"
+                    className="hidden lg:block"
                     style={{
                       position: 'absolute',
                       top: -16,

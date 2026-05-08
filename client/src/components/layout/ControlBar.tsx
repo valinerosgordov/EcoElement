@@ -4,8 +4,8 @@ import { Home, ShoppingBag, FlaskConical, Star, Truck } from 'lucide-react';
 
 const items = [
   { path: '/',           icon: Home,         label: 'Главная'  },
-  { path: '/products',   icon: ShoppingBag,  label: 'Каталог'  },
-  { path: '/technology', icon: FlaskConical, label: 'Наука'    },
+  { path: '/products',   icon: ShoppingBag,  label: 'Продукты'  },
+  { path: '/technology', icon: FlaskConical, label: 'Технология'    },
   { path: '/reviews',    icon: Star,         label: 'Отзывы'   },
   { path: '/delivery',   icon: Truck,        label: 'Доставка' },
 ];

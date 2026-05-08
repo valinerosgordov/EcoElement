@@ -162,7 +162,7 @@ export function AboutSection() {
                 <div key={y} style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
                   <div style={{ width: 3, minHeight: 44, background: '#ADC9D6', borderRadius: 2, marginTop: 6, flexShrink: 0, opacity: 0.6 }} />
                   <div>
-                    <div className="font-display" style={{ fontSize: 'clamp(28px, 3.5vw, 34px)', fontWeight: 300, color: '#ADC9D6', letterSpacing: '-0.03em', lineHeight: 1 }}>{y}</div>
+                    <div className="font-display" style={{ fontSize: 'clamp(22px, 5vw, 34px)', fontWeight: 300, color: '#ADC9D6', letterSpacing: '-0.03em', lineHeight: 1 }}>{y}</div>
                     <div style={{ fontSize: 12, opacity: 0.48, fontWeight: 400, marginTop: 6, lineHeight: 1.55 }}>{e}</div>
                   </div>
                 </div>
