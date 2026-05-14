@@ -36,7 +36,7 @@ export function TechnologyPage() {
     <main className="min-h-screen" style={{ background: BG, color: INK }}>
 
       {/* ── Hero ── */}
-      <section style={{ background: INK, paddingTop: 'clamp(80px,14vw,144px)', paddingBottom: 'clamp(48px,8vw,80px)' }}>
+      <section style={{ background: BG, paddingTop: 'clamp(80px,14vw,144px)', paddingBottom: 'clamp(48px,8vw,80px)' }}>
         <div className="max-w-7xl mx-auto px-6 lg:px-12 text-center">
           <AnimatedReveal>
             <span style={{ display: 'inline-block', color: ACC, fontSize: 11, fontWeight: 700, letterSpacing: '0.4em', textTransform: 'uppercase', marginBottom: 16 }}>
@@ -44,12 +44,12 @@ export function TechnologyPage() {
             </span>
           </AnimatedReveal>
           <AnimatedReveal delay={0.08}>
-            <h1 className="font-display" style={{ fontSize: 'clamp(32px,6vw,60px)', fontWeight: 500, color: '#fff', lineHeight: 1.1, letterSpacing: '-0.02em' }}>
+            <h1 className="font-display" style={{ fontSize: 'clamp(32px,6vw,60px)', fontWeight: 500, color: INK, lineHeight: 1.1, letterSpacing: '-0.02em' }}>
               Технология EcoElement
             </h1>
           </AnimatedReveal>
           <AnimatedReveal delay={0.15}>
-            <p style={{ color: 'rgba(255,255,255,0.65)', fontSize: 'clamp(14px,2vw,17px)', marginTop: 16, maxWidth: 520, margin: '16px auto 0' }}>
+            <p style={{ color: MUTED, fontSize: 'clamp(14px,2vw,17px)', marginTop: 16, maxWidth: 520, margin: '16px auto 0' }}>
               Хитозан + трансдермальная доставка = максимальная эффективность
             </p>
           </AnimatedReveal>
