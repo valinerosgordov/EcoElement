@@ -24,7 +24,7 @@ function HexChainFallback() {
     });
   }
   return (
-    <svg viewBox="0 0 460 280" className="w-full h-full" aria-hidden="true">
+    <svg viewBox="0 0 460 280" className="w-full h-full" style={{ maxHeight: "clamp(200px, 50vw, 500px)" }} aria-hidden="true">
       <g stroke="currentColor" fill="none" strokeWidth="0.5" opacity="0.06">
         <circle cx="230" cy="140" r="220" />
         <circle cx="230" cy="140" r="160" />

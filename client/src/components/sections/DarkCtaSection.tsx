@@ -19,9 +19,10 @@ export function DarkCtaSection() {
               overflow: 'hidden',
             }}
           >
-            {/* Ghost background icon */}
+            {/* Ghost background icon — desktop only */}
             <div
               aria-hidden="true"
+              className="hidden lg:block"
               style={{
                 position: 'absolute',
                 top: 0,
