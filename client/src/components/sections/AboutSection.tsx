@@ -159,7 +159,7 @@ export function AboutSection() {
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 'clamp(20px,3vw,36px)' }}>
               {[{y:'2009',e:'Основание лаборатории'},{y:'2014',e:'Первый патент на хитозан'},{y:'2019',e:'Запуск серийного производства'},{y:'2024',e:'Выход на международный рынок'}].map(({y,e}) => (
-                <div key={y} style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
+                <div key={y} style={{ display: 'flex', gap: 14, alignItems: 'flex-start', overflow: 'hidden' }}>
                   <div style={{ width: 3, minHeight: 44, background: '#ADC9D6', borderRadius: 2, marginTop: 6, flexShrink: 0, opacity: 0.6 }} />
                   <div>
                     <div className="font-display" style={{ fontSize: 'clamp(22px, 5vw, 34px)', fontWeight: 300, color: '#ADC9D6', letterSpacing: '-0.03em', lineHeight: 1 }}>{y}</div>
