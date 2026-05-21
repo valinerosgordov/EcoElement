@@ -2,6 +2,7 @@ using EcoElement.Application.Services;
 using EcoElement.Domain.Interfaces;
 using EcoElement.Infrastructure.Auth;
 using EcoElement.Infrastructure.Delivery;
+using EcoElement.Infrastructure.Parsing;
 using EcoElement.Infrastructure.Persistence;
 using EcoElement.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -24,6 +25,7 @@ public static class InfrastructureExtensions
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<ISiteTextRepository, SiteTextRepository>();
         services.AddScoped<IBonusRepository, BonusRepository>();
+        services.AddScoped<IBlogArticleRepository, BlogArticleRepository>();
 
         services.AddScoped<ProductService>();
         services.AddScoped<ReviewService>();
@@ -33,10 +35,12 @@ public static class InfrastructureExtensions
         services.AddScoped<OrderService>();
         services.AddScoped<SiteTextService>();
         services.AddScoped<BonusService>();
+        services.AddScoped<BlogArticleService>();
         services.AddSingleton<JwtTokenService>();
         services.AddHttpClient<CdekService>();
         services.AddHttpClient<BoxberryService>();
         services.AddHttpClient<YandexDeliveryService>();
+        services.AddHttpClient<BlogArticleParser>();
 
         return services;
     }

@@ -218,6 +218,49 @@
     font-variant-numeric: tabular-nums lining-nums;
   }
 
+  .article-content {
+    color: var(--color-ink);
+    font-size: 16px;
+    line-height: 1.85;
+  }
+
+  .article-content p {
+    margin: 0 0 1.2rem;
+    color: var(--color-muted);
+  }
+
+  .article-content h2,
+  .article-content h3,
+  .article-content h4 {
+    margin: 2.2rem 0 1rem;
+    font-family: var(--font-display);
+    font-weight: 600;
+    line-height: 1.15;
+    color: var(--color-ink);
+  }
+
+  .article-content h2 { font-size: 1.75rem; }
+  .article-content h3 { font-size: 1.35rem; }
+  .article-content h4 { font-size: 1.1rem; }
+
+  .article-content ul,
+  .article-content ol {
+    margin: 0 0 1.4rem 1.25rem;
+    color: var(--color-muted);
+  }
+
+  .article-content li { margin: 0.45rem 0; }
+
+  .article-content blockquote {
+    margin: 2rem 0;
+    border-left: 3px solid var(--color-coral);
+    padding: 0.4rem 0 0.4rem 1.25rem;
+    color: var(--color-ink);
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    line-height: 1.45;
+  }
+
   /* ── Card styles ── */
   .card-biotech {
     background: rgba(255,255,255,.45);

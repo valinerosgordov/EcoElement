@@ -1,10 +1,11 @@
 ﻿import { motion } from 'framer-motion';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Home, ShoppingBag, FlaskConical, Star, Truck } from 'lucide-react';
+import { Home, ShoppingBag, Newspaper, FlaskConical, Star, Truck } from 'lucide-react';
 
 const items = [
   { path: '/',           icon: Home,         label: 'Главная'  },
   { path: '/products',   icon: ShoppingBag,  label: 'Продукты'  },
+  { path: '/blog',       icon: Newspaper,    label: 'Блог'  },
   { path: '/technology', icon: FlaskConical, label: 'Технология'    },
   { path: '/reviews',    icon: Star,         label: 'Отзывы'   },
   { path: '/delivery',   icon: Truck,        label: 'Доставка' },

@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { SectionHeading } from '../ui/SectionHeading';
-import { StaggerContainer, staggerItem } from '../shared/StaggerContainer';
+import { StaggerContainer } from '../shared/StaggerContainer';
+import { staggerItem } from '../shared/staggerVariants';
 import type { ReactNode } from 'react';
 
 interface AudienceItem {

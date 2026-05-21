@@ -4,10 +4,11 @@ import { motion } from 'framer-motion';
 import { Button } from '../components/ui/Button';
 import { useAuthStore } from '../store/useAuthStore';
 import { api } from '../services/api';
+import { AdminBlogPanel } from './admin/AdminBlogPanel';
 import type { Dashboard, AdminOrder, Product, Review, User } from '../types';
 import { ProductCategory } from '../types';
 
-type Tab = 'dashboard' | 'orders' | 'products' | 'reviews' | 'users' | 'content';
+type Tab = 'dashboard' | 'orders' | 'products' | 'blog' | 'reviews' | 'users' | 'content';
 
 interface SiteText { key: string; value: string; description?: string }
 
@@ -68,6 +69,7 @@ export function AdminPage() {
     { key: 'dashboard', label: 'Дашборд' },
     { key: 'orders', label: 'Заказы' },
     { key: 'products', label: 'Товары' },
+    { key: 'blog', label: 'Блог' },
     { key: 'reviews', label: 'Отзывы' },
     { key: 'users', label: 'Пользователи' },
     { key: 'content', label: 'Контент' },
@@ -355,6 +357,9 @@ export function AdminPage() {
               </div>
             </div>
           )}
+
+          {/* Blog */}
+          {tab === 'blog' && <AdminBlogPanel />}
 
           {/* Reviews */}
           {tab === 'reviews' && (

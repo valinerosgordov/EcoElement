@@ -11,6 +11,8 @@ import { PageTransition } from './components/shared/PageTransition';
 import { HomePage } from './pages/HomePage';
 import { ProductsPage } from './pages/ProductsPage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
+import { BlogPage } from './pages/BlogPage';
+import { BlogArticlePage } from './pages/BlogArticlePage';
 import { TechnologyPage } from './pages/TechnologyPage';
 import { ReviewsPage } from './pages/ReviewsPage';
 import { DeliveryPage } from './pages/DeliveryPage';
@@ -55,6 +57,8 @@ export default function App() {
               <Route path="/" element={<HomePage />} />
               <Route path="/products" element={<ProductsPage />} />
               <Route path="/products/:slug" element={<ProductDetailPage />} />
+              <Route path="/blog" element={<BlogPage />} />
+              <Route path="/blog/:slug" element={<BlogArticlePage />} />
               <Route path="/technology" element={<TechnologyPage />} />
               <Route path="/reviews" element={<ReviewsPage />} />
               <Route path="/delivery" element={<DeliveryPage />} />

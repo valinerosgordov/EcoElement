@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { ProductCard } from '../components/ui/ProductCard';
-import { StaggerContainer, staggerItem } from '../components/shared/StaggerContainer';
+import { StaggerContainer } from '../components/shared/StaggerContainer';
+import { staggerItem } from '../components/shared/staggerVariants';
 import type { Product } from '../types';
 import { ProductCategory } from '../types';
 import { api } from '../services/api';
@@ -14,16 +15,29 @@ const tabs = [
 
 export function ProductsPage() {
   const [activeCategory, setActiveCategory] = useState<ProductCategory | null>(null);
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [catalogState, setCatalogState] = useState<{
+    category: ProductCategory | null;
+    products: Product[];
+    error: boolean;
+  }>({ category: null, products: [], error: false });
 
   useEffect(() => {
-    setLoading(true);
+    let cancelled = false;
     api.products.getAll(activeCategory ?? undefined)
-      .then(setProducts)
-      .catch(() => {})
-      .finally(() => setLoading(false));
+      .then((items) => {
+        if (!cancelled) setCatalogState({ category: activeCategory, products: items, error: false });
+      })
+      .catch(() => {
+        if (!cancelled) setCatalogState({ category: activeCategory, products: [], error: true });
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [activeCategory]);
+
+  const loading = catalogState.category !== activeCategory;
+  const products = loading ? [] : catalogState.products;
 
   return (
     <main className="min-h-screen bg-bg">
@@ -78,7 +92,9 @@ export function ProductsPage() {
           )}
 
           {!loading && products.length === 0 && (
-            <div className="text-center py-20 text-muted text-[14px]">Товары не найдены</div>
+            <div className="text-center py-20 text-muted text-[14px]">
+              {catalogState.error ? 'Не удалось загрузить товары' : 'Товары не найдены'}
+            </div>
           )}
         </div>
       </section>

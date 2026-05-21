@@ -20,6 +20,61 @@ export const ProductCategory = {
 
 export type ProductCategory = (typeof ProductCategory)[keyof typeof ProductCategory];
 
+export const BlogArticleCategory = {
+  Experts: 0,
+  UsefulMaterials: 1,
+} as const;
+
+export type BlogArticleCategory = (typeof BlogArticleCategory)[keyof typeof BlogArticleCategory];
+
+export interface BlogArticle {
+  id: number;
+  title: string;
+  slug: string;
+  excerpt: string;
+  coverImageUrl: string | null;
+  category: BlogArticleCategory;
+  tags: string[];
+  sourceUrl: string | null;
+  sourceName: string | null;
+  isPublished: boolean;
+  publishedAt: string | null;
+  createdAt: string;
+  updatedAt: string | null;
+}
+
+export interface BlogArticleDetail extends BlogArticle {
+  contentHtml: string | null;
+}
+
+export interface BlogArticlePagedResponse {
+  articles: BlogArticle[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface UpsertBlogArticleData {
+  title: string;
+  slug?: string;
+  excerpt: string;
+  contentHtml?: string | null;
+  coverImageUrl?: string | null;
+  category: BlogArticleCategory;
+  tags: string[];
+  sourceUrl?: string | null;
+  sourceName?: string | null;
+  isPublished: boolean;
+}
+
+export interface ParsedBlogArticle extends UpsertBlogArticleData {
+  slug: string;
+  contentHtml: string | null;
+  coverImageUrl: string | null;
+  sourceUrl: string;
+  sourceName: string;
+}
+
 export interface Review {
   id: number;
   authorName: string;

@@ -7,6 +7,7 @@ import { useCartStore } from '../../store/useCartStore';
 
 const navItems = [
   { label: 'Продукты',   href: '/products' },
+  { label: 'Блог',       href: '/blog' },
   { label: 'Технология', href: '/technology' },
   { label: 'Отзывы',     href: '/reviews' },
   { label: 'Доставка',   href: '/delivery' },
