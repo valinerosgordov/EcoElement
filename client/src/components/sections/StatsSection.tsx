@@ -12,6 +12,7 @@ const STATS: Stat[] = [
 
 function AnimCounter({ value, suffix, isFloat }: { value: number; suffix: string; isFloat?: boolean }) {
   const ref = useRef<HTMLSpanElement>(null);
+  const startedRef = useRef(false);
   const [display, setDisplay] = useState('0');
   const [started, setStarted] = useState(false);
 
@@ -19,7 +20,13 @@ function AnimCounter({ value, suffix, isFloat }: { value: number; suffix: string
     const el = ref.current;
     if (!el) return;
     const obs = new IntersectionObserver(
-      ([e]) => { if (e.isIntersecting && !started) { setStarted(true); obs.disconnect(); } },
+      ([e]) => {
+        if (e.isIntersecting && !startedRef.current) {
+          startedRef.current = true;
+          setStarted(true);
+          obs.disconnect();
+        }
+      },
       { threshold: 0.5 }
     );
     obs.observe(el);
@@ -39,7 +46,7 @@ function AnimCounter({ value, suffix, isFloat }: { value: number; suffix: string
       else setDisplay(isFloat ? value.toFixed(value < 1 ? 2 : 1) : String(value));
     };
     requestAnimationFrame(tick);
-  }, [started]);
+  }, [isFloat, started, value]);
 
   return <span ref={ref}>{display}{suffix}</span>;
 }

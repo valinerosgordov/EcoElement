@@ -36,12 +36,18 @@ interface BonusData {
   transactions: Array<{ id: number; amount: number; type: string; orderId?: number; description?: string; createdAt: string }>;
 }
 
+interface ProfileForm {
+  firstName: string;
+  lastName: string;
+  phone: string;
+}
+
 export function CabinetPage() {
   const { user, isAuthenticated, isLoading, logout, updateProfile } = useAuthStore();
   const [orders, setOrders] = useState<Order[]>([]);
   const [bonuses, setBonuses] = useState<BonusData | null>(null);
   const [tab, setTab] = useState<'orders' | 'bonuses' | 'profile'>('orders');
-  const [profileForm, setProfileForm] = useState({ firstName: '', lastName: '', phone: '' });
+  const [profileForm, setProfileForm] = useState<ProfileForm | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -51,24 +57,21 @@ export function CabinetPage() {
     }
   }, [isAuthenticated]);
 
-  useEffect(() => {
-    if (user) {
-      setProfileForm({
-        firstName: user.firstName,
-        lastName: user.lastName ?? '',
-        phone: user.phone ?? '',
-      });
-    }
-  }, [user]);
-
   if (isLoading) return null;
   if (!isAuthenticated) return <Navigate to="/login" replace />;
+
+  const profileValues = profileForm ?? {
+    firstName: user?.firstName ?? '',
+    lastName: user?.lastName ?? '',
+    phone: user?.phone ?? '',
+  };
 
   const handleProfileSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     try {
-      await updateProfile(profileForm);
+      await updateProfile(profileValues);
+      setProfileForm(null);
     } catch { /* */ }
     setSaving(false);
   };
@@ -257,8 +260,8 @@ export function CabinetPage() {
                 <label className={labelCls}>Имя</label>
                 <input
                   type="text" required
-                  value={profileForm.firstName}
-                  onChange={(e) => setProfileForm({ ...profileForm, firstName: e.target.value })}
+                  value={profileValues.firstName}
+                  onChange={(e) => setProfileForm({ ...profileValues, firstName: e.target.value })}
                   className={inputCls}
                 />
               </div>
@@ -266,8 +269,8 @@ export function CabinetPage() {
                 <label className={labelCls}>Фамилия</label>
                 <input
                   type="text"
-                  value={profileForm.lastName}
-                  onChange={(e) => setProfileForm({ ...profileForm, lastName: e.target.value })}
+                  value={profileValues.lastName}
+                  onChange={(e) => setProfileForm({ ...profileValues, lastName: e.target.value })}
                   className={inputCls}
                 />
               </div>
@@ -275,8 +278,8 @@ export function CabinetPage() {
                 <label className={labelCls}>Телефон</label>
                 <input
                   type="tel"
-                  value={profileForm.phone}
-                  onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
+                  value={profileValues.phone}
+                  onChange={(e) => setProfileForm({ ...profileValues, phone: e.target.value })}
                   className={`${inputCls} tabular-nums`}
                   placeholder="+7 (999) 123-45-67"
                 />

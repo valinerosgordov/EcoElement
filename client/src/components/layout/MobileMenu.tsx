@@ -7,6 +7,7 @@ import { useAuthStore } from '../../store/useAuthStore';
 const menuItems = [
   { label: 'Главная', href: '/' },
   { label: 'Каталог', href: '/products' },
+  { label: 'Блог', href: '/blog' },
   { label: 'Технология', href: '/technology' },
   { label: 'Отзывы', href: '/reviews' },
   { label: 'Доставка', href: '/delivery' },

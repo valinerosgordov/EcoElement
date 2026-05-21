@@ -2,7 +2,8 @@ import type {
   Product, Review, ReviewFormData, Inquiry, Certificate, Promotion,
   AuthResponse, LoginData, RegisterData, UpdateProfileData, User,
   Order, CreateOrderData, CreateGuestOrderData, AdminOrder, Dashboard,
-  DeliveryOption, DeliveryPoint,
+  DeliveryOption, DeliveryPoint, BlogArticleDetail, BlogArticlePagedResponse,
+  UpsertBlogArticleData, ParsedBlogArticle,
 } from '../types';
 
 const BASE_URL = '/api';
@@ -98,6 +99,19 @@ export const api = {
       fetchJson<Product[]>(category !== undefined ? `/products?category=${category}` : '/products'),
     getBySlug: (slug: string) => fetchJson<Product>(`/products/${slug}`),
   },
+  blog: {
+    getArticles: (params?: { category?: number; tag?: string; page?: number; pageSize?: number }) => {
+      const query = new URLSearchParams();
+      if (params?.category !== undefined) query.set('category', String(params.category));
+      if (params?.tag) query.set('tag', params.tag);
+      if (params?.page) query.set('page', String(params.page));
+      if (params?.pageSize) query.set('pageSize', String(params.pageSize));
+      const suffix = query.toString();
+      return fetchJson<BlogArticlePagedResponse>(suffix ? `/blog/articles?${suffix}` : '/blog/articles');
+    },
+    getBySlug: (slug: string) => fetchJson<BlogArticleDetail>(`/blog/articles/${encodeURIComponent(slug)}`),
+    getTags: () => fetchJson<string[]>('/blog/tags'),
+  },
   reviews: {
     getAll: (productId?: number) =>
       fetchJson<Review[]>(productId !== undefined ? `/reviews?productId=${productId}` : '/reviews'),
@@ -146,6 +160,17 @@ export const api = {
     getUsers: () => fetchJson<User[]>('/admin/users', true),
     getTexts: () => fetchJson<{ key: string; value: string; description?: string }[]>('/admin/texts/', true),
     updateText: (key: string, value: string) => putJson<void>(`/admin/texts/${encodeURIComponent(key)}`, { value }, true),
+    getBlogArticles: (page = 1, pageSize = 100) =>
+      fetchJson<BlogArticlePagedResponse>(`/admin/blog/articles?page=${page}&pageSize=${pageSize}`, true),
+    getBlogArticle: (id: number) => fetchJson<BlogArticleDetail>(`/admin/blog/articles/${id}`, true),
+    createBlogArticle: (data: UpsertBlogArticleData) =>
+      postJson<BlogArticleDetail>('/admin/blog/articles', data, true),
+    updateBlogArticle: (id: number, data: UpsertBlogArticleData) =>
+      putJson<BlogArticleDetail>(`/admin/blog/articles/${id}`, data, true),
+    deleteBlogArticle: (id: number) => deleteRequest(`/admin/blog/articles/${id}`),
+    publishBlogArticle: (id: number) => postJson<void>(`/admin/blog/articles/${id}/publish`, {}, true),
+    unpublishBlogArticle: (id: number) => postJson<void>(`/admin/blog/articles/${id}/unpublish`, {}, true),
+    parseBlogUrl: (url: string) => postJson<ParsedBlogArticle>('/admin/blog/parse-url', { url }, true),
   },
   texts: {
     getAll: () => fetchJson<Record<string, string>>('/content/texts'),

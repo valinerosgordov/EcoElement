@@ -7,6 +7,10 @@ using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Logging.ClearProviders();
+builder.Logging.AddConsole();
+builder.Logging.AddDebug();
+
 // Observability
 var otlpEndpoint = builder.Configuration["Observability:OtlpEndpoint"] ?? "http://72.56.9.91:4317";
 builder.AddObservability("eco-element", otlpEndpoint);
@@ -74,6 +78,8 @@ app.MapAdminEndpoints();
 app.MapDeliveryEndpoints();
 app.MapSiteTextEndpoints();
 app.MapBonusEndpoints();
+app.MapBlogEndpoints();
+app.MapAdminBlogEndpoints();
 
 app.MapHealthChecks("/health");
 

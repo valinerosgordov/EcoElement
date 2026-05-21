@@ -1,10 +1,17 @@
+using System.Text.Json;
 using EcoElement.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace EcoElement.Infrastructure.Persistence;
 
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
+    private static readonly ValueComparer<List<string>> StringListComparer = new(
+        (left, right) => (left ?? new List<string>()).SequenceEqual(right ?? new List<string>()),
+        value => (value ?? new List<string>()).Aggregate(0, (hash, item) => HashCode.Combine(hash, item == null ? 0 : item.GetHashCode())),
+        value => (value ?? new List<string>()).ToList());
+
     public DbSet<Product> Products => Set<Product>();
     public DbSet<Review> Reviews => Set<Review>();
     public DbSet<Inquiry> Inquiries => Set<Inquiry>();
@@ -15,6 +22,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
     public DbSet<SiteText> SiteTexts => Set<SiteText>();
     public DbSet<BonusTransaction> BonusTransactions => Set<BonusTransaction>();
+    public DbSet<BlogArticle> BlogArticles => Set<BlogArticle>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -27,8 +35,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             entity.Property(e => e.Description).IsRequired();
             entity.Property(e => e.Price).HasColumnType("decimal(10,2)");
             entity.Property(e => e.ImageUrls).HasConversion(
-                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
-                v => System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>());
+                v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
+                v => JsonSerializer.Deserialize<List<string>>(v, (JsonSerializerOptions?)null) ?? new List<string>())
+                .Metadata.SetValueComparer(StringListComparer);
         });
 
         modelBuilder.Entity<Review>(entity =>
@@ -139,6 +148,25 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
                   .WithMany()
                   .HasForeignKey(e => e.OrderId)
                   .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<BlogArticle>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.Slug).IsUnique();
+            entity.HasIndex(e => e.IsPublished);
+            entity.HasIndex(e => e.Category);
+            entity.Property(e => e.Title).IsRequired().HasMaxLength(300);
+            entity.Property(e => e.Slug).IsRequired().HasMaxLength(160);
+            entity.Property(e => e.Excerpt).IsRequired().HasMaxLength(1200);
+            entity.Property(e => e.ContentHtml).HasColumnType("TEXT");
+            entity.Property(e => e.CoverImageUrl).HasMaxLength(1000);
+            entity.Property(e => e.SourceUrl).HasMaxLength(1000);
+            entity.Property(e => e.SourceName).HasMaxLength(200);
+            entity.Property(e => e.Tags).HasConversion(
+                v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
+                v => JsonSerializer.Deserialize<List<string>>(v, (JsonSerializerOptions?)null) ?? new List<string>())
+                .Metadata.SetValueComparer(StringListComparer);
         });
     }
 }

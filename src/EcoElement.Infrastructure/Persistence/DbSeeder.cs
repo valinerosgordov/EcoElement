@@ -1,3 +1,4 @@
+using System.Data;
 using System.Security.Cryptography;
 using System.Text;
 using EcoElement.Domain.Entities;
@@ -15,6 +16,10 @@ public static class DbSeeder
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
         await db.Database.EnsureCreatedAsync();
+        await EnsureOperationalSchemaAsync(db);
+        await EnsureBlogArticlesTableAsync(db);
+        await SeedBlogArticlesAsync(db);
+        await SeedSiteTextsAsync(db);
 
         // Seed admin user
         if (!await db.Users.AnyAsync())
@@ -231,19 +236,251 @@ public static class DbSeeder
             new Certificate { Title = "Заключение СО РАН", ImageUrl = "/images/cert-2.jpg" }
         );
 
-        // Seed editable site texts (CMS)
-        if (!await db.SiteTexts.AnyAsync())
-        {
-            db.SiteTexts.AddRange(
-                new SiteText { Key = "hero.badge", Value = "Из глубин океана — для вашего здоровья", Description = "Бейдж над заголовком в Hero" },
-                new SiteText { Key = "hero.title", Value = "Безопасные хитозановые", Description = "Главный заголовок (1-я строка)" },
-                new SiteText { Key = "hero.titleAccent", Value = "препараты для здоровья", Description = "Главный заголовок (2-я строка, акцент)" },
-                new SiteText { Key = "hero.description", Value = "Трансдермальная доставка активных веществ на клеточном уровне. Разработано учёными Сибирского отделения РАН.", Description = "Описание под заголовком" },
-                new SiteText { Key = "consultation.title", Value = "Не знаете, какой продукт выбрать?", Description = "Заголовок секции консультации" },
-                new SiteText { Key = "consultation.description", Value = "Наши специалисты помогут подобрать оптимальный курс с учётом ваших индивидуальных потребностей.", Description = "Описание секции консультации" },
-                new SiteText { Key = "footer.about", Value = "Фармацевтическая компания, Новосибирск. Хитозановые препараты с трансдермальной доставкой.", Description = "Текст в футере о компании" }
+        await db.SaveChangesAsync();
+    }
+
+    private static async Task EnsureOperationalSchemaAsync(AppDbContext db)
+    {
+        await db.Database.ExecuteSqlRawAsync("""
+            CREATE TABLE IF NOT EXISTS "Users" (
+                "Id" INTEGER NOT NULL CONSTRAINT "PK_Users" PRIMARY KEY AUTOINCREMENT,
+                "Email" TEXT NOT NULL,
+                "PasswordHash" TEXT NOT NULL,
+                "FirstName" TEXT NOT NULL,
+                "LastName" TEXT NULL,
+                "Phone" TEXT NULL,
+                "Role" INTEGER NOT NULL DEFAULT 0,
+                "RefreshToken" TEXT NULL,
+                "RefreshTokenExpiresAt" TEXT NULL,
+                "CreatedAt" TEXT NOT NULL,
+                "BonusBalance" decimal(10,2) NOT NULL DEFAULT 0
             );
+            """);
+        await db.Database.ExecuteSqlRawAsync("""CREATE UNIQUE INDEX IF NOT EXISTS "IX_Users_Email" ON "Users" ("Email");""");
+
+        await EnsureColumnAsync(db, "Users", "LastName", "TEXT NULL");
+        await EnsureColumnAsync(db, "Users", "Phone", "TEXT NULL");
+        await EnsureColumnAsync(db, "Users", "Role", "INTEGER NOT NULL DEFAULT 0");
+        await EnsureColumnAsync(db, "Users", "RefreshToken", "TEXT NULL");
+        await EnsureColumnAsync(db, "Users", "RefreshTokenExpiresAt", "TEXT NULL");
+        await EnsureColumnAsync(db, "Users", "CreatedAt", "TEXT NOT NULL DEFAULT '2026-01-01T00:00:00Z'");
+        await EnsureColumnAsync(db, "Users", "BonusBalance", "decimal(10,2) NOT NULL DEFAULT 0");
+
+        await db.Database.ExecuteSqlRawAsync("""
+            CREATE TABLE IF NOT EXISTS "Reviews" (
+                "Id" INTEGER NOT NULL CONSTRAINT "PK_Reviews" PRIMARY KEY AUTOINCREMENT,
+                "AuthorName" TEXT NOT NULL,
+                "Text" TEXT NOT NULL,
+                "Rating" INTEGER NOT NULL,
+                "ProductId" INTEGER NULL,
+                "UserId" INTEGER NULL,
+                "IsApproved" INTEGER NOT NULL DEFAULT 1,
+                "CreatedAt" TEXT NOT NULL
+            );
+            """);
+        await EnsureColumnAsync(db, "Reviews", "UserId", "INTEGER NULL");
+        await EnsureColumnAsync(db, "Reviews", "IsApproved", "INTEGER NOT NULL DEFAULT 1");
+        await EnsureColumnAsync(db, "Reviews", "CreatedAt", "TEXT NOT NULL DEFAULT '2026-01-01T00:00:00Z'");
+
+        await db.Database.ExecuteSqlRawAsync("""
+            CREATE TABLE IF NOT EXISTS "SiteTexts" (
+                "Id" INTEGER NOT NULL CONSTRAINT "PK_SiteTexts" PRIMARY KEY AUTOINCREMENT,
+                "Key" TEXT NOT NULL,
+                "Value" TEXT NOT NULL,
+                "Description" TEXT NULL,
+                "UpdatedAt" TEXT NOT NULL
+            );
+            """);
+        await db.Database.ExecuteSqlRawAsync("""CREATE UNIQUE INDEX IF NOT EXISTS "IX_SiteTexts_Key" ON "SiteTexts" ("Key");""");
+
+        await db.Database.ExecuteSqlRawAsync("""
+            CREATE TABLE IF NOT EXISTS "Orders" (
+                "Id" INTEGER NOT NULL CONSTRAINT "PK_Orders" PRIMARY KEY AUTOINCREMENT,
+                "UserId" INTEGER NULL,
+                "Status" INTEGER NOT NULL DEFAULT 0,
+                "TotalAmount" decimal(10,2) NOT NULL DEFAULT 0,
+                "ShippingAddress" TEXT NULL,
+                "Phone" TEXT NULL,
+                "Comment" TEXT NULL,
+                "GuestName" TEXT NULL,
+                "GuestEmail" TEXT NULL,
+                "BonusUsed" decimal(10,2) NOT NULL DEFAULT 0,
+                "BonusEarned" decimal(10,2) NOT NULL DEFAULT 0,
+                "CreatedAt" TEXT NOT NULL,
+                "UpdatedAt" TEXT NULL
+            );
+            """);
+        await EnsureColumnAsync(db, "Orders", "GuestName", "TEXT NULL");
+        await EnsureColumnAsync(db, "Orders", "GuestEmail", "TEXT NULL");
+        await EnsureColumnAsync(db, "Orders", "BonusUsed", "decimal(10,2) NOT NULL DEFAULT 0");
+        await EnsureColumnAsync(db, "Orders", "BonusEarned", "decimal(10,2) NOT NULL DEFAULT 0");
+        await EnsureColumnAsync(db, "Orders", "UpdatedAt", "TEXT NULL");
+
+        await db.Database.ExecuteSqlRawAsync("""
+            CREATE TABLE IF NOT EXISTS "OrderItems" (
+                "Id" INTEGER NOT NULL CONSTRAINT "PK_OrderItems" PRIMARY KEY AUTOINCREMENT,
+                "OrderId" INTEGER NOT NULL,
+                "ProductId" INTEGER NOT NULL,
+                "ProductName" TEXT NOT NULL,
+                "ProductSlug" TEXT NULL,
+                "ProductImage" TEXT NULL,
+                "Quantity" INTEGER NOT NULL,
+                "UnitPrice" decimal(10,2) NOT NULL
+            );
+            """);
+
+        await db.Database.ExecuteSqlRawAsync("""
+            CREATE TABLE IF NOT EXISTS "BonusTransactions" (
+                "Id" INTEGER NOT NULL CONSTRAINT "PK_BonusTransactions" PRIMARY KEY AUTOINCREMENT,
+                "UserId" INTEGER NOT NULL,
+                "Amount" decimal(10,2) NOT NULL,
+                "Type" INTEGER NOT NULL,
+                "OrderId" INTEGER NULL,
+                "Description" TEXT NULL,
+                "CreatedAt" TEXT NOT NULL
+            );
+            """);
+    }
+
+    private static async Task EnsureColumnAsync(AppDbContext db, string table, string column, string definition)
+    {
+        if (await ColumnExistsAsync(db, table, column))
+            return;
+
+        var sql = "ALTER TABLE \"" + table + "\" ADD COLUMN \"" + column + "\" " + definition + ";";
+        await db.Database.ExecuteSqlRawAsync(sql);
+    }
+
+    private static async Task<bool> ColumnExistsAsync(AppDbContext db, string table, string column)
+    {
+        var connection = db.Database.GetDbConnection();
+        var shouldClose = connection.State == ConnectionState.Closed;
+
+        if (shouldClose)
+            await connection.OpenAsync();
+
+        try
+        {
+            await using var command = connection.CreateCommand();
+            command.CommandText = $"""PRAGMA table_info("{table}");""";
+
+            await using var reader = await command.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
+            {
+                if (string.Equals(reader.GetString(1), column, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+
+            return false;
         }
+        finally
+        {
+            if (shouldClose)
+                await connection.CloseAsync();
+        }
+    }
+
+    private static async Task EnsureBlogArticlesTableAsync(AppDbContext db)
+    {
+        await db.Database.ExecuteSqlRawAsync("""
+            CREATE TABLE IF NOT EXISTS "BlogArticles" (
+                "Id" INTEGER NOT NULL CONSTRAINT "PK_BlogArticles" PRIMARY KEY AUTOINCREMENT,
+                "Title" TEXT NOT NULL,
+                "Slug" TEXT NOT NULL,
+                "Excerpt" TEXT NOT NULL,
+                "ContentHtml" TEXT NULL,
+                "CoverImageUrl" TEXT NULL,
+                "Category" INTEGER NOT NULL,
+                "Tags" TEXT NOT NULL,
+                "SourceUrl" TEXT NULL,
+                "SourceName" TEXT NULL,
+                "IsPublished" INTEGER NOT NULL,
+                "PublishedAt" TEXT NULL,
+                "CreatedAt" TEXT NOT NULL,
+                "UpdatedAt" TEXT NULL
+            );
+            """);
+
+        await db.Database.ExecuteSqlRawAsync("""CREATE UNIQUE INDEX IF NOT EXISTS "IX_BlogArticles_Slug" ON "BlogArticles" ("Slug");""");
+        await db.Database.ExecuteSqlRawAsync("""CREATE INDEX IF NOT EXISTS "IX_BlogArticles_IsPublished" ON "BlogArticles" ("IsPublished");""");
+        await db.Database.ExecuteSqlRawAsync("""CREATE INDEX IF NOT EXISTS "IX_BlogArticles_Category" ON "BlogArticles" ("Category");""");
+    }
+
+    private static async Task SeedBlogArticlesAsync(AppDbContext db)
+    {
+        if (await db.BlogArticles.AnyAsync())
+            return;
+
+        db.BlogArticles.AddRange(
+            new BlogArticle
+            {
+                Title = "Что такое хитозан и почему он работает мягко",
+                Slug = "chto-takoe-hitozan",
+                Excerpt = "Коротко разбираем, как хитозан взаимодействует со слизистыми, связывает лишнее и почему его ценят в курсах поддержки пищеварения.",
+                ContentHtml = "<p>Хитозан — природный биополимер, который получают из панцирей ракообразных. В препаратах EcoElement он используется как мягкая поддержка пищеварительного тракта и естественных процессов очищения.</p><h2>Как действует хитозан</h2><p>Молекулы хитозана образуют защитную плёнку, помогают связывать часть нежелательных веществ и поддерживают комфорт слизистой. Такой формат подходит для курсового применения, когда важна деликатность и предсказуемость.</p><h2>Когда обратить внимание</h2><p>Материалы блога не заменяют консультацию врача, но помогают разобраться в механике продукта и подготовить вопросы специалисту.</p>",
+                CoverImageUrl = "/products/sorbent-600.jpg",
+                Category = BlogArticleCategory.UsefulMaterials,
+                Tags = ["Хитозан", "Пищеварение", "Детоксикация"],
+                IsPublished = true,
+                PublishedAt = new DateTime(2026, 5, 1, 0, 0, 0, DateTimeKind.Utc),
+                CreatedAt = new DateTime(2026, 5, 1, 0, 0, 0, DateTimeKind.Utc),
+            },
+            new BlogArticle
+            {
+                Title = "Как подобрать курс энтеросорбента",
+                Slug = "kak-podobrat-kurs-enterosorbenta",
+                Excerpt = "Разбор базовых сценариев: профилактический курс, восстановление после нагрузки и поддержка организма в период сезонных факторов.",
+                ContentHtml = "<p>Курс лучше подбирать под задачу: краткий формат для знакомства с продуктом, более длинный — для системной поддержки. Важно учитывать самочувствие, возраст и рекомендации специалиста.</p><h2>На что смотреть</h2><ul><li>цель курса и длительность;</li><li>удобный объём упаковки;</li><li>совместимость с текущим режимом питания.</li></ul><p>Если есть хронические состояния или регулярный приём лекарств, лучше заранее обсудить курс с врачом.</p>",
+                CoverImageUrl = "/products/sorbent-300.jpg",
+                Category = BlogArticleCategory.Experts,
+                Tags = ["Эксперт", "Пищеварение", "Курс"],
+                IsPublished = true,
+                PublishedAt = new DateTime(2026, 5, 3, 0, 0, 0, DateTimeKind.Utc),
+                CreatedAt = new DateTime(2026, 5, 3, 0, 0, 0, DateTimeKind.Utc),
+            },
+            new BlogArticle
+            {
+                Title = "Чага, антиоксиданты и ежедневная поддержка",
+                Slug = "chaga-antioksidanty-podderzhka",
+                Excerpt = "Почему сублимированный экстракт чаги интересен как мягкая поддержка иммунитета и антиоксидантной защиты.",
+                ContentHtml = "<p>Чага содержит природные полифенолы, бета-глюканы и меланин. В сочетании с низкомолекулярным хитозаном продукт становится удобным вариантом ежедневной поддержки.</p><h2>Преимущество формата</h2><p>Сублимация помогает сохранить активные вещества, а порошковая форма легко вписывается в утренний или дневной ритуал.</p>",
+                CoverImageUrl = "/products/chaga.jpg",
+                Category = BlogArticleCategory.UsefulMaterials,
+                Tags = ["Иммунитет", "Чага", "Антиоксиданты"],
+                IsPublished = true,
+                PublishedAt = new DateTime(2026, 5, 6, 0, 0, 0, DateTimeKind.Utc),
+                CreatedAt = new DateTime(2026, 5, 6, 0, 0, 0, DateTimeKind.Utc),
+            },
+            new BlogArticle
+            {
+                Title = "Почему коже важна трансдермальная доставка",
+                Slug = "kozha-transdermalnaya-dostavka",
+                Excerpt = "Объясняем, как активные компоненты в крем-гелях EcoElement помогают коже получать поддержку глубже поверхностного ухода.",
+                ContentHtml = "<p>Трансдермальный формат нужен там, где важно не только смягчить кожу, но и доставить активные компоненты в рабочий слой ухода. В дневном и ночном крем-геле EcoElement эта логика объединена с антиоксидантной поддержкой.</p><blockquote>Регулярность ухода важнее разовых интенсивных процедур: кожа лучше отвечает на понятный ритм.</blockquote><p>Для устойчивого эффекта дневной и ночной средства лучше использовать курсом, наблюдая за реакцией кожи.</p>",
+                CoverImageUrl = "/products/krem-dnevnoy.jpg",
+                Category = BlogArticleCategory.Experts,
+                Tags = ["Кожа", "Косметология", "Эксперт"],
+                IsPublished = true,
+                PublishedAt = new DateTime(2026, 5, 8, 0, 0, 0, DateTimeKind.Utc),
+                CreatedAt = new DateTime(2026, 5, 8, 0, 0, 0, DateTimeKind.Utc),
+            });
+
+        await db.SaveChangesAsync();
+    }
+
+    private static async Task SeedSiteTextsAsync(AppDbContext db)
+    {
+        if (await db.SiteTexts.AnyAsync())
+            return;
+
+        db.SiteTexts.AddRange(
+            new SiteText { Key = "hero.badge", Value = "Из глубин океана — для вашего здоровья", Description = "Бейдж над заголовком в Hero" },
+            new SiteText { Key = "hero.title", Value = "Безопасные хитозановые", Description = "Главный заголовок (1-я строка)" },
+            new SiteText { Key = "hero.titleAccent", Value = "препараты для здоровья", Description = "Главный заголовок (2-я строка, акцент)" },
+            new SiteText { Key = "hero.description", Value = "Трансдермальная доставка активных веществ на клеточном уровне. Разработано учёными Сибирского отделения РАН.", Description = "Описание под заголовком" },
+            new SiteText { Key = "consultation.title", Value = "Не знаете, какой продукт выбрать?", Description = "Заголовок секции консультации" },
+            new SiteText { Key = "consultation.description", Value = "Наши специалисты помогут подобрать оптимальный курс с учётом ваших индивидуальных потребностей.", Description = "Описание секции консультации" },
+            new SiteText { Key = "footer.about", Value = "Фармацевтическая компания, Новосибирск. Хитозановые препараты с трансдермальной доставкой.", Description = "Текст в футере о компании" });
 
         await db.SaveChangesAsync();
     }

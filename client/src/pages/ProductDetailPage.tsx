@@ -53,18 +53,31 @@ function AccordionItem({ title, children, defaultOpen }: { title: string; childr
 export function ProductDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const addItem = useCartStore((s) => s.addItem);
-  const [product, setProduct] = useState<Product | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const [productState, setProductState] = useState<{
+    slug: string | null;
+    product: Product | null;
+    error: boolean;
+  }>({ slug: null, product: null, error: false });
 
   useEffect(() => {
     if (!slug) return;
-    setLoading(true);
+    let cancelled = false;
     api.products.getBySlug(slug)
-      .then(setProduct)
-      .catch(() => setError(true))
-      .finally(() => setLoading(false));
+      .then((item) => {
+        if (!cancelled) setProductState({ slug, product: item, error: false });
+      })
+      .catch(() => {
+        if (!cancelled) setProductState({ slug, product: null, error: true });
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [slug]);
+
+  const loading = Boolean(slug) && productState.slug !== slug;
+  const product = productState.product;
+  const error = productState.error;
 
   if (loading) {
     return (
