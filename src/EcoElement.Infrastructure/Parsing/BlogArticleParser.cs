@@ -56,10 +56,10 @@ public sealed partial class BlogArticleParser(HttpClient http)
 
         using (response)
         {
-            if (!response.IsSuccessStatusCode)
+            var html = await response.Content.ReadAsStringAsync(ct);
+            if (!response.IsSuccessStatusCode && !CanParseHtmlFallback(response, html, uri))
                 return Result<ParsedBlogArticleDto>.Failure($"Не удалось загрузить страницу: HTTP {(int)response.StatusCode}");
 
-            var html = await response.Content.ReadAsStringAsync(ct);
             var title = Clean(FirstMatch(html, OgTitleRegex(), TitleRegex(), H1Regex())) ?? uri.Host;
             var excerpt = Clean(FirstMatch(html, DescriptionRegex(), DescriptionContentFirstRegex(), ParagraphRegex()))
                 ?? "Материал подготовлен для блога EcoElement.";
@@ -194,6 +194,18 @@ public sealed partial class BlogArticleParser(HttpClient http)
 
     private static bool IsVideoPage(Uri uri) =>
         uri.AbsolutePath.Contains("/video/", StringComparison.OrdinalIgnoreCase);
+
+    private static bool CanParseHtmlFallback(HttpResponseMessage response, string html, Uri uri)
+    {
+        if ((int)response.StatusCode != 404)
+            return false;
+        if (!uri.Host.Contains("nfo.ru", StringComparison.OrdinalIgnoreCase))
+            return false;
+        if (html.Length < 2_000)
+            return false;
+
+        return H1Regex().IsMatch(html) || OgTitleRegex().IsMatch(html);
+    }
 
     private static void AddIf(string text, List<string> tags, string needle, string tag)
     {
