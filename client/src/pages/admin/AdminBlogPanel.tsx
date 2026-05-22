@@ -1,6 +1,20 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FileText, Globe2, Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
+import {
+  Code2,
+  Eye,
+  FileText,
+  Globe2,
+  Loader2,
+  Pencil,
+  Plus,
+  Save,
+  Sparkles,
+  Trash2,
+  Video,
+  Wand2,
+  X,
+} from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { api } from '../../services/api';
 import { BlogArticleCategory } from '../../types';
@@ -14,10 +28,22 @@ interface BlogFormState {
   contentHtml: string;
   coverImageUrl: string;
   category: BlogCategoryValue;
+  subcategory: string;
+  videoUrl: string;
   tagsText: string;
   sourceUrl: string;
   sourceName: string;
   isPublished: boolean;
+}
+
+interface ParsePreset {
+  id: string;
+  label: string;
+  hint: string;
+  category: BlogCategoryValue;
+  subcategory: string;
+  tags: string[];
+  placeholder: string;
 }
 
 const emptyForm: BlogFormState = {
@@ -27,14 +53,79 @@ const emptyForm: BlogFormState = {
   contentHtml: '',
   coverImageUrl: '',
   category: BlogArticleCategory.UsefulMaterials,
+  subcategory: 'Статьи и публикации',
+  videoUrl: '',
   tagsText: '',
   sourceUrl: '',
   sourceName: '',
   isPublished: false,
 };
 
+const parsePresets: ParsePreset[] = [
+  {
+    id: 'nfo-article',
+    label: 'NFO: статья',
+    hint: 'Обычная статья или публикация',
+    category: BlogArticleCategory.UsefulMaterials,
+    subcategory: 'Статьи и публикации',
+    tags: ['NFO', 'Статья'],
+    placeholder: 'https://nfo.ru/blog/stati-i-publikacii/...',
+  },
+  {
+    id: 'nfo-news',
+    label: 'NFO: новости',
+    hint: 'Новость, мероприятие, участие в конгрессе',
+    category: BlogArticleCategory.UsefulMaterials,
+    subcategory: 'Новости',
+    tags: ['NFO', 'Новости'],
+    placeholder: 'https://nfo.ru/blog/novosti/...',
+  },
+  {
+    id: 'nfo-opinion',
+    label: 'NFO: эксперт',
+    hint: 'Мнение, интервью или обзор эксперта',
+    category: BlogArticleCategory.Experts,
+    subcategory: 'Мнения',
+    tags: ['Эксперт', 'Мнение'],
+    placeholder: 'https://nfo.ru/blog/opinions/...',
+  },
+  {
+    id: 'nfo-clinical',
+    label: 'Для врачей: клиника',
+    hint: 'Клинический материал или исследование',
+    category: BlogArticleCategory.Doctors,
+    subcategory: 'Клинические материалы',
+    tags: ['Для врачей', 'Клинические материалы'],
+    placeholder: 'https://nfo.ru/blog/stati-i-publikacii/rol-polinenasyshchennykh-zhirnykh-kislot-v-praktike-vracha/',
+  },
+  {
+    id: 'nfo-video',
+    label: 'Для врачей: видео',
+    hint: 'Видео NFO, лекция или экспертный ролик',
+    category: BlogArticleCategory.Doctors,
+    subcategory: 'Видео',
+    tags: ['Для врачей', 'Видео'],
+    placeholder: 'https://nfo.ru/blog/video/...',
+  },
+  {
+    id: 'custom',
+    label: 'Свой URL',
+    hint: 'Любой источник, тип можно поправить ниже',
+    category: BlogArticleCategory.UsefulMaterials,
+    subcategory: '',
+    tags: [],
+    placeholder: 'https://...',
+  },
+];
+
 const inputCls = 'w-full rounded-xl border border-sage/40 bg-offwhite px-4 py-2.5 text-sm focus:outline-none focus:border-forest';
 const labelCls = 'mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.16em] text-warm-gray';
+
+const categoryLabels: Record<BlogCategoryValue, string> = {
+  [BlogArticleCategory.Experts]: 'Эксперты',
+  [BlogArticleCategory.UsefulMaterials]: 'Полезные материалы',
+  [BlogArticleCategory.Doctors]: 'Для врачей',
+};
 
 function toForm(article: BlogArticle & { contentHtml?: string | null }): BlogFormState {
   return {
@@ -45,6 +136,8 @@ function toForm(article: BlogArticle & { contentHtml?: string | null }): BlogFor
     contentHtml: article.contentHtml ?? '',
     coverImageUrl: article.coverImageUrl ?? '',
     category: article.category,
+    subcategory: article.subcategory ?? '',
+    videoUrl: article.videoUrl ?? '',
     tagsText: article.tags.join(', '),
     sourceUrl: article.sourceUrl ?? '',
     sourceName: article.sourceName ?? '',
@@ -52,14 +145,36 @@ function toForm(article: BlogArticle & { contentHtml?: string | null }): BlogFor
   };
 }
 
+function escapeHtml(value: string) {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#039;');
+}
+
+function normalizeContentHtml(value: string) {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  if (/<[a-z][\s\S]*>/i.test(trimmed)) return trimmed;
+
+  return trimmed
+    .split(/\n{2,}/)
+    .map((block) => `<p>${escapeHtml(block.trim()).replace(/\n/g, '<br>')}</p>`)
+    .join('');
+}
+
 function toPayload(form: BlogFormState): UpsertBlogArticleData {
   return {
     title: form.title,
     slug: form.slug || undefined,
     excerpt: form.excerpt,
-    contentHtml: form.contentHtml,
+    contentHtml: normalizeContentHtml(form.contentHtml),
     coverImageUrl: form.coverImageUrl || null,
     category: form.category,
+    subcategory: form.subcategory || null,
+    videoUrl: form.videoUrl || null,
     tags: form.tagsText.split(',').map((tag) => tag.trim()).filter(Boolean),
     sourceUrl: form.sourceUrl || null,
     sourceName: form.sourceName || null,
@@ -67,17 +182,37 @@ function toPayload(form: BlogFormState): UpsertBlogArticleData {
   };
 }
 
-function categoryLabel(value: BlogCategoryValue) {
-  return value === BlogArticleCategory.Experts ? 'Эксперты' : 'Полезные материалы';
+function mergeTags(...groups: Array<string[] | string | undefined | null>) {
+  return groups
+    .flatMap((group) => Array.isArray(group) ? group : group ? [group] : [])
+    .map((tag) => tag.trim())
+    .filter(Boolean)
+    .filter((tag, index, list) => list.findIndex((item) => item.toLowerCase() === tag.toLowerCase()) === index);
+}
+
+function formatDate(value: string | null) {
+  if (!value) return 'Без даты';
+  return new Date(value).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 
 export function AdminBlogPanel() {
   const [articles, setArticles] = useState<BlogArticle[]>([]);
   const [form, setForm] = useState<BlogFormState>(emptyForm);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [editorPreview, setEditorPreview] = useState(false);
   const [parseUrl, setParseUrl] = useState('');
+  const [parsePresetId, setParsePresetId] = useState(parsePresets[0].id);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [parsing, setParsing] = useState(false);
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const editorRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const parsePreset = useMemo(
+    () => parsePresets.find((preset) => preset.id === parsePresetId) ?? parsePresets[0],
+    [parsePresetId],
+  );
 
   const loadArticles = async () => {
     const response = await api.admin.getBlogArticles();
@@ -103,12 +238,56 @@ export function AdminBlogPanel() {
     };
   }, []);
 
-  const handleParse = async () => {
-    if (!parseUrl.trim()) return;
+  const scrollToEditor = () => {
+    window.setTimeout(() => editorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30);
+  };
+
+  const openEditor = (nextForm: BlogFormState, message?: string) => {
+    setForm(nextForm);
+    setEditorOpen(true);
+    setEditorPreview(false);
+    setFeedback(message ?? null);
+    scrollToEditor();
+  };
+
+  const handleNewArticle = () => {
+    openEditor({
+      ...emptyForm,
+      category: parsePreset.category,
+      subcategory: parsePreset.subcategory,
+      tagsText: parsePreset.tags.join(', '),
+    }, 'Открыта новая статья. Можно писать вручную или сначала заполнить через парсинг.');
+  };
+
+  const handlePresetChange = (presetId: string) => {
+    const preset = parsePresets.find((item) => item.id === presetId) ?? parsePresets[0];
+    setParsePresetId(preset.id);
+    if (!editorOpen || form.id) return;
+    setForm((prev) => ({
+      ...prev,
+      category: preset.category,
+      subcategory: preset.subcategory,
+      tagsText: mergeTags(prev.tagsText.split(','), preset.tags).join(', '),
+    }));
+  };
+
+  const handleParse = async (saveDraft = false) => {
+    if (!parseUrl.trim()) {
+      setFeedback('Вставь URL материала, который нужно разобрать.');
+      return;
+    }
+
     setParsing(true);
+    setFeedback(null);
     try {
-      const parsed = await api.admin.parseBlogUrl(parseUrl.trim());
-      setForm({
+      const parsed = await api.admin.parseBlogUrl({
+        url: parseUrl.trim(),
+        category: parsePreset.category,
+        subcategory: parsePreset.subcategory || null,
+        tags: parsePreset.tags,
+      });
+
+      const nextForm: BlogFormState = {
         ...emptyForm,
         title: parsed.title,
         slug: parsed.slug,
@@ -116,43 +295,57 @@ export function AdminBlogPanel() {
         contentHtml: parsed.contentHtml ?? '',
         coverImageUrl: parsed.coverImageUrl ?? '',
         category: parsed.category,
-        tagsText: parsed.tags.join(', '),
+        subcategory: parsed.subcategory ?? parsePreset.subcategory,
+        videoUrl: parsed.videoUrl ?? '',
+        tagsText: mergeTags(parsed.tags, parsePreset.tags).join(', '),
         sourceUrl: parsed.sourceUrl,
         sourceName: parsed.sourceName,
-      });
+        isPublished: false,
+      };
+
+      if (saveDraft) {
+        await api.admin.createBlogArticle(toPayload(nextForm));
+        setParseUrl('');
+        setFeedback('Черновик создан. Открой его из списка, чтобы поправить текст и обложку.');
+        await loadArticles();
+        return;
+      }
+
+      openEditor(nextForm, 'Материал разобран в форму. Проверь заголовок, обложку, текст и сохрани.');
     } catch {
-      alert('Не удалось разобрать страницу');
+      setFeedback('Не удалось разобрать страницу. Проверь URL или выбери другой тип парсинга.');
     } finally {
       setParsing(false);
     }
   };
 
   const handleEdit = async (article: BlogArticle) => {
+    setFeedback(null);
     try {
       const detail = await api.admin.getBlogArticle(article.id);
-      setForm(toForm(detail));
+      openEditor(toForm(detail), `Редактирование: ${article.title}`);
     } catch {
-      setForm(toForm(article));
+      openEditor(toForm(article), 'Открыта карточка из списка. Полный текст не загрузился, но основные поля можно поправить.');
     }
   };
 
   const handleSave = async () => {
     if (!form.title.trim() || !form.excerpt.trim()) {
-      alert('Заполните заголовок и краткое описание');
+      setFeedback('Заполни заголовок и короткое описание.');
       return;
     }
 
     setSaving(true);
+    setFeedback(null);
     try {
-      if (form.id) {
-        await api.admin.updateBlogArticle(form.id, toPayload(form));
-      } else {
-        await api.admin.createBlogArticle(toPayload(form));
-      }
-      setForm(emptyForm);
+      const saved = form.id
+        ? await api.admin.updateBlogArticle(form.id, toPayload(form))
+        : await api.admin.createBlogArticle(toPayload(form));
+
       await loadArticles();
+      openEditor(toForm(saved), form.id ? 'Статья обновлена.' : 'Статья создана. Ее можно еще поправить или открыть на сайте.');
     } catch {
-      alert('Ошибка сохранения статьи');
+      setFeedback('Ошибка сохранения. Проверь обязательные поля и попробуй еще раз.');
     } finally {
       setSaving(false);
     }
@@ -166,8 +359,9 @@ export function AdminBlogPanel() {
         await api.admin.publishBlogArticle(article.id);
       }
       await loadArticles();
+      if (form.id === article.id) setForm({ ...form, isPublished: !article.isPublished });
     } catch {
-      alert('Не удалось изменить статус');
+      setFeedback('Не удалось изменить статус публикации.');
     }
   };
 
@@ -176,24 +370,42 @@ export function AdminBlogPanel() {
     try {
       await api.admin.deleteBlogArticle(article.id);
       setArticles((prev) => prev.filter((item) => item.id !== article.id));
-      if (form.id === article.id) setForm(emptyForm);
+      if (form.id === article.id) {
+        setEditorOpen(false);
+        setForm(emptyForm);
+      }
     } catch {
-      alert('Не удалось удалить статью');
+      setFeedback('Не удалось удалить статью.');
     }
   };
 
+  const appendSnippet = (snippet: string) => {
+    const current = form.contentHtml;
+    const next = current.trim().length > 0 ? `${current}\n\n${snippet}` : snippet;
+    setForm({ ...form, contentHtml: next });
+    window.setTimeout(() => textareaRef.current?.focus(), 0);
+  };
+
+  const previewHtml = normalizeContentHtml(form.contentHtml) ?? '<p>Текст статьи появится здесь.</p>';
+
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
+      {feedback && (
+        <div className="rounded-2xl border border-sage/30 bg-cream/70 px-5 py-4 text-sm text-charcoal">
+          {feedback}
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_430px]">
         <div className="rounded-2xl border border-sage/30 bg-white p-6">
-          <div className="mb-5 flex items-start justify-between gap-4">
+          <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
             <div>
               <h2 className="font-heading text-lg font-bold text-charcoal">Статьи блога</h2>
-              <p className="mt-1 text-sm text-warm-gray">Публикации, черновики и импортированные материалы.</p>
+              <p className="mt-1 text-sm text-warm-gray">Создание, правка, публикация и материалы для врачей.</p>
             </div>
-            <Button size="sm" variant="outline" onClick={() => setForm(emptyForm)}>
+            <Button size="sm" onClick={handleNewArticle}>
               <Plus size={15} />
-              Новая
+              Новая статья
             </Button>
           </div>
 
@@ -212,30 +424,37 @@ export function AdminBlogPanel() {
                 <thead className="bg-cream/60">
                   <tr>
                     <th className="p-3 text-left font-medium text-warm-gray">Материал</th>
-                    <th className="p-3 text-left font-medium text-warm-gray">Категория</th>
+                    <th className="p-3 text-left font-medium text-warm-gray">Раздел</th>
                     <th className="p-3 text-left font-medium text-warm-gray">Статус</th>
                     <th className="p-3 text-left font-medium text-warm-gray">Действия</th>
                   </tr>
                 </thead>
                 <tbody>
                   {articles.map((article) => (
-                    <tr key={article.id} className="border-t border-sage/10">
+                    <tr key={article.id} className={`border-t border-sage/10 ${form.id === article.id ? 'bg-cream/40' : ''}`}>
                       <td className="p-3 align-top">
                         <div className="flex items-center gap-3">
                           <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-offwhite">
                             {article.coverImageUrl ? (
                               <img src={article.coverImageUrl} alt="" className="h-full w-full object-cover" />
+                            ) : article.videoUrl ? (
+                              <Video size={18} className="text-warm-gray" />
                             ) : (
                               <FileText size={18} className="text-warm-gray" />
                             )}
                           </div>
                           <div>
                             <div className="font-medium text-charcoal">{article.title}</div>
-                            <div className="mt-1 max-w-lg truncate text-xs text-warm-gray">/{article.slug}</div>
+                            <div className="mt-1 max-w-lg truncate text-xs text-warm-gray">
+                              /{article.slug} · {formatDate(article.publishedAt ?? article.createdAt)}
+                            </div>
                           </div>
                         </div>
                       </td>
-                      <td className="p-3 align-top text-warm-gray">{categoryLabel(article.category)}</td>
+                      <td className="p-3 align-top text-warm-gray">
+                        <div>{categoryLabels[article.category]}</div>
+                        {article.subcategory && <div className="mt-1 text-xs text-warm-gray/80">{article.subcategory}</div>}
+                      </td>
                       <td className="p-3 align-top">
                         <span className={`rounded-full px-2.5 py-1 text-xs ${article.isPublished ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}`}>
                           {article.isPublished ? 'Опубликована' : 'Черновик'}
@@ -269,53 +488,93 @@ export function AdminBlogPanel() {
 
         <div className="space-y-6">
           <div className="rounded-2xl border border-sage/30 bg-white p-6">
-            <h3 className="mb-3 font-heading text-sm font-bold uppercase tracking-wider text-charcoal">Парсинг статьи</h3>
-            <div className="flex gap-2">
-              <input
-                value={parseUrl}
-                onChange={(event) => setParseUrl(event.target.value)}
-                placeholder="https://..."
-                className={inputCls}
-              />
-              <Button size="sm" onClick={handleParse} disabled={parsing}>
-                {parsing ? <Loader2 size={15} className="animate-spin" /> : 'Парсить'}
-              </Button>
+            <div className="mb-4 flex items-start gap-3">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-cream text-forest">
+                <Wand2 size={17} />
+              </div>
+              <div>
+                <h3 className="font-heading text-sm font-bold uppercase tracking-wider text-charcoal">Парсинг</h3>
+                <p className="mt-1 text-xs leading-relaxed text-warm-gray">Сначала выбери, что парсим, потом вставь URL. Материал попадет в форму или сразу в черновики.</p>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <label className={labelCls}>Что парсим</label>
+                <select value={parsePresetId} onChange={(event) => handlePresetChange(event.target.value)} className={inputCls}>
+                  {parsePresets.map((preset) => (
+                    <option key={preset.id} value={preset.id}>{preset.label}</option>
+                  ))}
+                </select>
+                <div className="mt-2 text-xs text-warm-gray">{parsePreset.hint}</div>
+              </div>
+              <div>
+                <label className={labelCls}>URL материала</label>
+                <input
+                  value={parseUrl}
+                  onChange={(event) => setParseUrl(event.target.value)}
+                  placeholder={parsePreset.placeholder}
+                  className={inputCls}
+                />
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" onClick={() => handleParse(false)} disabled={parsing}>
+                  {parsing ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />}
+                  Разобрать в форму
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => handleParse(true)} disabled={parsing}>
+                  В черновик
+                </Button>
+              </div>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-sage/30 bg-white p-6">
-            <h3 className="mb-4 font-heading text-sm font-bold uppercase tracking-wider text-charcoal">
-              {form.id ? 'Редактирование' : 'Новая статья'}
-            </h3>
+          {!editorOpen && (
+            <div className="rounded-2xl border border-dashed border-sage/30 bg-white p-8 text-center">
+              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-offwhite text-warm-gray">
+                <FileText size={20} />
+              </div>
+              <div className="font-heading text-base font-bold text-charcoal">Редактор закрыт</div>
+              <p className="mt-2 text-sm text-warm-gray">Нажми «Новая статья», «Редактировать» или разбери URL в форму.</p>
+            </div>
+          )}
+        </div>
+      </div>
 
+      {editorOpen && (
+        <div ref={editorRef} className="rounded-2xl border border-sage/30 bg-white p-6">
+          <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+            <div>
+              <h3 className="font-heading text-lg font-bold text-charcoal">
+                {form.id ? 'Редактирование статьи' : 'Новая статья'}
+              </h3>
+              <p className="mt-1 text-sm text-warm-gray">Можно писать обычным текстом: при сохранении абзацы превратятся в HTML.</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="outline" onClick={() => setEditorPreview(!editorPreview)}>
+                {editorPreview ? <Code2 size={15} /> : <Eye size={15} />}
+                {editorPreview ? 'Редактировать' : 'Превью'}
+              </Button>
+              <Button size="sm" onClick={handleSave} disabled={saving}>
+                {saving ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
+                {saving ? 'Сохраняю' : 'Сохранить'}
+              </Button>
+              <button onClick={() => setEditorOpen(false)} className="rounded-lg border border-sage/20 p-2 text-warm-gray hover:text-charcoal" title="Закрыть редактор">
+                <X size={17} />
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             <div className="space-y-4">
               <div>
                 <label className={labelCls}>Заголовок</label>
                 <input value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} className={inputCls} />
               </div>
-              <div>
-                <label className={labelCls}>Slug</label>
-                <input value={form.slug} onChange={(event) => setForm({ ...form, slug: event.target.value })} className={inputCls} />
-              </div>
-              <div>
-                <label className={labelCls}>Краткое описание</label>
-                <textarea value={form.excerpt} onChange={(event) => setForm({ ...form, excerpt: event.target.value })} rows={3} className={`${inputCls} resize-none`} />
-              </div>
-              <div>
-                <label className={labelCls}>HTML статьи</label>
-                <textarea value={form.contentHtml} onChange={(event) => setForm({ ...form, contentHtml: event.target.value })} rows={8} className={`${inputCls} resize-y font-mono text-xs`} />
-              </div>
-              <div>
-                <label className={labelCls}>Обложка</label>
-                <input value={form.coverImageUrl} onChange={(event) => setForm({ ...form, coverImageUrl: event.target.value })} className={inputCls} />
-              </div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className={labelCls}>Категория</label>
-                  <select value={form.category} onChange={(event) => setForm({ ...form, category: Number(event.target.value) as BlogCategoryValue })} className={inputCls}>
-                    <option value={BlogArticleCategory.Experts}>Эксперты</option>
-                    <option value={BlogArticleCategory.UsefulMaterials}>Полезные материалы</option>
-                  </select>
+                  <label className={labelCls}>Slug</label>
+                  <input value={form.slug} onChange={(event) => setForm({ ...form, slug: event.target.value })} className={inputCls} />
                 </div>
                 <div>
                   <label className={labelCls}>Статус</label>
@@ -326,8 +585,37 @@ export function AdminBlogPanel() {
                 </div>
               </div>
               <div>
+                <label className={labelCls}>Короткое описание</label>
+                <textarea value={form.excerpt} onChange={(event) => setForm({ ...form, excerpt: event.target.value })} rows={3} className={`${inputCls} resize-none`} />
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className={labelCls}>Раздел</label>
+                  <select value={form.category} onChange={(event) => setForm({ ...form, category: Number(event.target.value) as BlogCategoryValue })} className={inputCls}>
+                    <option value={BlogArticleCategory.Experts}>Эксперты</option>
+                    <option value={BlogArticleCategory.UsefulMaterials}>Полезные материалы</option>
+                    <option value={BlogArticleCategory.Doctors}>Для врачей</option>
+                  </select>
+                </div>
+                <div>
+                  <label className={labelCls}>Подкатегория</label>
+                  <input value={form.subcategory} onChange={(event) => setForm({ ...form, subcategory: event.target.value })} placeholder="Видео, Новости, Мнения..." className={inputCls} />
+                </div>
+              </div>
+              <div>
                 <label className={labelCls}>Теги через запятую</label>
                 <input value={form.tagsText} onChange={(event) => setForm({ ...form, tagsText: event.target.value })} className={inputCls} />
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <label className={labelCls}>Обложка</label>
+                <input value={form.coverImageUrl} onChange={(event) => setForm({ ...form, coverImageUrl: event.target.value })} placeholder="/products/chaga.jpg или https://..." className={inputCls} />
+              </div>
+              <div>
+                <label className={labelCls}>Видео URL</label>
+                <input value={form.videoUrl} onChange={(event) => setForm({ ...form, videoUrl: event.target.value })} placeholder="YouTube/Rutube/VK embed или ссылка на источник" className={inputCls} />
               </div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
@@ -339,19 +627,35 @@ export function AdminBlogPanel() {
                   <input value={form.sourceName} onChange={(event) => setForm({ ...form, sourceName: event.target.value })} className={inputCls} />
                 </div>
               </div>
-
-              <div className="flex flex-wrap gap-3 pt-2">
-                <Button size="sm" onClick={handleSave} disabled={saving}>
-                  {saving ? 'Сохранение...' : 'Сохранить'}
-                </Button>
-                <Button size="sm" variant="ghost" onClick={() => setForm(emptyForm)}>
-                  Очистить
-                </Button>
+              <div className="rounded-xl border border-sage/20 bg-offwhite p-4">
+                <div className="mb-3 text-xs font-semibold text-warm-gray">Быстрые вставки</div>
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" variant="outline" onClick={() => appendSnippet('<h2>Подзаголовок</h2>')}>H2</Button>
+                  <Button size="sm" variant="outline" onClick={() => appendSnippet('<p>Новый абзац.</p>')}>P</Button>
+                  <Button size="sm" variant="outline" onClick={() => appendSnippet('<blockquote>Важная мысль или цитата.</blockquote>')}>Цитата</Button>
+                  <Button size="sm" variant="outline" onClick={() => appendSnippet('<ul><li>Пункт списка</li><li>Пункт списка</li></ul>')}>Список</Button>
+                </div>
               </div>
             </div>
           </div>
+
+          <div className="mt-5">
+            <label className={labelCls}>Текст статьи</label>
+            {editorPreview ? (
+              <div className="article-content min-h-[340px] rounded-xl border border-sage/30 bg-offwhite p-6" dangerouslySetInnerHTML={{ __html: previewHtml }} />
+            ) : (
+              <textarea
+                ref={textareaRef}
+                value={form.contentHtml}
+                onChange={(event) => setForm({ ...form, contentHtml: event.target.value })}
+                rows={14}
+                className={`${inputCls} resize-y font-mono text-xs`}
+                placeholder="Пиши обычным текстом или HTML. Пустая строка станет новым абзацем."
+              />
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

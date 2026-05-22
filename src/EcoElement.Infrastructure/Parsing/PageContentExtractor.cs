@@ -46,6 +46,15 @@ public static partial class PageContentExtractor
     [GeneratedRegex(@"<img\s+[^>]*src\s*=\s*[""']([^""']+)[""']", RegexOptions.IgnoreCase)]
     private static partial Regex FirstImgRegex();
 
+    [GeneratedRegex(@"<meta\s+[^>]*property\s*=\s*[""']og:video(?::url)?[""'][^>]*content\s*=\s*[""']([^""']+)[""']", RegexOptions.IgnoreCase)]
+    private static partial Regex OgVideoPropFirstRegex();
+
+    [GeneratedRegex(@"<meta\s+[^>]*content\s*=\s*[""']([^""']+)[""'][^>]*property\s*=\s*[""']og:video(?::url)?[""']", RegexOptions.IgnoreCase)]
+    private static partial Regex OgVideoContentFirstRegex();
+
+    [GeneratedRegex(@"<iframe\s+[^>]*src\s*=\s*[""']([^""']+)[""']", RegexOptions.IgnoreCase)]
+    private static partial Regex IframeSrcRegex();
+
     public static string? Extract(string html)
     {
         if (string.IsNullOrWhiteSpace(html))
@@ -102,6 +111,35 @@ public static partial class PageContentExtractor
         return null;
     }
 
+    public static string? ExtractVideoUrl(string html, Uri sourceUri)
+    {
+        if (string.IsNullOrWhiteSpace(html))
+            return null;
+
+        if (html.Length > MaxInputLength)
+            html = html[..MaxInputLength];
+
+        var candidates = new[]
+        {
+            TryExtract(OgVideoPropFirstRegex(), html),
+            TryExtract(OgVideoContentFirstRegex(), html),
+        };
+
+        foreach (var candidate in candidates)
+        {
+            if (TryNormalizeVideoUrl(candidate, sourceUri, out var normalized))
+                return normalized;
+        }
+
+        foreach (Match iframe in IframeSrcRegex().Matches(html))
+        {
+            if (TryNormalizeVideoUrl(iframe.Groups[1].Value, sourceUri, out var normalized))
+                return normalized;
+        }
+
+        return null;
+    }
+
     private static bool TryNormalizeImageUrl(string? rawUrl, Uri sourceUri, out string normalized)
     {
         normalized = "";
@@ -118,6 +156,26 @@ public static partial class PageContentExtractor
 
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
             uri = new Uri(sourceUri, url);
+
+        normalized = uri.AbsoluteUri;
+        return true;
+    }
+
+    private static bool TryNormalizeVideoUrl(string? rawUrl, Uri sourceUri, out string normalized)
+    {
+        normalized = "";
+        if (string.IsNullOrWhiteSpace(rawUrl))
+            return false;
+
+        var url = System.Net.WebUtility.HtmlDecode(rawUrl).Trim();
+        if (url.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
+            uri = new Uri(sourceUri, url);
+
+        if (uri.Scheme is not ("http" or "https"))
+            return false;
 
         normalized = uri.AbsoluteUri;
         return true;

@@ -23,6 +23,7 @@ export type ProductCategory = (typeof ProductCategory)[keyof typeof ProductCateg
 export const BlogArticleCategory = {
   Experts: 0,
   UsefulMaterials: 1,
+  Doctors: 2,
 } as const;
 
 export type BlogArticleCategory = (typeof BlogArticleCategory)[keyof typeof BlogArticleCategory];
@@ -34,6 +35,8 @@ export interface BlogArticle {
   excerpt: string;
   coverImageUrl: string | null;
   category: BlogArticleCategory;
+  subcategory: string | null;
+  videoUrl: string | null;
   tags: string[];
   sourceUrl: string | null;
   sourceName: string | null;
@@ -61,6 +64,8 @@ export interface UpsertBlogArticleData {
   contentHtml?: string | null;
   coverImageUrl?: string | null;
   category: BlogArticleCategory;
+  subcategory?: string | null;
+  videoUrl?: string | null;
   tags: string[];
   sourceUrl?: string | null;
   sourceName?: string | null;
@@ -73,6 +78,13 @@ export interface ParsedBlogArticle extends UpsertBlogArticleData {
   coverImageUrl: string | null;
   sourceUrl: string;
   sourceName: string;
+}
+
+export interface ParseBlogArticleData {
+  url: string;
+  category?: BlogArticleCategory;
+  subcategory?: string | null;
+  tags?: string[];
 }
 
 export interface Review {

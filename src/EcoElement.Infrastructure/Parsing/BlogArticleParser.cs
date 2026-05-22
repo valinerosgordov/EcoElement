@@ -28,37 +28,63 @@ public sealed partial class BlogArticleParser(HttpClient http)
     [GeneratedRegex(@"<[^>]+>")]
     private static partial Regex TagRegex();
 
-    public async Task<Result<ParsedBlogArticleDto>> ParseAsync(string url, CancellationToken ct = default)
+    public Task<Result<ParsedBlogArticleDto>> ParseAsync(string url, CancellationToken ct = default) =>
+        ParseAsync(new ParseBlogArticleRequestDto { Url = url }, ct);
+
+    public async Task<Result<ParsedBlogArticleDto>> ParseAsync(ParseBlogArticleRequestDto requestDto, CancellationToken ct = default)
     {
+        var url = requestDto.Url;
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
             return Result<ParsedBlogArticleDto>.Failure("Укажите корректный URL");
 
         using var request = new HttpRequestMessage(HttpMethod.Get, uri);
         request.Headers.UserAgent.ParseAdd("Mozilla/5.0 EcoElementBot/1.0");
 
-        using var response = await http.SendAsync(request, ct);
-        if (!response.IsSuccessStatusCode)
-            return Result<ParsedBlogArticleDto>.Failure($"Не удалось загрузить страницу: HTTP {(int)response.StatusCode}");
-
-        var html = await response.Content.ReadAsStringAsync(ct);
-        var title = Clean(FirstMatch(html, OgTitleRegex(), TitleRegex(), H1Regex())) ?? uri.Host;
-        var excerpt = Clean(FirstMatch(html, DescriptionRegex(), DescriptionContentFirstRegex(), ParagraphRegex()))
-            ?? "Материал подготовлен для блога EcoElement.";
-        var content = HtmlSanitizer.Sanitize(PageContentExtractor.Extract(html));
-        var imageUrl = PageContentExtractor.ExtractImageUrl(html, uri);
-
-        return Result<ParsedBlogArticleDto>.Success(new ParsedBlogArticleDto
+        HttpResponseMessage response;
+        try
         {
-            Title = title,
-            Slug = SlugHelper.ToSlug(title),
-            Excerpt = excerpt.Length > 700 ? excerpt[..697] + "..." : excerpt,
-            ContentHtml = content,
-            CoverImageUrl = imageUrl,
-            SourceUrl = uri.AbsoluteUri,
-            SourceName = uri.Host.Replace("www.", "", StringComparison.OrdinalIgnoreCase),
-            Category = BlogArticleCategory.UsefulMaterials,
-            Tags = GuessTags(title, excerpt),
-        });
+            response = await http.SendAsync(request, ct);
+        }
+        catch (HttpRequestException ex)
+        {
+            return Result<ParsedBlogArticleDto>.Failure($"Не удалось подключиться к источнику: {ex.Message}");
+        }
+        catch (TaskCanceledException) when (!ct.IsCancellationRequested)
+        {
+            return Result<ParsedBlogArticleDto>.Failure("Источник слишком долго не отвечает");
+        }
+
+        using (response)
+        {
+            if (!response.IsSuccessStatusCode)
+                return Result<ParsedBlogArticleDto>.Failure($"Не удалось загрузить страницу: HTTP {(int)response.StatusCode}");
+
+            var html = await response.Content.ReadAsStringAsync(ct);
+            var title = Clean(FirstMatch(html, OgTitleRegex(), TitleRegex(), H1Regex())) ?? uri.Host;
+            var excerpt = Clean(FirstMatch(html, DescriptionRegex(), DescriptionContentFirstRegex(), ParagraphRegex()))
+                ?? "Материал подготовлен для блога EcoElement.";
+            var content = HtmlSanitizer.Sanitize(PageContentExtractor.Extract(html));
+            var imageUrl = PageContentExtractor.ExtractImageUrl(html, uri);
+            var videoUrl = PageContentExtractor.ExtractVideoUrl(html, uri) ?? (IsVideoPage(uri) ? uri.AbsoluteUri : null);
+            var category = requestDto.Category ?? GuessCategory(uri);
+            var subcategory = NormalizeOptional(requestDto.Subcategory) ?? GuessSubcategory(uri, videoUrl);
+            var tags = MergeTags(GuessTags(title, excerpt), requestDto.Tags, subcategory, category);
+
+            return Result<ParsedBlogArticleDto>.Success(new ParsedBlogArticleDto
+            {
+                Title = title,
+                Slug = SlugHelper.ToSlug(title),
+                Excerpt = excerpt.Length > 700 ? excerpt[..697] + "..." : excerpt,
+                ContentHtml = content,
+                CoverImageUrl = imageUrl,
+                SourceUrl = uri.AbsoluteUri,
+                SourceName = uri.Host.Replace("www.", "", StringComparison.OrdinalIgnoreCase),
+                Category = category,
+                Subcategory = subcategory,
+                VideoUrl = videoUrl,
+                Tags = tags,
+            });
+        }
     }
 
     private static string? FirstMatch(string html, params Regex[] patterns)
@@ -101,6 +127,73 @@ public sealed partial class BlogArticleParser(HttpClient http)
 
         return tags;
     }
+
+    private static BlogArticleCategory GuessCategory(Uri uri)
+    {
+        var path = uri.AbsolutePath.ToLowerInvariant();
+        if (path.Contains("/video/", StringComparison.Ordinal) || path.Contains("praktike-vracha", StringComparison.Ordinal))
+            return BlogArticleCategory.Doctors;
+        if (path.Contains("/opinions/", StringComparison.Ordinal))
+            return BlogArticleCategory.Experts;
+
+        return BlogArticleCategory.UsefulMaterials;
+    }
+
+    private static string? GuessSubcategory(Uri uri, string? videoUrl)
+    {
+        var path = uri.AbsolutePath.ToLowerInvariant();
+        if (!string.IsNullOrWhiteSpace(videoUrl) || path.Contains("/video/", StringComparison.Ordinal))
+            return "Видео";
+        if (path.Contains("/opinions/", StringComparison.Ordinal))
+            return "Мнения";
+        if (path.Contains("/interview", StringComparison.Ordinal))
+            return "Интервью";
+        if (path.Contains("/klinich", StringComparison.Ordinal) || path.Contains("praktike-vracha", StringComparison.Ordinal))
+            return "Клинические материалы";
+        if (path.Contains("/novosti/", StringComparison.Ordinal))
+            return "Новости";
+        if (path.Contains("/stati", StringComparison.Ordinal))
+            return "Статьи и публикации";
+
+        return null;
+    }
+
+    private static List<string> MergeTags(
+        IEnumerable<string> guessedTags,
+        IEnumerable<string>? requestedTags,
+        string? subcategory,
+        BlogArticleCategory category)
+    {
+        var tags = new List<string>();
+        AddRange(tags, requestedTags);
+        AddRange(tags, guessedTags);
+
+        if (!string.IsNullOrWhiteSpace(subcategory))
+            AddRange(tags, [subcategory]);
+        if (category == BlogArticleCategory.Doctors)
+            AddRange(tags, ["Для врачей"]);
+
+        return tags
+            .Where(tag => !string.IsNullOrWhiteSpace(tag))
+            .Select(tag => tag.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Take(20)
+            .ToList();
+    }
+
+    private static void AddRange(List<string> tags, IEnumerable<string>? values)
+    {
+        if (values is null)
+            return;
+
+        tags.AddRange(values);
+    }
+
+    private static string? NormalizeOptional(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private static bool IsVideoPage(Uri uri) =>
+        uri.AbsolutePath.Contains("/video/", StringComparison.OrdinalIgnoreCase);
 
     private static void AddIf(string text, List<string> tags, string needle, string tag)
     {

@@ -98,7 +98,7 @@ public static class BlogEndpoints
 
         group.MapPost("/parse-url", async (ParseBlogArticleRequestDto dto, BlogArticleParser parser, CancellationToken ct) =>
         {
-            var result = await parser.ParseAsync(dto.Url, ct);
+            var result = await parser.ParseAsync(dto, ct);
             return result.Match(
                 parsed => Results.Ok(parsed),
                 error => Results.BadRequest(new { error }));

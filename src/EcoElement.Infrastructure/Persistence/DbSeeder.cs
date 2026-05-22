@@ -19,6 +19,7 @@ public static class DbSeeder
         await EnsureOperationalSchemaAsync(db);
         await EnsureBlogArticlesTableAsync(db);
         await SeedBlogArticlesAsync(db);
+        await SeedDoctorResourcesAsync(db);
         await SeedSiteTextsAsync(db);
 
         // Seed admin user
@@ -391,6 +392,8 @@ public static class DbSeeder
                 "ContentHtml" TEXT NULL,
                 "CoverImageUrl" TEXT NULL,
                 "Category" INTEGER NOT NULL,
+                "Subcategory" TEXT NULL,
+                "VideoUrl" TEXT NULL,
                 "Tags" TEXT NOT NULL,
                 "SourceUrl" TEXT NULL,
                 "SourceName" TEXT NULL,
@@ -404,6 +407,8 @@ public static class DbSeeder
         await db.Database.ExecuteSqlRawAsync("""CREATE UNIQUE INDEX IF NOT EXISTS "IX_BlogArticles_Slug" ON "BlogArticles" ("Slug");""");
         await db.Database.ExecuteSqlRawAsync("""CREATE INDEX IF NOT EXISTS "IX_BlogArticles_IsPublished" ON "BlogArticles" ("IsPublished");""");
         await db.Database.ExecuteSqlRawAsync("""CREATE INDEX IF NOT EXISTS "IX_BlogArticles_Category" ON "BlogArticles" ("Category");""");
+        await EnsureColumnAsync(db, "BlogArticles", "Subcategory", "TEXT NULL");
+        await EnsureColumnAsync(db, "BlogArticles", "VideoUrl", "TEXT NULL");
     }
 
     private static async Task SeedBlogArticlesAsync(AppDbContext db)
@@ -464,6 +469,54 @@ public static class DbSeeder
                 PublishedAt = new DateTime(2026, 5, 8, 0, 0, 0, DateTimeKind.Utc),
                 CreatedAt = new DateTime(2026, 5, 8, 0, 0, 0, DateTimeKind.Utc),
             });
+
+        await db.SaveChangesAsync();
+    }
+
+    private static async Task SeedDoctorResourcesAsync(AppDbContext db)
+    {
+        var resources = new[]
+        {
+            new BlogArticle
+            {
+                Title = "Как NFO «Липид Баланс» помогает бороться с «плохим» холестерином",
+                Slug = "nfo-lipid-balans-video-dlya-vrachey",
+                Excerpt = "Видео для профессиональной аудитории: кардиолог Леонид Ворслов разбирает липидный обмен, факторы риска и подходы к поддержке нормального уровня холестерина.",
+                ContentHtml = "<p>Материал добавлен в раздел для врачей как пример профессионального видеоформата: короткая карточка, источник и ссылка на оригинальный ролик NFO.</p><p>Перед публикацией на EcoElement текст можно дополнить собственным комментарием эксперта, тезисами и связать с релевантными продуктами.</p>",
+                CoverImageUrl = "/products/chaga.jpg",
+                Category = BlogArticleCategory.Doctors,
+                Subcategory = "Видео",
+                VideoUrl = "https://nfo.ru/blog/video/unikalnyy-produkt-nfo-lipid-balans-vorslov-leonid-olegovich-rasskazyvaet-chto-takoe-lipidnyy-obmen-v/",
+                SourceUrl = "https://nfo.ru/blog/video/unikalnyy-produkt-nfo-lipid-balans-vorslov-leonid-olegovich-rasskazyvaet-chto-takoe-lipidnyy-obmen-v/",
+                SourceName = "NFO",
+                Tags = ["Для врачей", "Видео", "Кардиология", "Холестерин"],
+                IsPublished = true,
+                PublishedAt = new DateTime(2026, 5, 10, 0, 0, 0, DateTimeKind.Utc),
+                CreatedAt = new DateTime(2026, 5, 10, 0, 0, 0, DateTimeKind.Utc),
+            },
+            new BlogArticle
+            {
+                Title = "Роль полиненасыщенных жирных кислот в практике врача",
+                Slug = "rol-pnzhk-v-praktike-vracha",
+                Excerpt = "Профессиональный материал NFO о клиническом значении Омега-3 ПНЖК, механизмах действия и роли в профилактике сердечно-сосудистых рисков.",
+                ContentHtml = "<p>Материал подходит для раздела врачей: он содержит клинический контекст, ссылки на исследования и профессиональную терминологию.</p><p>В админке его можно использовать как основу для собственной редакционной версии EcoElement.</p>",
+                CoverImageUrl = "/products/sorbent-600.jpg",
+                Category = BlogArticleCategory.Doctors,
+                Subcategory = "Клинические материалы",
+                SourceUrl = "https://nfo.ru/blog/stati-i-publikacii/rol-polinenasyshchennykh-zhirnykh-kislot-v-praktike-vracha/",
+                SourceName = "NFO",
+                Tags = ["Для врачей", "Клинические материалы", "Омега-3", "Исследования"],
+                IsPublished = true,
+                PublishedAt = new DateTime(2026, 5, 11, 0, 0, 0, DateTimeKind.Utc),
+                CreatedAt = new DateTime(2026, 5, 11, 0, 0, 0, DateTimeKind.Utc),
+            },
+        };
+
+        foreach (var resource in resources)
+        {
+            if (!await db.BlogArticles.AnyAsync(article => article.Slug == resource.Slug))
+                db.BlogArticles.Add(resource);
+        }
 
         await db.SaveChangesAsync();
     }

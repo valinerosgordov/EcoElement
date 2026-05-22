@@ -161,6 +161,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             entity.Property(e => e.Excerpt).IsRequired().HasMaxLength(1200);
             entity.Property(e => e.ContentHtml).HasColumnType("TEXT");
             entity.Property(e => e.CoverImageUrl).HasMaxLength(1000);
+            entity.Property(e => e.Subcategory).HasMaxLength(120);
+            entity.Property(e => e.VideoUrl).HasMaxLength(1000);
             entity.Property(e => e.SourceUrl).HasMaxLength(1000);
             entity.Property(e => e.SourceName).HasMaxLength(200);
             entity.Property(e => e.Tags).HasConversion(

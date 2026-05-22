@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, CalendarDays } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, PlayCircle } from 'lucide-react';
 import { BlogArticleCategory } from '../types';
 import type { BlogArticle, BlogArticleCategory as BlogCategoryValue } from '../types';
 import { api } from '../services/api';
@@ -8,11 +8,13 @@ import { api } from '../services/api';
 const categoryTabs: { label: string; value: BlogCategoryValue }[] = [
   { label: 'Эксперты', value: BlogArticleCategory.Experts },
   { label: 'Полезные материалы', value: BlogArticleCategory.UsefulMaterials },
+  { label: 'Для врачей', value: BlogArticleCategory.Doctors },
 ];
 
 const categoryLabels: Record<BlogCategoryValue, string> = {
   [BlogArticleCategory.Experts]: 'Эксперты',
   [BlogArticleCategory.UsefulMaterials]: 'Полезные материалы',
+  [BlogArticleCategory.Doctors]: 'Для врачей',
 };
 
 function formatDate(value: string | null) {
@@ -55,8 +57,15 @@ function ArticleCard({ article, featured = false }: { article: BlogArticle; feat
         <div className={`relative overflow-hidden bg-surface-tint ${featured ? 'min-h-[260px] md:min-h-full' : 'aspect-[1.25/1]'}`}>
           <ArticleCover src={article.coverImageUrl} title={article.title} />
           <div className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.16em] text-ink backdrop-blur">
-            {categoryLabels[article.category]}
+            {article.subcategory || categoryLabels[article.category]}
           </div>
+          {article.videoUrl && (
+            <div className="absolute inset-0 flex items-center justify-center bg-ink/10 text-white opacity-95">
+              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-ink/80 shadow-lg backdrop-blur">
+                <PlayCircle size={28} />
+              </span>
+            </div>
+          )}
         </div>
 
         <div className={featured ? 'flex min-h-[300px] flex-col justify-between p-7 md:p-8' : 'p-5'}>

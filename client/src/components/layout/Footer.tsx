@@ -15,6 +15,7 @@ const cols = [
     title: 'Поддержка',
     links: [
       ['Блог',              '/blog'],
+      ['Для врачей',        '/doctors'],
       ['Доставка и оплата',   '/delivery'],
       ['Сертификаты',         '/technology'],
       ['Вопросы и ответы',    '/technology'],

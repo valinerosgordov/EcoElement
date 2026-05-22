@@ -11,6 +11,8 @@ public sealed class BlogArticle
     public string? ContentHtml { get; set; }
     public string? CoverImageUrl { get; set; }
     public BlogArticleCategory Category { get; set; } = BlogArticleCategory.UsefulMaterials;
+    public string? Subcategory { get; set; }
+    public string? VideoUrl { get; set; }
     public List<string> Tags { get; set; } = [];
     public string? SourceUrl { get; set; }
     public string? SourceName { get; set; }
