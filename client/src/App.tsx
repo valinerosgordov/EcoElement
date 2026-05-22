@@ -13,6 +13,7 @@ import { ProductsPage } from './pages/ProductsPage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
 import { BlogPage } from './pages/BlogPage';
 import { BlogArticlePage } from './pages/BlogArticlePage';
+import { DoctorsPage } from './pages/DoctorsPage';
 import { TechnologyPage } from './pages/TechnologyPage';
 import { ReviewsPage } from './pages/ReviewsPage';
 import { DeliveryPage } from './pages/DeliveryPage';
@@ -59,6 +60,7 @@ export default function App() {
               <Route path="/products/:slug" element={<ProductDetailPage />} />
               <Route path="/blog" element={<BlogPage />} />
               <Route path="/blog/:slug" element={<BlogArticlePage />} />
+              <Route path="/doctors" element={<DoctorsPage />} />
               <Route path="/technology" element={<TechnologyPage />} />
               <Route path="/reviews" element={<ReviewsPage />} />
               <Route path="/delivery" element={<DeliveryPage />} />

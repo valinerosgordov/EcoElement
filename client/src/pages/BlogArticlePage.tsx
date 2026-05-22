@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, CalendarDays, ExternalLink } from 'lucide-react';
+import { ArrowLeft, CalendarDays, ExternalLink, PlayCircle } from 'lucide-react';
 import { BlogArticleCategory } from '../types';
 import type { BlogArticleDetail } from '../types';
 import { api } from '../services/api';
@@ -8,6 +8,7 @@ import { api } from '../services/api';
 const categoryLabels = {
   [BlogArticleCategory.Experts]: 'Эксперты',
   [BlogArticleCategory.UsefulMaterials]: 'Полезные материалы',
+  [BlogArticleCategory.Doctors]: 'Для врачей',
 };
 
 function formatDate(value: string | null) {
@@ -27,6 +28,32 @@ function DetailCover({ src, title }: { src: string; title: string }) {
   }
 
   return <img src={src} alt={title} onError={() => setFailed(true)} className="h-full w-full object-cover" />;
+}
+
+function getVideoEmbedUrl(url: string | null) {
+  if (!url) return null;
+
+  try {
+    const parsed = new URL(url);
+    if (parsed.hostname.includes('youtube.com')) {
+      const id = parsed.searchParams.get('v');
+      return id ? `https://www.youtube.com/embed/${id}` : url;
+    }
+    if (parsed.hostname.includes('youtu.be')) {
+      return `https://www.youtube.com/embed/${parsed.pathname.replace('/', '')}`;
+    }
+    if (parsed.hostname.includes('rutube.ru')) {
+      const match = parsed.pathname.match(/\/video\/([^/]+)/);
+      return match ? `https://rutube.ru/play/embed/${match[1]}` : url;
+    }
+    if (parsed.hostname.includes('vk.com') && parsed.pathname.includes('video_ext')) {
+      return url;
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
 }
 
 export function BlogArticlePage() {
@@ -93,7 +120,7 @@ export function BlogArticlePage() {
 
             <div className="mb-6 flex flex-wrap items-center gap-3">
               <span className="rounded-full bg-ink px-4 py-2 text-[11px] font-black uppercase tracking-[0.16em] text-white">
-                {categoryLabels[article.category]}
+                {article.subcategory || categoryLabels[article.category]}
               </span>
               <span className="inline-flex items-center gap-2 text-[13px] text-muted">
                 <CalendarDays size={16} />
@@ -115,6 +142,35 @@ export function BlogArticlePage() {
             <div className="aspect-[16/8] overflow-hidden rounded-2xl border border-line bg-white">
               <DetailCover src={article.coverImageUrl} title={article.title} />
             </div>
+          </div>
+        )}
+
+        {article.videoUrl && (
+          <div className="mx-auto max-w-6xl px-6 pt-10 sm:px-8 lg:px-12">
+            {getVideoEmbedUrl(article.videoUrl) ? (
+              <div className="aspect-video overflow-hidden rounded-2xl border border-line bg-ink">
+                <iframe
+                  src={getVideoEmbedUrl(article.videoUrl) ?? undefined}
+                  title={article.title}
+                  className="h-full w-full"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  allowFullScreen
+                />
+              </div>
+            ) : (
+              <a
+                href={article.videoUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center justify-between gap-4 rounded-2xl border border-line bg-white p-5 text-ink no-underline hover:text-coral"
+              >
+                <span className="inline-flex items-center gap-3 font-semibold">
+                  <PlayCircle size={22} />
+                  Смотреть видео в источнике
+                </span>
+                <ExternalLink size={16} />
+              </a>
+            )}
           </div>
         )}
 

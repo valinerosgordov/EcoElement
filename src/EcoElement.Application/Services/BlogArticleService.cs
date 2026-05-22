@@ -83,6 +83,8 @@ public sealed class BlogArticleService(IBlogArticleRepository repository)
             ContentHtml = HtmlSanitizer.Sanitize(dto.ContentHtml),
             CoverImageUrl = NormalizeOptional(dto.CoverImageUrl),
             Category = dto.Category,
+            Subcategory = NormalizeOptional(dto.Subcategory),
+            VideoUrl = NormalizeOptional(dto.VideoUrl),
             Tags = NormalizeTags(dto.Tags),
             SourceUrl = NormalizeOptional(dto.SourceUrl),
             SourceName = NormalizeOptional(dto.SourceName),
@@ -111,6 +113,8 @@ public sealed class BlogArticleService(IBlogArticleRepository repository)
         article.ContentHtml = HtmlSanitizer.Sanitize(dto.ContentHtml);
         article.CoverImageUrl = NormalizeOptional(dto.CoverImageUrl);
         article.Category = dto.Category;
+        article.Subcategory = NormalizeOptional(dto.Subcategory);
+        article.VideoUrl = NormalizeOptional(dto.VideoUrl);
         article.Tags = NormalizeTags(dto.Tags);
         article.SourceUrl = NormalizeOptional(dto.SourceUrl);
         article.SourceName = NormalizeOptional(dto.SourceName);
@@ -196,6 +200,8 @@ public sealed class BlogArticleService(IBlogArticleRepository repository)
         Excerpt = article.Excerpt,
         CoverImageUrl = article.CoverImageUrl,
         Category = article.Category,
+        Subcategory = article.Subcategory,
+        VideoUrl = article.VideoUrl,
         Tags = article.Tags,
         SourceUrl = article.SourceUrl,
         SourceName = article.SourceName,
@@ -214,6 +220,8 @@ public sealed class BlogArticleService(IBlogArticleRepository repository)
         ContentHtml = article.ContentHtml,
         CoverImageUrl = article.CoverImageUrl,
         Category = article.Category,
+        Subcategory = article.Subcategory,
+        VideoUrl = article.VideoUrl,
         Tags = article.Tags,
         SourceUrl = article.SourceUrl,
         SourceName = article.SourceName,

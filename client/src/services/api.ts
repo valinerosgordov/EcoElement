@@ -3,7 +3,7 @@ import type {
   AuthResponse, LoginData, RegisterData, UpdateProfileData, User,
   Order, CreateOrderData, CreateGuestOrderData, AdminOrder, Dashboard,
   DeliveryOption, DeliveryPoint, BlogArticleDetail, BlogArticlePagedResponse,
-  UpsertBlogArticleData, ParsedBlogArticle,
+  UpsertBlogArticleData, ParsedBlogArticle, ParseBlogArticleData,
 } from '../types';
 
 const BASE_URL = '/api';
@@ -59,6 +59,7 @@ async function request<T>(url: string, options: RequestInit = {}, auth = false):
       const retryResponse = await fetch(`${BASE_URL}${url}`, { ...options, headers: retryHeaders });
       if (!retryResponse.ok) throw new Error(`HTTP ${retryResponse.status}`);
       if (retryResponse.status === 204) return undefined as T;
+      if (!retryResponse.headers.get('content-type')?.includes('application/json')) return undefined as T;
       return retryResponse.json();
     }
     throw new Error('Unauthorized');
@@ -66,6 +67,7 @@ async function request<T>(url: string, options: RequestInit = {}, auth = false):
 
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   if (response.status === 204) return undefined as T;
+  if (!response.headers.get('content-type')?.includes('application/json')) return undefined as T;
   return response.json();
 }
 
@@ -170,7 +172,7 @@ export const api = {
     deleteBlogArticle: (id: number) => deleteRequest(`/admin/blog/articles/${id}`),
     publishBlogArticle: (id: number) => postJson<void>(`/admin/blog/articles/${id}/publish`, {}, true),
     unpublishBlogArticle: (id: number) => postJson<void>(`/admin/blog/articles/${id}/unpublish`, {}, true),
-    parseBlogUrl: (url: string) => postJson<ParsedBlogArticle>('/admin/blog/parse-url', { url }, true),
+    parseBlogUrl: (data: ParseBlogArticleData) => postJson<ParsedBlogArticle>('/admin/blog/parse-url', data, true),
   },
   texts: {
     getAll: () => fetchJson<Record<string, string>>('/content/texts'),

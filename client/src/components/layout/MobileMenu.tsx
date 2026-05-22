@@ -8,6 +8,7 @@ const menuItems = [
   { label: 'Главная', href: '/' },
   { label: 'Каталог', href: '/products' },
   { label: 'Блог', href: '/blog' },
+  { label: 'Для врачей', href: '/doctors' },
   { label: 'Технология', href: '/technology' },
   { label: 'Отзывы', href: '/reviews' },
   { label: 'Доставка', href: '/delivery' },
