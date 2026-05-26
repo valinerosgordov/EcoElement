@@ -155,7 +155,7 @@ export function AboutSection() {
         <AnimatedReveal delay={0.1}>
           <div style={{ marginTop: 48, padding: 'clamp(28px,4vw,44px) clamp(20px,4vw,52px)', border: '1px solid rgba(44,62,80,0.08)', borderRadius: 52, background: 'rgba(255,255,255,0.28)' }}>
             <div style={{ fontSize: 10, fontWeight: 900, letterSpacing: '0.44em', textTransform: 'uppercase', color: '#ADC9D6', marginBottom: 28, fontFamily: 'Outfit, sans-serif' }}>
-              Development_Timeline
+              Наш путь
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 'clamp(20px,3vw,36px)' }}>
               {[{y:'2009',e:'Основание лаборатории'},{y:'2014',e:'Первый патент на хитозан'},{y:'2019',e:'Запуск серийного производства'},{y:'2024',e:'Выход на международный рынок'}].map(({y,e}) => (
