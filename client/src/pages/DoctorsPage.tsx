@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, CalendarDays, ExternalLink, PlayCircle } from 'lucide-react';
 import { BlogArticleCategory } from '../types';
@@ -135,11 +135,11 @@ export function DoctorsPage() {
           </nav>
           <div className="flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
             <div>
-              <p className="mb-4 text-[11px] font-black uppercase tracking-[0.32em] text-accent-dark">Профессиональные материалы</p>
+              <p className="mb-4 text-[11px] font-black uppercase tracking-[0.32em] text-accent-dark">Материалы для специалистов</p>
               <h1 className="font-display text-5xl font-semibold leading-none text-ink md:text-7xl">Для врачей</h1>
             </div>
             <p className="max-w-xl text-[16px] leading-relaxed text-muted">
-              Клинические материалы, экспертные видео и записи выступлений, которые можно использовать как основу для профессиональных публикаций EcoElement.
+              Клинические исследования, экспертные видео и рекомендации врачей — всё, что нужно для профессионального применения продуктов EcoElement.
             </p>
           </div>
         </div>

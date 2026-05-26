@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { SectionHeading } from '../ui/SectionHeading';
@@ -26,7 +26,7 @@ export function ProductsSection() {
         <SectionHeading
           label="Продукция"
           title="Наши продукты"
-          description="Каждый продукт — результат многолетних исследований в области биохимии"
+          description="Каждый продукт — результат многолетних клинических исследований и врачебной практики"
         />
 
         {loading && <p className="text-warm-gray text-center py-10">Загрузка...</p>}

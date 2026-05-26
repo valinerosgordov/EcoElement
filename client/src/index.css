@@ -1,19 +1,19 @@
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;700&family=Outfit:wght@300;400;500;700;900&display=swap');
+﻿@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;700&family=Outfit:wght@300;400;500;700;900&display=swap');
 @import "tailwindcss";
 
 @theme {
   /* ── Biotech · pale blue · sci-fi precision ── */
 
   /* Surfaces */
-  --color-bg:           #EBF5F9;
+  --color-bg:           #FFFFFF;
   --color-surface:      #FFFFFF;
-  --color-surface-soft: #F2F8FB;
-  --color-surface-tint: #DCF0F8;
+  --color-surface-soft: #F5F8FF;
+  --color-surface-tint: #EBF0FA;
 
   /* Text */
-  --color-ink:    #2C3E50;
-  --color-muted:  #5C7080;
-  --color-subtle: #8AA0B0;
+  --color-ink:    #0D1F3C;
+  --color-muted:  #3A5278;
+  --color-subtle: #6A87AE;
 
   /* Brand accent · steel blue */
   --color-accent:       #ADC9D6;
@@ -43,7 +43,7 @@
   --color-mint-darker:   #2C3E50;
   --color-border:        rgba(44, 62, 80, 0.08);
   --color-border-dark:   rgba(44, 62, 80, 0.16);
-  --color-charcoal:      #2C3E50;
+  --color-charcoal:      #0D1F3C;
   --color-warm:          #C8171C;
   --color-gold:          #C8171C;
 
@@ -60,18 +60,18 @@
 
 
   /* ── Legacy palette aliases (from old TW v3 design — keep for compat) ── */
-  --color-warm-gray:    #5C7080;   /* = muted */
+  --color-warm-gray:    #3A5278;   /* = muted */
   --color-sage:         #4D8599;   /* = accent-dark */
   --color-sage-dark:    #2C3E50;   /* = ink */
-  --color-forest:       #2C3E50;   /* = ink */
-  --color-forest-dark:  #1A2B38;
+  --color-forest:       #0D1F3C;   /* = ink */
+  --color-forest-dark:  #091526;
   --color-deep-green:   #4D8599;
-  --color-offwhite:     #F2F8FB;   /* = surface-soft */
-  --color-cream:        #F2F8FB;   /* = surface-soft */
-  --color-light-gray:   #EBF5F9;   /* = bg */
+  --color-offwhite:     #F5F8FF;   /* = surface-soft */
+  --color-cream:        #F5F8FF;   /* = surface-soft */
+  --color-light-gray:   #FFFFFF;   /* = bg */
   --color-accent-light: #C8DDE8;   /* = primary-light */
   --color-gradient-green: #4D8599;
-  --color-base:         #EBF5F9;
+  --color-base:         #FFFFFF;
 
   /* Animations */
   --animate-fade-in:  fade-in 0.6s cubic-bezier(.22,1,.36,1) both;
@@ -326,7 +326,7 @@
 
   /* ── Nav / Glass ── */
   .glass {
-    background: rgba(235, 245, 249, 0.88);
+    background: rgba(255, 255, 255, 0.92);
     backdrop-filter: blur(24px);
     -webkit-backdrop-filter: blur(24px);
     border-bottom: 1px solid rgba(44, 62, 80, 0.08);

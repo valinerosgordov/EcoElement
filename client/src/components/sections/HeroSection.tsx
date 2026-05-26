@@ -1,4 +1,4 @@
-﻿const HERO_IMAGE = '/images/hero-crab.png';
+﻿// TODO: заменить на баннер от дизайнера — 1400×1400px
 
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
@@ -105,7 +105,7 @@ export function HeroSection() {
                   <div>
                     <div style={{ height: 2, width: 120, background: 'rgba(255,255,255,.3)', marginBottom: 8 }} />
                     <div style={{ fontSize: 10, fontWeight: 900, color: 'rgba(255,255,255,.6)', letterSpacing: '0.45em', textTransform: 'uppercase', fontFamily: 'monospace' }}>
-                      SOURCE: ARCTIC_CRUSTACEAN
+                      ECOELEMENT
                     </div>
                   </div>
                   <div style={{ width: 40, height: 40, border: '1px solid rgba(255,255,255,.2)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -161,7 +161,7 @@ export function HeroSection() {
               custom={2} variants={item}
               style={{ fontSize: 18, opacity: .48, fontWeight: 300, maxWidth: 400, lineHeight: 1.7 }}
             >
-              EcoElement — это результат многолетней работы команды специалистов — биохимиков и врачей Новосибирска — по созданию интеллектуальных форм хитозана.
+              EcoElement — это результат многолетней работы команды врачей и учёных Новосибирска — по созданию интеллектуальных форм хитозана.
             </motion.p>
 
             <motion.div custom={3} variants={item} style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
