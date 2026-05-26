@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { AnimatedReveal } from '../shared/AnimatedReveal';
 import { Button } from '../ui/Button';
@@ -51,7 +51,7 @@ export function ConsultationSection() {
               </div>
               <div>
                 <p className="text-ink text-[13px] font-medium">Команда специалистов</p>
-                <p className="text-muted text-[12px]">Биохимики и биофизики</p>
+                <p className="text-muted text-[12px]">Врачи и учёные</p>
               </div>
             </div>
           </AnimatedReveal>
