@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+﻿import { Link } from 'react-router-dom';
 import { Activity, Globe, Mail } from 'lucide-react';
 
 const cols = [
@@ -88,7 +88,7 @@ export function Footer() {
 
         <div style={{ borderTop: '1px solid rgba(44,62,80,.08)', paddingTop: 28, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
           <div style={{ fontSize: 9, fontFamily: 'monospace', opacity: .22, letterSpacing: '0.1em' }}>
-            © {new Date().getFullYear()} ECO-ELEMENT BIOTECHNOLOGIES. ALL RIGHTS RESERVED.
+            © {new Date().getFullYear()} ООО «ЭКО-ЭЛЕМЕНТ». Все права защищены.
           </div>
           <div style={{ display: 'flex', gap: 28 }}>
             {['SECURITY_ENFORCEMENT', 'BIO_ETHICS_POLICY'].map((t) => (
