@@ -92,12 +92,12 @@ export function HeroSection() {
             >
 
 
-              <img
-                src={HERO_IMAGE}
-                alt="Краб — источник хитозана EcoElement"
-                style={{ width: '100%', height: 'clamp(260px, 45vw, 640px)', objectFit: 'contain', filter: 'brightness(1.02) contrast(1.02)', display: 'block' }}
-                referrerPolicy="no-referrer"
-              />
+                            {/* Баннер от дизайнера: /public/images/hero-banner.jpg (1920x900 desktop / 750x750 mobile) */}
+              <div style={{ width: '100%', height: 'clamp(260px, 45vw, 640px)', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(135deg, #EBF0FA 0%, #FFFFFF 50%, #EBF0FA 100%)' }}>
+                <div style={{ textAlign: 'center', opacity: 0.3 }}>
+                  <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.3em', textTransform: 'uppercase', color: 'var(--color-muted)' }}>БАННЕР 1920×900</div>
+                </div>
+              </div>
 
               {/* HUD overlay */}
               <div style={{ position: 'absolute', inset: 0, padding: 40, zIndex: 3, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', pointerEvents: 'none' }}>

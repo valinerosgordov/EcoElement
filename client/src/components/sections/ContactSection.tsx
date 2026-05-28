@@ -8,7 +8,7 @@ export function ContactSection() {
   const [form, setForm] = useState({ name: '', phone: '', message: '' });
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(false);
+  const [submitError, setSubmitError] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -84,6 +84,11 @@ export function ContactSection() {
                   <Button type="submit" variant="primary" size="lg" arrow className="w-full" disabled={loading}>
                     {loading ? 'Отправка...' : 'Отправить'}
                   </Button>
+                  {submitError && (
+                    <p style={{ fontSize: 13, color: 'var(--color-coral)', marginTop: 8, textAlign: 'center' }}>
+                      Не удалось отправить. Попробуйте позже или позвоните нам.
+                    </p>
+                  )}
                 </form>
               )}
             </div>
