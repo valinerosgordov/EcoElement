@@ -30,5 +30,8 @@ appsettings.Development.json
 client/README.md
 *.bak-*
 
-# Локальные превью кандидатов на иллюстрацию краба (не коммитим)
+# Р›РѕРєР°Р»СЊРЅС‹Рµ РїСЂРµРІСЊСЋ РєР°РЅРґРёРґР°С‚РѕРІ РЅР° РёР»Р»СЋСЃС‚СЂР°С†РёСЋ РєСЂР°Р±Р° (РЅРµ РєРѕРјРјРёС‚РёРј)
 .crab-candidates/
+
+# Production secrets - never commit
+appsettings.json

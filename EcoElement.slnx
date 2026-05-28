@@ -5,4 +5,7 @@
     <Project Path="src/EcoElement.Domain/EcoElement.Domain.csproj" />
     <Project Path="src/EcoElement.Infrastructure/EcoElement.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/EcoElement.Tests/EcoElement.Tests.csproj" />
+  </Folder>
 </Solution>
