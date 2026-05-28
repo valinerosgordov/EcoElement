@@ -12,7 +12,7 @@ export function ContactSection() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
+    setSubmitError(false); setLoading(true);
     try {
       await fetch('/api/inquiries', {
         method: 'POST',
@@ -21,8 +21,7 @@ export function ContactSection() {
       });
       setSubmitted(true);
       setForm({ name: '', phone: '', message: '' });
-    } catch { /* */ }
-    setLoading(false);
+    } catch { setSubmitError(true); } finally { setLoading(false); }
   };
 
   const inputCls = "w-full px-4 py-3 rounded-md border border-line-strong bg-surface text-ink text-[14px] placeholder:text-subtle focus:border-mint-deep focus:ring-2 focus:ring-mint-deep/20 outline-none transition-all";
