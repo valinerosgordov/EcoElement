@@ -10,6 +10,7 @@ import { DarkCtaSection }       from '../components/sections/DarkCtaSection';
 import { ConsultationSection }  from '../components/sections/ConsultationSection';
 import { TestimonialsSection }  from '../components/sections/TestimonialsSection';
 import { CertificatesSection }  from '../components/sections/CertificatesSection';
+import { CompanyTimelineSection } from '../components/sections/CompanyTimelineSection';
 import { ContactSection }       from '../components/sections/ContactSection';
 
 export function HomePage() {
@@ -20,6 +21,7 @@ export function HomePage() {
       <WhatIsSection />
       <ProductsSection />
       <StatsSection />
+      <CompanyTimelineSection />
       <BenefitsSection />
       <AudienceSection />
       <TechnologySection />

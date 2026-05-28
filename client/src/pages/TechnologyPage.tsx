@@ -1,4 +1,4 @@
-import { AnimatedReveal } from '../components/shared/AnimatedReveal';
+﻿import { AnimatedReveal } from '../components/shared/AnimatedReveal';
 
 const techSteps = [
   {
@@ -29,7 +29,7 @@ const INK   = '#2C3E50';
 const MUTED = '#5C7080';
 const BG    = '#EBF5F9';
 const ACC   = '#ADC9D6';
-const RED   = '#C8171C';
+const RED   = '#E8B4BC';
 
 export function TechnologyPage() {
   return (

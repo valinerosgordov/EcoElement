@@ -41,7 +41,7 @@ export function Footer() {
 
           {/* Brand */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-            <div style={{ color: "#C8171C", fontWeight: 900, letterSpacing: "0.15em" }}>ECO-ELEMENT</div>
+            <div style={{ color: "#E8B4BC", fontWeight: 900, letterSpacing: "0.15em" }}>ECO-ELEMENT</div>
             <p style={{ fontSize: 13, opacity: .38, lineHeight: 1.8, fontWeight: 300, maxWidth: 260 }}>
               Разработка и производство высокоэффективных биологически активных комплексов на основе очищенного хитозана. Сибирское качество в каждой молекуле.
             </p>

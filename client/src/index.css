@@ -21,8 +21,8 @@
   --color-accent-dark:  #4D8599;
 
   /* Coral · CTA warm pop */
-  --color-coral:        #C8171C;
-  --color-coral-deep:   #E05A47;
+  --color-coral:        #E8B4BC;
+  --color-coral-deep:   #D4909A;
 
   /* Lines / hairline borders */
   --color-line:          rgba(44, 62, 80, 0.08);
@@ -44,8 +44,8 @@
   --color-border:        rgba(44, 62, 80, 0.08);
   --color-border-dark:   rgba(44, 62, 80, 0.16);
   --color-charcoal:      #0D1F3C;
-  --color-warm:          #C8171C;
-  --color-gold:          #C8171C;
+  --color-warm:          #E8B4BC;
+  --color-gold:          #E8B4BC;
 
   /* Fonts */
   --font-display: 'Space Grotesk', 'Inter Tight', system-ui, sans-serif;

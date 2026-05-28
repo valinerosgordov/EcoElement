@@ -8,7 +8,7 @@ import { useCartStore } from '../../store/useCartStore';
 const navItems = [
   { label: 'Продукты',   href: '/products' },
   { label: 'Блог',       href: '/blog' },
-  { label: 'Врачам',     href: '/doctors' },
+  { label: 'Для врачей',     href: '/doctors' },
   { label: 'Технология', href: '/technology' },
   { label: 'Отзывы',     href: '/reviews' },
   { label: 'Доставка',   href: '/delivery' },
@@ -42,8 +42,9 @@ export function Header() {
 
           {/* Logo */}
           <Link to="/" className="flex items-center gap-3 no-underline group" aria-label="EcoElement">
-            <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 22, fontWeight: 900, letterSpacing: '0.12em', color: '#C8171C', lineHeight: 1, textTransform: 'uppercase' }}>
+            <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 22, fontWeight: 900, letterSpacing: '0.12em', color: '#E8B4BC', lineHeight: 1, textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: 6 }}>
               ECO-ELEMENT
+                          <span style={{ fontSize: 16, color: '#E8B4BC' }}>♥</span>
             </div>
           </Link>
 
