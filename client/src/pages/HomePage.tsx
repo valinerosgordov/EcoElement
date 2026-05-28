@@ -21,6 +21,7 @@ export function HomePage() {
       <ProductsSection />
       <StatsSection />
       <BenefitsSection />
+      <AudienceSection />
       <TechnologySection />
       <DarkCtaSection />
       <ConsultationSection />
