@@ -11,8 +11,9 @@ jobs:
       - name: Deploy via SSH
         uses: appleboy/ssh-action@v1
         with:
-          host: 72.56.250.141
-          username: root
+          # Set the DEPLOY_HOST repo variable to the new server IP/host.
+          host: ${{ vars.DEPLOY_HOST || '72.56.250.141' }}
+          username: ${{ vars.DEPLOY_USER || 'root' }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           script: |
             # Fail the deploy on the first error instead of silently continuing and
