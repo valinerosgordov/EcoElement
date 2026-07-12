@@ -12,7 +12,7 @@ public static class InquiryEndpoints
             var result = await service.CreateAsync(dto, ct);
             return result.Match(
                 id => Results.Created($"/api/inquiries/{id}", new { id }),
-                error => Results.Problem(error));
+                error => Results.Problem(detail: error, statusCode: StatusCodes.Status400BadRequest));
         }).WithTags("Inquiries").RequireRateLimiting("public-write");
     }
 }
