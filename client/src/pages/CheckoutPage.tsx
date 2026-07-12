@@ -9,6 +9,17 @@ import type { DeliveryOption, DeliveryPoint } from '../types';
 
 type DeliveryMethod = 'cdek' | 'boxberry' | 'yandex' | 'pickup';
 
+const PROVIDER_BY_METHOD: Record<Exclude<DeliveryMethod, 'pickup'>, string> = {
+  cdek: 'СДЭК',
+  yandex: 'Яндекс',
+  boxberry: 'Boxberry',
+};
+
+function pickOptionForMethod(options: DeliveryOption[], method: DeliveryMethod): DeliveryOption | null {
+  if (method === 'pickup') return null;
+  return options.find(o => o.provider === PROVIDER_BY_METHOD[method]) ?? null;
+}
+
 export function CheckoutPage() {
   const navigate = useNavigate();
   const { isAuthenticated, user } = useAuthStore();
@@ -27,6 +38,7 @@ export function CheckoutPage() {
   const [pickupPoints, setPickupPoints] = useState<DeliveryPoint[]>([]);
   const [selectedPoint, setSelectedPoint] = useState<DeliveryPoint | null>(null);
   const [loadingDelivery, setLoadingDelivery] = useState(false);
+  const [deliveryError, setDeliveryError] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [bonusBalance, setBonusBalance] = useState(0);
@@ -55,22 +67,25 @@ export function CheckoutPage() {
     debounceRef.current = setTimeout(async () => {
       if (cancelled) return;
       setLoadingDelivery(true);
-      try {
-        const [options, cdekPts, bbPts] = await Promise.all([
-          api.delivery.calculate(form.city),
-          api.delivery.getCdekPoints(form.city),
-          api.delivery.getBoxberryPoints(form.city),
-        ]);
-        if (cancelled) return;
-        setDeliveryOptions(options);
-        setPickupPoints([...cdekPts, ...bbPts]);
-        setSelectedOption(options[0] || null);
-      } catch {
-        if (cancelled) return;
-        setDeliveryOptions([]);
-        setPickupPoints([]);
-      }
-      if (!cancelled) setLoadingDelivery(false);
+      setDeliveryError(false);
+      // allSettled: a failing points provider must not wipe successfully
+      // calculated delivery options (and vice versa).
+      const [optionsRes, cdekRes, bbRes] = await Promise.allSettled([
+        api.delivery.calculate(form.city),
+        api.delivery.getCdekPoints(form.city),
+        api.delivery.getBoxberryPoints(form.city),
+      ]);
+      if (cancelled) return;
+      const options = optionsRes.status === 'fulfilled' ? optionsRes.value : [];
+      const cdekPts = cdekRes.status === 'fulfilled' ? cdekRes.value : [];
+      const bbPts = bbRes.status === 'fulfilled' ? bbRes.value : [];
+      setDeliveryOptions(options);
+      setPickupPoints([...cdekPts, ...bbPts]);
+      // Preselect the option matching the currently active delivery method,
+      // not just options[0] (which could belong to a different provider).
+      setSelectedOption(pickOptionForMethod(options, deliveryMethod));
+      setDeliveryError(options.length === 0);
+      setLoadingDelivery(false);
     }, 800);
 
     return () => {
@@ -81,13 +96,8 @@ export function CheckoutPage() {
 
   // Reset selected option when changing delivery method
   useEffect(() => {
-    setSelectedOption(null);
     setSelectedPoint(null);
-    if (deliveryMethod !== 'pickup' && deliveryOptions.length > 0) {
-      const provider = deliveryMethod === 'cdek' ? 'СДЭК' : deliveryMethod === 'yandex' ? 'Яндекс' : 'Boxberry';
-      const first = deliveryOptions.find(o => o.provider === provider);
-      if (first) setSelectedOption(first);
-    }
+    setSelectedOption(pickOptionForMethod(deliveryOptions, deliveryMethod));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [deliveryMethod]);
 
@@ -227,6 +237,12 @@ export function CheckoutPage() {
                 </div>
 
                 {loadingDelivery && <p className="text-[13px] text-warm-gray py-2">Расчёт стоимости...</p>}
+
+                {!loadingDelivery && deliveryError && deliveryMethod !== 'pickup' && (
+                  <p className="text-[13px] text-red-600 py-2">
+                    Не удалось рассчитать доставку для этого города. Проверьте название города или выберите самовывоз.
+                  </p>
+                )}
 
                 {/* Delivery options */}
                 {deliveryMethod !== 'pickup' && deliveryOptions.length > 0 && (
