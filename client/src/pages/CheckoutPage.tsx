@@ -148,6 +148,7 @@ export function CheckoutPage() {
           phone: form.phone,
           comment: [deliveryInfo, form.comment].filter(Boolean).join('\n'),
           bonusToSpend: bonusToSpend > 0 ? bonusToSpend : undefined,
+          deliveryCost,
           items: orderItems,
         });
       } else {
@@ -157,6 +158,7 @@ export function CheckoutPage() {
           email: form.email || undefined,
           shippingAddress: address,
           comment: [deliveryInfo, form.comment].filter(Boolean).join('\n'),
+          deliveryCost,
           items: orderItems,
         });
       }

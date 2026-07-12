@@ -56,30 +56,35 @@ public sealed class OrderService(
             });
         }
 
+        var deliveryCost = Math.Max(0, dto.DeliveryCost);
+
         // Order creation, bonus spend and bonus earn must be atomic: a failure in any
         // step must not leave the user's balance debited without a persisted order
         // (previously the spend ran first with a hardcoded orderId=0, which both
         // violated the BonusTransactions FK and burned bonuses on any later failure).
         return await unitOfWork.ExecuteInTransactionAsync(async token =>
         {
-            order.TotalAmount = subtotal;
+            order.DeliveryCost = deliveryCost;
+            order.TotalAmount = subtotal + deliveryCost;
             var created = await orderRepository.AddAsync(order, token);
 
             decimal bonusUsed = 0;
             if (dto.BonusToSpend > 0)
             {
+                // Bonus spend is capped at a share of the goods subtotal (not delivery).
                 var spendResult = await bonusService.SpendAsync(userId, dto.BonusToSpend, created.Id, subtotal, token);
                 if (!spendResult.IsSuccess)
                     return Result<OrderDto>.Failure(spendResult.Error ?? "Ошибка списания бонусов");
 
                 bonusUsed = dto.BonusToSpend;
-                created.TotalAmount = subtotal - bonusUsed;
                 created.BonusUsed = bonusUsed;
+                created.TotalAmount = subtotal + deliveryCost - bonusUsed;
             }
 
-            // Earn bonuses on order creation (5% of paid amount)
-            await bonusService.EarnAsync(userId, created.Id, created.TotalAmount, token);
-            created.BonusEarned = Math.Round(created.TotalAmount * BonusService.EarnRate, 2);
+            // Earn bonuses on the goods actually paid for — delivery cost excluded.
+            var goodsPaid = subtotal - bonusUsed;
+            await bonusService.EarnAsync(userId, created.Id, goodsPaid, token);
+            created.BonusEarned = Math.Round(goodsPaid * BonusService.EarnRate, 2);
             await orderRepository.UpdateAsync(created, token);
 
             return Result<OrderDto>.Success(MapToDto(created, productMap));
@@ -131,7 +136,9 @@ public sealed class OrderService(
             });
         }
 
-        order.TotalAmount = total;
+        var deliveryCost = Math.Max(0, dto.DeliveryCost);
+        order.DeliveryCost = deliveryCost;
+        order.TotalAmount = total + deliveryCost;
 
         var created = await orderRepository.AddAsync(order, ct);
         return Result<OrderDto>.Success(MapToDto(created, productMap));
@@ -225,6 +232,7 @@ public sealed class OrderService(
             Id = order.Id,
             Status = order.Status.ToString(),
             TotalAmount = order.TotalAmount,
+            DeliveryCost = order.DeliveryCost,
             ShippingAddress = order.ShippingAddress,
             Phone = order.Phone,
             Comment = order.Comment,

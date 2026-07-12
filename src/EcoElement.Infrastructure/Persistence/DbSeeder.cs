@@ -300,6 +300,7 @@ public static class DbSeeder
                 "UserId" INTEGER NULL,
                 "Status" INTEGER NOT NULL DEFAULT 0,
                 "TotalAmount" decimal(10,2) NOT NULL DEFAULT 0,
+                "DeliveryCost" decimal(10,2) NOT NULL DEFAULT 0,
                 "ShippingAddress" TEXT NULL,
                 "Phone" TEXT NULL,
                 "Comment" TEXT NULL,
@@ -315,6 +316,7 @@ public static class DbSeeder
         await EnsureColumnAsync(db, "Orders", "GuestEmail", "TEXT NULL");
         await EnsureColumnAsync(db, "Orders", "BonusUsed", "decimal(10,2) NOT NULL DEFAULT 0");
         await EnsureColumnAsync(db, "Orders", "BonusEarned", "decimal(10,2) NOT NULL DEFAULT 0");
+        await EnsureColumnAsync(db, "Orders", "DeliveryCost", "decimal(10,2) NOT NULL DEFAULT 0");
         await EnsureColumnAsync(db, "Orders", "UpdatedAt", "TEXT NULL");
 
         await db.Database.ExecuteSqlRawAsync("""

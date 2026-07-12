@@ -9,6 +9,7 @@ public sealed class Order
     public User? User { get; set; }
     public OrderStatus Status { get; set; } = OrderStatus.Pending;
     public decimal TotalAmount { get; set; }
+    public decimal DeliveryCost { get; set; }
     public string? ShippingAddress { get; set; }
     public string? Phone { get; set; }
     public string? Comment { get; set; }

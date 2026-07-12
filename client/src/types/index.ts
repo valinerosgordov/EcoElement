@@ -185,6 +185,7 @@ export interface CreateOrderData {
   phone: string;
   comment?: string;
   bonusToSpend?: number;
+  deliveryCost?: number;
   items: { productId: number; quantity: number }[];
 }
 
@@ -194,6 +195,7 @@ export interface CreateGuestOrderData {
   email?: string;
   shippingAddress: string;
   comment?: string;
+  deliveryCost?: number;
   items: { productId: number; quantity: number }[];
 }
 
