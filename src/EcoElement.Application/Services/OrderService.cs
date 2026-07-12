@@ -10,7 +10,8 @@ public sealed class OrderService(
     IOrderRepository orderRepository,
     IProductRepository productRepository,
     IUserRepository userRepository,
-    BonusService bonusService)
+    BonusService bonusService,
+    IUnitOfWork unitOfWork)
 {
     public async Task<Result<OrderDto>> CreateAsync(int userId, CreateOrderDto dto, CancellationToken ct = default)
     {
@@ -55,27 +56,34 @@ public sealed class OrderService(
             });
         }
 
-        // Apply bonus deduction
-        decimal bonusUsed = 0;
-        if (dto.BonusToSpend > 0)
+        // Order creation, bonus spend and bonus earn must be atomic: a failure in any
+        // step must not leave the user's balance debited without a persisted order
+        // (previously the spend ran first with a hardcoded orderId=0, which both
+        // violated the BonusTransactions FK and burned bonuses on any later failure).
+        return await unitOfWork.ExecuteInTransactionAsync(async token =>
         {
-            var spendResult = await bonusService.SpendAsync(userId, dto.BonusToSpend, 0, subtotal, ct);
-            if (!spendResult.IsSuccess)
-                return Result<OrderDto>.Failure(spendResult.Error ?? "Ошибка списания бонусов");
-            bonusUsed = dto.BonusToSpend;
-        }
+            order.TotalAmount = subtotal;
+            var created = await orderRepository.AddAsync(order, token);
 
-        order.TotalAmount = subtotal - bonusUsed;
-        order.BonusUsed = bonusUsed;
+            decimal bonusUsed = 0;
+            if (dto.BonusToSpend > 0)
+            {
+                var spendResult = await bonusService.SpendAsync(userId, dto.BonusToSpend, created.Id, subtotal, token);
+                if (!spendResult.IsSuccess)
+                    return Result<OrderDto>.Failure(spendResult.Error ?? "Ошибка списания бонусов");
 
-        var created = await orderRepository.AddAsync(order, ct);
+                bonusUsed = dto.BonusToSpend;
+                created.TotalAmount = subtotal - bonusUsed;
+                created.BonusUsed = bonusUsed;
+            }
 
-        // Earn bonuses on order creation (5% of paid amount)
-        await bonusService.EarnAsync(userId, created.Id, order.TotalAmount, ct);
-        created.BonusEarned = Math.Round(order.TotalAmount * BonusService.EarnRate, 2);
-        await orderRepository.UpdateAsync(created, ct);
+            // Earn bonuses on order creation (5% of paid amount)
+            await bonusService.EarnAsync(userId, created.Id, created.TotalAmount, token);
+            created.BonusEarned = Math.Round(created.TotalAmount * BonusService.EarnRate, 2);
+            await orderRepository.UpdateAsync(created, token);
 
-        return Result<OrderDto>.Success(MapToDto(created, productMap));
+            return Result<OrderDto>.Success(MapToDto(created, productMap));
+        }, ct);
     }
 
     public async Task<Result<OrderDto>> CreateGuestAsync(CreateGuestOrderDto dto, CancellationToken ct = default)

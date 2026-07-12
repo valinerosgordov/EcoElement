@@ -1,3 +1,4 @@
+using EcoElement.Application.Common;
 using EcoElement.Application.Services;
 using EcoElement.Domain.Interfaces;
 using EcoElement.Infrastructure.Auth;
@@ -26,6 +27,7 @@ public static class InfrastructureExtensions
         services.AddScoped<ISiteTextRepository, SiteTextRepository>();
         services.AddScoped<IBonusRepository, BonusRepository>();
         services.AddScoped<IBlogArticleRepository, BlogArticleRepository>();
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         services.AddScoped<ProductService>();
         services.AddScoped<ReviewService>();
