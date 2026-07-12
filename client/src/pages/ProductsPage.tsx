@@ -81,17 +81,22 @@ export function ProductsPage() {
 
           {loading ? (
             <div className="text-center py-20 text-muted text-[14px]">Загрузка...</div>
-          ) : (
-            <StaggerContainer className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          ) : products.length > 0 ? (
+            // Mount the reveal container only once products are present and key it by
+            // category: a whileInView+once container mounted empty (in the initial
+            // viewport) fires its reveal on the empty grid and leaves the async
+            // products stuck at opacity:0.
+            <StaggerContainer
+              key={activeCategory ?? 'all'}
+              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
+            >
               {products.map((product) => (
                 <motion.div key={product.id} variants={staggerItem}>
                   <ProductCard product={product} />
                 </motion.div>
               ))}
             </StaggerContainer>
-          )}
-
-          {!loading && products.length === 0 && (
+          ) : (
             <div className="text-center py-20 text-muted text-[14px]">
               {catalogState.error ? 'Не удалось загрузить товары' : 'Товары не найдены'}
             </div>

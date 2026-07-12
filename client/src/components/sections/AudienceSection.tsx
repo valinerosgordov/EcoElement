@@ -69,7 +69,7 @@ const audiences: AudienceItem[] = [
 
 export function AudienceSection() {
   return (
-    <section className="py-28 md:py-36 bg-gradient-hero relative overflow-hidden">
+    <section className="py-28 md:py-36 bg-gradient-dark relative overflow-hidden">
       {/* Subtle accent glows */}
       <div className="absolute top-1/3 left-[10%] w-[400px] h-[400px] bg-accent/5 rounded-full blur-[120px]" />
       <div className="absolute bottom-1/4 right-[15%] w-[300px] h-[300px] bg-accent-light/4 rounded-full blur-[100px]" />
