@@ -1,9 +1,9 @@
 using System.Data;
-using System.Security.Cryptography;
-using System.Text;
+using EcoElement.Application.Common;
 using EcoElement.Domain.Entities;
 using EcoElement.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace EcoElement.Infrastructure.Persistence;
@@ -14,6 +14,7 @@ public static class DbSeeder
     {
         using var scope = services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var configuration = scope.ServiceProvider.GetRequiredService<IConfiguration>();
 
         await db.Database.EnsureCreatedAsync();
         await EnsureOperationalSchemaAsync(db);
@@ -22,14 +23,16 @@ public static class DbSeeder
         await SeedDoctorResourcesAsync(db);
         await SeedSiteTextsAsync(db);
 
-        // Seed admin user
+        // Seed admin user. Password comes from config (Admin:Password) so a fresh
+        // environment can set a strong one; falls back to a default for local dev.
         if (!await db.Users.AnyAsync())
         {
-            var adminHash = Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes("admin123")));
+            var adminEmail = configuration["Admin:Email"] ?? "admin@ecoelement.ru";
+            var adminPassword = configuration["Admin:Password"] ?? "admin123";
             db.Users.Add(new User
             {
-                Email = "admin@ecoelement.ru",
-                PasswordHash = adminHash,
+                Email = adminEmail,
+                PasswordHash = PasswordHasher.Hash(adminPassword),
                 FirstName = "Администратор",
                 Role = UserRole.Admin,
             });
