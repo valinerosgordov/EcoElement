@@ -52,6 +52,7 @@ function OrbitalDiagram() {
         r="20"
         fill="currentColor"
         opacity="0.08"
+        initial={{ r: 20, opacity: 0.08 }}
         animate={{ r: [20, 28, 20], opacity: [0.08, 0.14, 0.08] }}
         transition={{ duration: 4, ease: 'easeInOut', repeat: Infinity }}
       />
