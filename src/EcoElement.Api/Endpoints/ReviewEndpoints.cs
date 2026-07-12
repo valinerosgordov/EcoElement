@@ -21,6 +21,6 @@ public static class ReviewEndpoints
             return result.Match(
                 review => Results.Created($"/api/reviews/{review.Id}", review),
                 error => Results.Problem(error));
-        });
+        }).RequireRateLimiting("public-write");
     }
 }

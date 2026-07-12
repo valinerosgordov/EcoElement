@@ -32,10 +32,15 @@ public sealed class ReviewService(IReviewRepository repository)
 
     public async Task<Result<ReviewDto>> CreateAsync(CreateReviewDto dto, CancellationToken ct = default)
     {
+        if (string.IsNullOrWhiteSpace(dto.AuthorName))
+            return Result<ReviewDto>.Failure("Укажите имя");
+        if (string.IsNullOrWhiteSpace(dto.Text))
+            return Result<ReviewDto>.Failure("Отзыв не может быть пустым");
+
         var review = new Review
         {
-            AuthorName = dto.AuthorName,
-            Text = dto.Text,
+            AuthorName = dto.AuthorName.Trim(),
+            Text = dto.Text.Trim(),
             Rating = Math.Clamp(dto.Rating, 1, 5),
             ProductId = dto.ProductId,
             IsApproved = false,

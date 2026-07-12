@@ -13,6 +13,6 @@ public static class InquiryEndpoints
             return result.Match(
                 id => Results.Created($"/api/inquiries/{id}", new { id }),
                 error => Results.Problem(error));
-        }).WithTags("Inquiries");
+        }).WithTags("Inquiries").RequireRateLimiting("public-write");
     }
 }

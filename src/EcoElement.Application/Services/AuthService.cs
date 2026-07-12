@@ -11,12 +11,20 @@ public sealed class AuthService(IUserRepository userRepository)
 {
     public async Task<Result<User>> RegisterAsync(RegisterDto dto, CancellationToken ct = default)
     {
-        if (await userRepository.ExistsAsync(dto.Email, ct))
+        var email = dto.Email?.Trim().ToLowerInvariant() ?? string.Empty;
+        if (!IsValidEmail(email))
+            return Result<User>.Failure("Некорректный email");
+        if (string.IsNullOrWhiteSpace(dto.Password) || dto.Password.Length < 8)
+            return Result<User>.Failure("Пароль должен быть не менее 8 символов");
+        if (string.IsNullOrWhiteSpace(dto.FirstName))
+            return Result<User>.Failure("Укажите имя");
+
+        if (await userRepository.ExistsAsync(email, ct))
             return Result<User>.Failure("Пользователь с таким email уже существует");
 
         var user = new User
         {
-            Email = dto.Email.Trim().ToLowerInvariant(),
+            Email = email,
             PasswordHash = HashPassword(dto.Password),
             FirstName = dto.FirstName.Trim(),
             LastName = dto.LastName?.Trim(),
@@ -25,6 +33,12 @@ public sealed class AuthService(IUserRepository userRepository)
 
         return Result<User>.Success(await userRepository.AddAsync(user, ct));
     }
+
+    private static bool IsValidEmail(string email) =>
+        !string.IsNullOrWhiteSpace(email)
+        && System.Net.Mail.MailAddress.TryCreate(email, out var parsed)
+        && parsed.Address == email
+        && parsed.Host.Contains('.');
 
     public async Task<Result<User>> LoginAsync(LoginDto dto, CancellationToken ct = default)
     {
