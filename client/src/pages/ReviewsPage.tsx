@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { AnimatedReveal } from '../components/shared/AnimatedReveal';
 import { Button } from '../components/ui/Button';
-import { api } from '../services/api';
+import { api, ApiError } from '../services/api';
 import type { Review } from '../types';
 
 function StarRating({
@@ -47,6 +47,7 @@ export function ReviewsPage() {
   const [formData, setFormData] = useState({ authorName: '', text: '', rating: 5 });
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [submitError, setSubmitError] = useState('');
 
   useEffect(() => {
     api.reviews.getAll()
@@ -62,13 +63,17 @@ export function ReviewsPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
+    setSubmitError('');
     try {
       await api.reviews.submit({ ...formData, productId: null });
       setSubmitted(true);
       setShowForm(false);
       setFormData({ authorName: '', text: '', rating: 5 });
-    } catch { /* */ }
-    setSubmitting(false);
+    } catch (err) {
+      setSubmitError(err instanceof ApiError ? err.message : 'Не удалось отправить отзыв. Попробуйте позже.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const inputCls = "w-full px-4 py-3 rounded-md border border-line-strong bg-surface text-ink text-[14px] placeholder:text-subtle focus:border-mint-deep focus:ring-2 focus:ring-mint-deep/20 outline-none transition-all";
@@ -132,6 +137,7 @@ export function ReviewsPage() {
                       className={`${inputCls} resize-none`}
                     />
                   </div>
+                  {submitError && <p className="text-red-600 text-[13px]">{submitError}</p>}
                   <Button type="submit" arrow disabled={submitting}>
                     {submitting ? 'Отправка...' : 'Отправить отзыв'}
                   </Button>

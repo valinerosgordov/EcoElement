@@ -92,6 +92,9 @@ export function CheckoutPage() {
       cancelled = true;
       if (debounceRef.current !== null) clearTimeout(debounceRef.current);
     };
+    // deliveryMethod is intentionally read but not a trigger: the method-change
+    // effect below re-selects when the method changes without a new city fetch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form.city]);
 
   // Reset selected option when changing delivery method

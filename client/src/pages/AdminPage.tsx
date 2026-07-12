@@ -3,7 +3,7 @@ import { Navigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Button } from '../components/ui/Button';
 import { useAuthStore } from '../store/useAuthStore';
-import { api } from '../services/api';
+import { api, ApiError } from '../services/api';
 import { AdminBlogPanel } from './admin/AdminBlogPanel';
 import type { Dashboard, AdminOrder, Product, Review, User } from '../types';
 import { ProductCategory } from '../types';
@@ -100,7 +100,9 @@ export function AdminPage() {
       }
       setEditingProduct(null);
       api.admin.getProducts().then(setProducts);
-    } catch { /* */ }
+    } catch (err) {
+      alert(err instanceof ApiError ? `Не удалось сохранить товар: ${err.message}` : 'Не удалось сохранить товар');
+    }
   };
 
   const handleApproveReview = async (id: number) => {

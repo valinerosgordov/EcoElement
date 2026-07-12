@@ -13,7 +13,55 @@ function getAuthHeaders(): HeadersInit {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-async function tryRefreshToken(): Promise<boolean> {
+/** Error carrying the HTTP status and the server-provided message (Result error /
+ *  ProblemDetails detail), so forms can show the real reason instead of a generic one. */
+export class ApiError extends Error {
+  readonly status: number;
+  readonly body?: unknown;
+  constructor(status: number, message: string, body?: unknown) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.body = body;
+  }
+}
+
+async function parseError(response: Response): Promise<ApiError> {
+  let message = `Ошибка сервера (${response.status})`;
+  let body: unknown;
+  try {
+    const text = await response.text();
+    if (text) {
+      try { body = JSON.parse(text); } catch { body = text; }
+      const record = typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : null;
+      const serverMessage =
+        typeof body === 'string' ? body :
+        (record?.error as string | undefined) ??
+        (record?.detail as string | undefined) ??
+        (record?.title as string | undefined) ??
+        null;
+      if (serverMessage) message = serverMessage;
+    }
+  } catch { /* fall back to the generic message */ }
+  return new ApiError(response.status, message, body);
+}
+
+async function parseBody<T>(response: Response): Promise<T> {
+  if (response.status === 204) return undefined as T;
+  if (!response.headers.get('content-type')?.includes('application/json')) return undefined as T;
+  return response.json();
+}
+
+let refreshPromise: Promise<boolean> | null = null;
+
+function tryRefreshToken(): Promise<boolean> {
+  // Single-flight: concurrent 401s must share ONE refresh call. Otherwise each
+  // spends the rotating refresh token and all but one request gets logged out.
+  refreshPromise ??= doRefreshToken().finally(() => { refreshPromise = null; });
+  return refreshPromise;
+}
+
+async function doRefreshToken(): Promise<boolean> {
   const refreshToken = localStorage.getItem('refreshToken');
   if (!refreshToken) return false;
 
@@ -57,18 +105,14 @@ async function request<T>(url: string, options: RequestInit = {}, auth = false):
         ...getAuthHeaders(),
       };
       const retryResponse = await fetch(`${BASE_URL}${url}`, { ...options, headers: retryHeaders });
-      if (!retryResponse.ok) throw new Error(`HTTP ${retryResponse.status}`);
-      if (retryResponse.status === 204) return undefined as T;
-      if (!retryResponse.headers.get('content-type')?.includes('application/json')) return undefined as T;
-      return retryResponse.json();
+      if (!retryResponse.ok) throw await parseError(retryResponse);
+      return parseBody<T>(retryResponse);
     }
-    throw new Error('Unauthorized');
+    throw new ApiError(401, 'Требуется вход в аккаунт');
   }
 
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  if (response.status === 204) return undefined as T;
-  if (!response.headers.get('content-type')?.includes('application/json')) return undefined as T;
-  return response.json();
+  if (!response.ok) throw await parseError(response);
+  return parseBody<T>(response);
 }
 
 function fetchJson<T>(url: string, auth = false): Promise<T> {

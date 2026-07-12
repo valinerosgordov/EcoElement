@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { SectionHeading } from '../ui/SectionHeading';
 import { AnimatedReveal } from '../shared/AnimatedReveal';
 import { Button } from '../ui/Button';
+import { api } from '../../services/api';
 
 export function ContactSection() {
   const [form, setForm] = useState({ name: '', phone: '', message: '' });
@@ -14,11 +15,7 @@ export function ContactSection() {
     e.preventDefault();
     setSubmitError(false); setLoading(true);
     try {
-      await fetch('/api/inquiries', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
-      });
+      await api.inquiries.submit(form);
       setSubmitted(true);
       setForm({ name: '', phone: '', message: '' });
     } catch { setSubmitError(true); } finally { setLoading(false); }

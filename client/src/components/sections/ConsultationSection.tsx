@@ -2,24 +2,26 @@
 import { motion } from 'framer-motion';
 import { AnimatedReveal } from '../shared/AnimatedReveal';
 import { Button } from '../ui/Button';
+import { api, ApiError } from '../../services/api';
 
 export function ConsultationSection() {
   const [form, setForm] = useState({ name: '', phone: '' });
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    setError('');
     try {
-      await fetch('/api/inquiries', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, message: 'Запрос на консультацию' }),
-      });
+      await api.inquiries.submit({ ...form, message: 'Запрос на консультацию' });
       setSent(true);
-    } catch { /* */ }
-    setLoading(false);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Не удалось отправить заявку. Попробуйте позже.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const inputCls = "w-full px-4 py-3 rounded-md border border-line-strong bg-surface text-ink text-[14px] placeholder:text-subtle focus:border-mint-deep focus:ring-2 focus:ring-mint-deep/20 outline-none transition-all";
@@ -84,6 +86,7 @@ export function ConsultationSection() {
                     onChange={e => setForm({...form, phone: e.target.value})}
                     className={`${inputCls} tabular-nums`}
                   />
+                  {error && <p className="text-red-600 text-[13px]">{error}</p>}
                   <Button type="submit" variant="primary" size="lg" arrow className="w-full" disabled={loading}>
                     {loading ? 'Отправка...' : 'Получить консультацию'}
                   </Button>
