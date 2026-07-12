@@ -21,7 +21,7 @@ var connectionString = builder.Configuration.GetConnectionString("Default")
     ?? "Data Source=ecoelement.db";
 
 builder.Services.AddInfrastructure(connectionString);
-builder.Services.AddHealthChecks();
+builder.Services.AddHealthChecks().AddCheck<EcoElement.Api.DbHealthCheck>("database");
 builder.Services.AddOpenApi();
 
 // JWT Authentication
@@ -123,6 +123,15 @@ app.MapHealthChecks("/health");
 // SPA fallback — serve index.html for client-side routes
 app.MapFallbackToFile("index.html");
 
-await DbSeeder.SeedAsync(app.Services);
+try
+{
+    await DbSeeder.SeedAsync(app.Services);
+}
+catch (Exception ex)
+{
+    // Don't let a seeding/schema failure crash the whole host (which also serves the
+    // SPA). The app starts; /health reports the database as unhealthy for monitoring.
+    app.Logger.LogCritical(ex, "Database seeding failed on startup — check schema/connection. /health will report unhealthy.");
+}
 
 app.Run();
