@@ -1,68 +1,84 @@
-﻿import { Link } from 'react-router-dom';
-import { Activity, Globe, Mail } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Send, MessageCircle, Instagram } from 'lucide-react';
 
-const cols = [
+const cols: { title: string; links: [string, string][] }[] = [
   {
     title: 'Продукция',
     links: [
       ['Энтеросорбенты', '/products'],
-      ['Гели и Спреи',   '/products'],
-      ['Косметика',      '/products'],
+      ['Гели и спреи', '/products'],
+      ['Косметика', '/products'],
       ['Здоровое питание', '/products'],
     ],
   },
   {
     title: 'Поддержка',
     links: [
-      ['Блог',              '/blog'],
-      ['Для врачей',        '/doctors'],
-      ['Доставка и оплата',   '/delivery'],
-      ['Сертификаты',         '/technology'],
-      ['Вопросы и ответы',    '/technology'],
-      ['Партнёрская программа', '/'],
+      ['Блог', '/blog'],
+      ['Для врачей', '/doctors'],
+      ['Доставка', '/delivery'],
+      ['Отзывы', '/reviews'],
+    ],
+  },
+  {
+    title: 'Правовая информация',
+    links: [
+      ['Политика конфиденциальности', '/legal/privacy'],
+      ['Согласие на обработку персональных данных', '/legal/consent'],
+      ['Публичная оферта', '/legal/offer'],
     ],
   },
 ];
 
 export function Footer() {
   return (
-    <footer
-      style={{
-        borderTop: '1px solid rgba(44,62,80,.1)',
-        background: 'rgba(255,255,255,.2)',
-        backdropFilter: 'blur(8px)',
-        position: 'relative',
-        zIndex: 10,
-      }}
-    >
-      <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 py-20">
-        <div style={{ gap: 48, marginBottom: 56 }}
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4">
+    <footer className="relative z-10 border-t border-line bg-surface-soft">
+      <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
+        {/* Giant brand wordmark */}
+        <div
+          aria-hidden="true"
+          className="select-none font-display font-extrabold leading-none tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-primary via-primary to-primary-light pt-14 pb-8"
+          style={{ fontSize: 'clamp(3rem, 13vw, 11rem)' }}
+        >
+          ECO-ELEMENT
+        </div>
 
-          {/* Brand */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-            <div style={{ color: "#E8B4BC", fontWeight: 900, letterSpacing: "0.15em" }}>ECO-ELEMENT</div>
-            <p style={{ fontSize: 13, opacity: .38, lineHeight: 1.8, fontWeight: 300, maxWidth: 260 }}>
-              Разработка и производство высокоэффективных биологически активных комплексов на основе очищенного хитозана. Сибирское качество в каждой молекуле.
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-x-8 gap-y-12 pb-16">
+          {/* Brand blurb */}
+          <div className="col-span-2 md:col-span-3 lg:col-span-2 flex flex-col gap-5">
+            <span className="font-display text-lg font-bold uppercase tracking-wide text-accent">ECO-ELEMENT</span>
+            <p className="text-muted text-[13px] leading-relaxed max-w-xs">
+              Разработка и производство высокоэффективных биологически активных комплексов на основе
+              супрамолекулярных комплексов хитозана. Сибирское качество в каждой молекуле.
             </p>
-            <div style={{ display: 'flex', gap: 16, opacity: .4 }}>
-              <Globe size={18} style={{ cursor: 'pointer' }} />
-              <Mail size={18} style={{ cursor: 'pointer' }} />
-              <Activity size={18} style={{ cursor: 'pointer' }} />
+            <div className="flex gap-3">
+              {[
+                { Icon: Send, href: 'https://t.me/', label: 'Telegram' },
+                { Icon: MessageCircle, href: 'https://wa.me/', label: 'WhatsApp' },
+                { Icon: Instagram, href: 'https://instagram.com/', label: 'Instagram' },
+              ].map(({ Icon, href, label }) => (
+                <a
+                  key={label}
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={label}
+                  className="w-9 h-9 rounded-full flex items-center justify-center text-primary bg-primary/8 hover:bg-primary hover:text-white transition-colors"
+                >
+                  <Icon size={17} />
+                </a>
+              ))}
             </div>
           </div>
 
-          {/* Link cols */}
+          {/* Link columns */}
           {cols.map(({ title, links }) => (
-            <div key={title}>
-              <div style={{ fontSize: 9, fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.38em', color: 'var(--color-accent-dark)', marginBottom: 20 }}>
-                {title}
-              </div>
-              <ul style={{ listStyle: 'none', padding: 0, display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div key={title} className={title === 'Правовая информация' ? 'col-span-2 md:col-span-1' : ''}>
+              <div className="text-[12px] font-semibold uppercase tracking-[0.14em] text-ink mb-4">{title}</div>
+              <ul className="list-none p-0 flex flex-col gap-2.5">
                 {links.map(([label, href]) => (
                   <li key={label}>
-                    <Link to={href} className="footer-link no-underline"
-                    >
+                    <Link to={href} className="no-underline text-muted text-[13px] leading-snug hover:text-accent transition-colors">
                       {label}
                     </Link>
                   </li>
@@ -72,32 +88,34 @@ export function Footer() {
           ))}
 
           {/* Contacts */}
-          <div>
-            <div style={{ fontSize: 9, fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.38em', color: 'var(--color-accent-dark)', marginBottom: 20 }}>
-              Офис
+          <div className="col-span-2 md:col-span-3 lg:col-span-5 border-t border-line pt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+            <div>
+              <div className="text-[12px] font-semibold uppercase tracking-[0.14em] text-ink mb-3">Представитель в Москве</div>
+              <p className="text-muted text-[13px] leading-relaxed">Окружной проезд 15к2</p>
             </div>
-            <div style={{ fontSize: 12, fontWeight: 700, opacity: .38, lineHeight: 2.2, color: 'var(--color-ink)' }}>
-              г. Новосибирск,<br />
-              <br />
-              Инновационный центр.<br />
-              <a href="tel:+79853949091" style={{ color: 'inherit', textDecoration: 'none' }}>+7 (985) 394-90-91</a><br />
-              <a href="mailto:ecoelement@inbox.ru" style={{ color: 'inherit', textDecoration: 'none' }}>ecoelement@inbox.ru</a>
+            <div>
+              <div className="text-[12px] font-semibold uppercase tracking-[0.14em] text-ink mb-3">Производство</div>
+              <p className="text-muted text-[13px] leading-relaxed">
+                Изготовитель: Новосибирск,<br />Фабричная 55, оф. 813<br />Производство: Новосибирск, Северная 4
+              </p>
+            </div>
+            <div>
+              <div className="text-[12px] font-semibold uppercase tracking-[0.14em] text-ink mb-3">Режим работы</div>
+              <p className="text-muted text-[13px] leading-relaxed">Пн–Пт: 10:00–19:00<br />Сб–Вс: выходной</p>
+            </div>
+            <div>
+              <div className="text-[12px] font-semibold uppercase tracking-[0.14em] text-ink mb-3">Контакты</div>
+              <p className="text-muted text-[13px] leading-relaxed">
+                <a href="tel:+79853949091" className="no-underline text-muted hover:text-accent">+7 (985) 394-90-91</a><br />
+                <a href="tel:+79858770058" className="no-underline text-muted hover:text-accent">+7 (985) 877-00-58</a><br />
+                <a href="mailto:ecoelement@inbox.ru" className="no-underline text-muted hover:text-accent">ecoelement@inbox.ru</a>
+              </p>
             </div>
           </div>
         </div>
 
-        <div style={{ borderTop: '1px solid rgba(44,62,80,.08)', paddingTop: 28, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-          <div style={{ fontSize: 9, fontFamily: 'monospace', opacity: .22, letterSpacing: '0.1em' }}>
-            © {new Date().getFullYear()} ООО «ЭКО-ЭЛЕМЕНТ». Все права защищены.
-          </div>
-          <div style={{ display: 'flex', gap: 28 }}>
-            {['SECURITY_ENFORCEMENT', 'BIO_ETHICS_POLICY'].map((t) => (
-              <span key={t} style={{ fontSize: 9, fontFamily: 'monospace', opacity: .22, cursor: 'pointer', letterSpacing: '0.1em', transition: 'opacity .2s' }}
-              >
-                {t}
-              </span>
-            ))}
-          </div>
+        <div className="border-t border-line py-6 text-subtle text-[12px]">
+          © {new Date().getFullYear()} ООО «ЭКО-ЭЛЕМЕНТ». Все права защищены.
         </div>
       </div>
     </footer>

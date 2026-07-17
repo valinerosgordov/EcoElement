@@ -8,8 +8,7 @@ import { useCartStore } from '../../store/useCartStore';
 const navItems = [
   { label: 'Продукты',   href: '/products' },
   { label: 'Блог',       href: '/blog' },
-  { label: 'Для врачей',     href: '/doctors' },
-  { label: 'Технология', href: '/technology' },
+  { label: 'Для врачей', href: '/doctors' },
   { label: 'Отзывы',     href: '/reviews' },
   { label: 'Доставка',   href: '/delivery' },
 ];
@@ -41,11 +40,16 @@ export function Header() {
         <div className="flex items-center justify-between h-16 lg:h-20">
 
           {/* Logo */}
-          <Link to="/" className="flex items-center gap-3 no-underline group" aria-label="EcoElement">
-            <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 22, fontWeight: 900, letterSpacing: '0.12em', color: '#E8B4BC', lineHeight: 1, textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: 6 }}>
+          <Link to="/" className="flex items-center gap-4 no-underline group" aria-label="EcoElement">
+            <span
+              className="font-display"
+              style={{ fontSize: 22, fontWeight: 800, letterSpacing: '0.02em', color: 'var(--color-accent)', lineHeight: 1, textTransform: 'uppercase' }}
+            >
               ECO-ELEMENT
-                          <span style={{ fontSize: 16, color: '#E8B4BC' }}>♥</span>
-            </div>
+            </span>
+            <span className="hidden md:block text-subtle text-[11px] leading-[1.25] max-w-[140px] pl-4 border-l border-line-strong">
+              Сибирское качество<br />в каждой молекуле
+            </span>
           </Link>
 
           {/* Desktop nav */}
@@ -56,18 +60,9 @@ export function Header() {
                 <Link
                   key={item.label}
                   to={item.href}
-                  className="nav-link no-underline"
-                  style={{
-                    fontSize: 10,
-                    fontWeight: 900,
-                    letterSpacing: '0.3em',
-                    textTransform: 'uppercase',
-                    padding: '8px 18px',
-                    borderLeft: '1px solid var(--color-line-strong)',
-                    color: active ? 'var(--color-accent-dark)' : 'var(--color-muted)',
-                    opacity: active ? 1 : 0.7,
-                    transition: 'color .2s, opacity .2s',
-                  }}
+                  className={`no-underline px-4 py-2 text-[15px] font-medium rounded-full transition-colors ${
+                    active ? 'text-accent' : 'text-ink/80 hover:text-accent'
+                  }`}
                 >
                   {item.label}
                 </Link>
@@ -76,69 +71,44 @@ export function Header() {
           </nav>
 
           {/* Right cluster */}
-          <div className="flex items-center gap-2">
-            {/* Session indicator — desktop only */}
-            <div className="hidden xl:flex flex-col items-end mr-3">
-              <div style={{ fontSize: 8, fontFamily: 'monospace', opacity: .25, textTransform: 'uppercase', letterSpacing: '0.2em' }}>
-                Global_Protocol
-              </div>
-              <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--color-accent-dark)' }}>
-                ACTIVE_SESSION: 4.0.1
-              </div>
-            </div>
+          <div className="flex items-center gap-1.5">
+            {/* Cart icon + count badge */}
+            <button
+              onClick={toggleCart}
+              className="relative w-10 h-10 flex items-center justify-center rounded-full text-ink hover:text-accent transition-colors"
+              aria-label="Корзина"
+            >
+              <svg className="w-[22px] h-[22px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4H6zM3 6h18M16 10a4 4 0 0 1-8 0" />
+              </svg>
+              {cartItems > 0 && (
+                <span
+                  className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-accent text-white text-[11px] font-semibold flex items-center justify-center"
+                >
+                  {cartItems}
+                </span>
+              )}
+            </button>
 
             {/* Auth */}
             {isAuthenticated ? (
               <Link
                 to="/cabinet"
-                className="hidden sm:flex w-9 h-9 items-center justify-center rounded-full no-underline header-icon-btn"
+                className="hidden sm:flex w-10 h-10 items-center justify-center rounded-full no-underline text-ink hover:text-accent transition-colors"
                 title={user?.firstName}
               >
-                <svg className="w-[17px] h-[17px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.4}>
+                <svg className="w-[21px] h-[21px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                 </svg>
               </Link>
             ) : (
               <Link
                 to="/login"
-                className="hidden sm:inline-flex no-underline"
-                style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.2em', fontWeight: 900, padding: '8px 16px', color: 'var(--color-muted)', transition: 'color .2s' }}
+                className="hidden sm:inline-flex no-underline text-[15px] font-medium text-ink/80 hover:text-accent px-3 py-2 transition-colors"
               >
                 Войти
               </Link>
             )}
-
-            {/* Cart */}
-            <button
-              onClick={toggleCart}
-              className="btn-dark"
-              style={{
-                padding: '10px 22px',
-                borderRadius: 40,
-                fontSize: 10,
-                letterSpacing: '0.28em',
-                textTransform: 'uppercase',
-                position: 'relative',
-                boxShadow: '0 8px 28px rgba(255,127,109,.15)',
-              }}
-              aria-label="Корзина"
-            >
-              КОРЗИНА ({cartItems})
-              {cartItems > 0 && (
-                <span
-                  className="animate-pulse-glow"
-                  style={{
-                    position: 'absolute', top: -3, right: -3,
-                    width: 14, height: 14, background: 'var(--color-coral)',
-                    borderRadius: '50%', fontSize: 8,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    color: '#fff',
-                  }}
-                >
-                  !
-                </span>
-              )}
-            </button>
 
             {/* Mobile hamburger */}
             <button

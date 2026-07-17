@@ -23,6 +23,7 @@ import { CabinetPage } from './pages/CabinetPage';
 import { CheckoutPage } from './pages/CheckoutPage';
 import { OrderSuccessPage } from './pages/OrderSuccessPage';
 import { AdminPage } from './pages/AdminPage';
+import { LegalPage } from './pages/LegalPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ControlBar } from './components/layout/ControlBar';
 import { useAuthStore } from './store/useAuthStore';
@@ -70,6 +71,7 @@ export default function App() {
               <Route path="/checkout" element={<CheckoutPage />} />
               <Route path="/order-success" element={<OrderSuccessPage />} />
               <Route path="/admin" element={<AdminPage />} />
+              <Route path="/legal/:doc" element={<LegalPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
             {!isAdmin && <Footer />}
