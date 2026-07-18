@@ -33,6 +33,9 @@ public sealed class OrderService(
             ShippingAddress = dto.ShippingAddress,
             Phone = dto.Phone,
             Comment = dto.Comment,
+            AgreePersonalData = dto.AgreePersonalData,
+            AgreeOffer = dto.AgreeOffer,
+            ConsentGivenAt = DateTime.UtcNow,
         };
 
         decimal subtotal = 0;
@@ -116,6 +119,9 @@ public sealed class OrderService(
             Comment = dto.Comment,
             GuestName = dto.Name,
             GuestEmail = dto.Email,
+            AgreePersonalData = dto.AgreePersonalData,
+            AgreeOffer = dto.AgreeOffer,
+            ConsentGivenAt = DateTime.UtcNow,
         };
 
         decimal total = 0;

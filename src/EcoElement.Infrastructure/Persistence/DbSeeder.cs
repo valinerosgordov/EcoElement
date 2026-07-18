@@ -317,6 +317,9 @@ public static class DbSeeder
                 "GuestEmail" TEXT NULL,
                 "BonusUsed" decimal(10,2) NOT NULL DEFAULT 0,
                 "BonusEarned" decimal(10,2) NOT NULL DEFAULT 0,
+                "AgreePersonalData" INTEGER NOT NULL DEFAULT 0,
+                "AgreeOffer" INTEGER NOT NULL DEFAULT 0,
+                "ConsentGivenAt" TEXT NULL,
                 "CreatedAt" TEXT NOT NULL,
                 "UpdatedAt" TEXT NULL
             );
@@ -326,6 +329,9 @@ public static class DbSeeder
         await EnsureColumnAsync(db, "Orders", "BonusUsed", "decimal(10,2) NOT NULL DEFAULT 0");
         await EnsureColumnAsync(db, "Orders", "BonusEarned", "decimal(10,2) NOT NULL DEFAULT 0");
         await EnsureColumnAsync(db, "Orders", "DeliveryCost", "decimal(10,2) NOT NULL DEFAULT 0");
+        await EnsureColumnAsync(db, "Orders", "AgreePersonalData", "INTEGER NOT NULL DEFAULT 0");
+        await EnsureColumnAsync(db, "Orders", "AgreeOffer", "INTEGER NOT NULL DEFAULT 0");
+        await EnsureColumnAsync(db, "Orders", "ConsentGivenAt", "TEXT NULL");
         await EnsureColumnAsync(db, "Orders", "UpdatedAt", "TEXT NULL");
 
         await db.Database.ExecuteSqlRawAsync("""
@@ -333,9 +339,6 @@ public static class DbSeeder
                 "Id" INTEGER NOT NULL CONSTRAINT "PK_OrderItems" PRIMARY KEY AUTOINCREMENT,
                 "OrderId" INTEGER NOT NULL,
                 "ProductId" INTEGER NOT NULL,
-                "ProductName" TEXT NOT NULL,
-                "ProductSlug" TEXT NULL,
-                "ProductImage" TEXT NULL,
                 "Quantity" INTEGER NOT NULL,
                 "UnitPrice" decimal(10,2) NOT NULL
             );
@@ -352,6 +355,16 @@ public static class DbSeeder
                 "CreatedAt" TEXT NOT NULL
             );
             """);
+
+        // Indexes on FK / hot-filter columns — the EF model auto-creates these, but the
+        // raw-SQL path (used for DBs bootstrapped before a table joined the model) omits
+        // them, leaving GetByUserId / GetApproved / category filters as full scans.
+        await db.Database.ExecuteSqlRawAsync("""CREATE INDEX IF NOT EXISTS "IX_Products_Category" ON "Products" ("Category");""");
+        await db.Database.ExecuteSqlRawAsync("""CREATE INDEX IF NOT EXISTS "IX_Reviews_ProductId_IsApproved" ON "Reviews" ("ProductId", "IsApproved");""");
+        await db.Database.ExecuteSqlRawAsync("""CREATE INDEX IF NOT EXISTS "IX_Orders_UserId" ON "Orders" ("UserId");""");
+        await db.Database.ExecuteSqlRawAsync("""CREATE INDEX IF NOT EXISTS "IX_Orders_Status" ON "Orders" ("Status");""");
+        await db.Database.ExecuteSqlRawAsync("""CREATE INDEX IF NOT EXISTS "IX_OrderItems_OrderId" ON "OrderItems" ("OrderId");""");
+        await db.Database.ExecuteSqlRawAsync("""CREATE INDEX IF NOT EXISTS "IX_BonusTransactions_UserId" ON "BonusTransactions" ("UserId");""");
     }
 
     private static async Task EnsureColumnAsync(AppDbContext db, string table, string column, string definition)

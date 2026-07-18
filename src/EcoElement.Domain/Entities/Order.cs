@@ -17,6 +17,9 @@ public sealed class Order
     public string? GuestEmail { get; set; }
     public decimal BonusUsed { get; set; }
     public decimal BonusEarned { get; set; }
+    public bool AgreePersonalData { get; set; }
+    public bool AgreeOffer { get; set; }
+    public DateTime? ConsentGivenAt { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? UpdatedAt { get; set; }
 

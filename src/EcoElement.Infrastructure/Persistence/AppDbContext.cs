@@ -126,6 +126,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         {
             entity.Property(e => e.BonusUsed).HasColumnType("decimal(10,2)");
             entity.Property(e => e.BonusEarned).HasColumnType("decimal(10,2)");
+            // Was unconfigured — EnsureCreated and the raw-SQL path produced different column
+            // types for the same DeliveryCost column across environments.
+            entity.Property(e => e.DeliveryCost).HasColumnType("decimal(10,2)");
         });
 
         modelBuilder.Entity<SiteText>(entity =>
