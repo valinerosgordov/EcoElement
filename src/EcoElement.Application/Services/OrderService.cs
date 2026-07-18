@@ -24,6 +24,9 @@ public sealed class OrderService(
         if (dto.Items.Count > 50)
             return Result<OrderDto>.Failure("Слишком много позиций в заказе");
 
+        if (!dto.AgreePersonalData || !dto.AgreeOffer)
+            return Result<OrderDto>.Failure("Необходимо согласие на обработку персональных данных и принятие оферты");
+
         var order = new Order
         {
             UserId = userId,
@@ -101,6 +104,9 @@ public sealed class OrderService(
 
         if (dto.Items.Count > 50)
             return Result<OrderDto>.Failure("Слишком много позиций в заказе");
+
+        if (!dto.AgreePersonalData || !dto.AgreeOffer)
+            return Result<OrderDto>.Failure("Необходимо согласие на обработку персональных данных и принятие оферты");
 
         var order = new Order
         {

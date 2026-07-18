@@ -186,6 +186,8 @@ export interface CreateOrderData {
   comment?: string;
   bonusToSpend?: number;
   deliveryCost?: number;
+  agreePersonalData?: boolean;
+  agreeOffer?: boolean;
   items: { productId: number; quantity: number }[];
 }
 
@@ -196,6 +198,8 @@ export interface CreateGuestOrderData {
   shippingAddress: string;
   comment?: string;
   deliveryCost?: number;
+  agreePersonalData?: boolean;
+  agreeOffer?: boolean;
   items: { productId: number; quantity: number }[];
 }
 

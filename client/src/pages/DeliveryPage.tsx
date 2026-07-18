@@ -8,16 +8,16 @@ import { api } from '../services/api';
 import type { DeliveryOption, DeliveryPoint } from '../types';
 
 const faq = [
-  { q: 'Какие сроки доставки по Москве?', a: 'Доставка СДЭК по Москве — 1-2 рабочих дня. Boxberry — 2-3 рабочих дня.' },
+  { q: 'Какие сроки доставки по Москве?', a: 'Доставка СДЭК по Москве — 1–2 рабочих дня. Dalli — 1–3 рабочих дня.' },
   { q: 'Можно ли вернуть товар?', a: 'Да, возврат возможен в течение 14 дней с момента получения при сохранении товарного вида и упаковки.' },
-  { q: 'Есть ли бесплатная доставка?', a: 'Бесплатная доставка при заказе от 5 000 ₽.' },
-  { q: 'Как отследить заказ?', a: 'После отправки вы получите трек-номер. Отслеживание на сайте СДЭК или Boxberry.' },
+  { q: 'Куда доставляет Dalli?', a: 'Dalli — курьерская доставка по Москве, Санкт-Петербургу, Московской и Ленинградской областям.' },
+  { q: 'Как отследить заказ?', a: 'После отправки вы получите трек-номер. Отслеживание на сайте выбранной службы доставки.' },
 ];
 
 const methods = [
   { title: 'СДЭК', desc: 'Курьерская доставка и пункты выдачи. 1–7 дней в зависимости от региона.', price: 'от 200 ₽' },
-  { title: 'Boxberry', desc: 'Более 10 000 пунктов выдачи по России. Доставка 2–10 дней.', price: 'от 150 ₽' },
-  { title: 'Бесплатная доставка', desc: 'При заказе от 5 000 ₽ — доставка за наш счёт любым способом.', price: '0 ₽' },
+  { title: 'Яндекс', desc: 'Более 10 000 пунктов выдачи по России. Доставка 2–10 дней.', price: 'от 150 ₽' },
+  { title: 'Dalli', desc: 'Курьерская доставка по Москве, СПб, Московской и Ленинградской областям.', price: 'от 370 ₽' },
 ];
 
 const payments = [
@@ -38,18 +38,12 @@ export function DeliveryPage() {
     if (!city.trim()) return;
     setLoading(true);
     setSearched(true);
-    try {
-      const [opts, cdekPts, bbPts] = await Promise.all([
-        api.delivery.calculate(city),
-        api.delivery.getCdekPoints(city),
-        api.delivery.getBoxberryPoints(city),
-      ]);
-      setOptions(opts);
-      setPoints([...cdekPts, ...bbPts]);
-    } catch {
-      setOptions([]);
-      setPoints([]);
-    }
+    const [optsRes, cdekRes] = await Promise.allSettled([
+      api.delivery.calculate(city),
+      api.delivery.getCdekPoints(city),
+    ]);
+    setOptions(optsRes.status === 'fulfilled' ? optsRes.value : []);
+    setPoints(cdekRes.status === 'fulfilled' ? cdekRes.value : []);
     setLoading(false);
   };
 
@@ -73,7 +67,7 @@ export function DeliveryPage() {
             Доставка и оплата
           </h1>
           <p className="text-muted text-[16px] mt-5 max-w-xl leading-relaxed">
-            СДЭК и Boxberry по всей России.
+            СДЭК, Яндекс и Dalli по всей России.
           </p>
         </div>
       </section>

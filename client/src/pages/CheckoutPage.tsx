@@ -7,12 +7,12 @@ import { useCartStore } from '../store/useCartStore';
 import { api } from '../services/api';
 import type { DeliveryOption, DeliveryPoint } from '../types';
 
-type DeliveryMethod = 'cdek' | 'boxberry' | 'yandex' | 'pickup';
+type DeliveryMethod = 'cdek' | 'yandex' | 'dalli' | 'pickup';
 
 const PROVIDER_BY_METHOD: Record<Exclude<DeliveryMethod, 'pickup'>, string> = {
   cdek: 'СДЭК',
   yandex: 'Яндекс',
-  boxberry: 'Boxberry',
+  dalli: 'Dalli',
 };
 
 function pickOptionForMethod(options: DeliveryOption[], method: DeliveryMethod): DeliveryOption | null {
@@ -39,6 +39,8 @@ export function CheckoutPage() {
   const [selectedPoint, setSelectedPoint] = useState<DeliveryPoint | null>(null);
   const [loadingDelivery, setLoadingDelivery] = useState(false);
   const [deliveryError, setDeliveryError] = useState(false);
+  const [agreePdn, setAgreePdn] = useState(false);
+  const [agreeOffer, setAgreeOffer] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [bonusBalance, setBonusBalance] = useState(0);
@@ -70,17 +72,15 @@ export function CheckoutPage() {
       setDeliveryError(false);
       // allSettled: a failing points provider must not wipe successfully
       // calculated delivery options (and vice versa).
-      const [optionsRes, cdekRes, bbRes] = await Promise.allSettled([
+      const [optionsRes, cdekRes] = await Promise.allSettled([
         api.delivery.calculate(form.city),
         api.delivery.getCdekPoints(form.city),
-        api.delivery.getBoxberryPoints(form.city),
       ]);
       if (cancelled) return;
       const options = optionsRes.status === 'fulfilled' ? optionsRes.value : [];
       const cdekPts = cdekRes.status === 'fulfilled' ? cdekRes.value : [];
-      const bbPts = bbRes.status === 'fulfilled' ? bbRes.value : [];
       setDeliveryOptions(options);
-      setPickupPoints([...cdekPts, ...bbPts]);
+      setPickupPoints(cdekPts);
       // Preselect the option matching the currently active delivery method,
       // not just options[0] (which could belong to a different provider).
       setSelectedOption(pickOptionForMethod(options, deliveryMethod));
@@ -126,6 +126,11 @@ export function CheckoutPage() {
       return;
     }
 
+    if (!agreePdn || !agreeOffer) {
+      setError('Подтвердите согласие на обработку персональных данных и условия оферты');
+      return;
+    }
+
     setSubmitting(true);
 
     const address = deliveryMethod === 'pickup' && selectedPoint
@@ -149,6 +154,8 @@ export function CheckoutPage() {
           comment: [deliveryInfo, form.comment].filter(Boolean).join('\n'),
           bonusToSpend: bonusToSpend > 0 ? bonusToSpend : undefined,
           deliveryCost,
+          agreePersonalData: agreePdn,
+          agreeOffer,
           items: orderItems,
         });
       } else {
@@ -159,6 +166,8 @@ export function CheckoutPage() {
           shippingAddress: address,
           comment: [deliveryInfo, form.comment].filter(Boolean).join('\n'),
           deliveryCost,
+          agreePersonalData: agreePdn,
+          agreeOffer,
           items: orderItems,
         });
       }
@@ -227,8 +236,8 @@ export function CheckoutPage() {
                 <div className="flex gap-2 mb-4">
                   {([
                     { key: 'cdek' as const, label: 'СДЭК' },
-                    { key: 'boxberry' as const, label: 'Boxberry' },
                     { key: 'yandex' as const, label: 'Яндекс' },
+                    { key: 'dalli' as const, label: 'Dalli' },
                     { key: 'pickup' as const, label: 'Пункт выдачи' },
                   ]).map((m) => (
                     <button key={m.key} type="button" onClick={() => setDeliveryMethod(m.key)}
@@ -253,7 +262,7 @@ export function CheckoutPage() {
                 {deliveryMethod !== 'pickup' && deliveryOptions.length > 0 && (
                   <div className="space-y-2 mb-4">
                     {deliveryOptions
-                      .filter(o => deliveryMethod === 'cdek' ? o.provider === 'СДЭК' : deliveryMethod === 'yandex' ? o.provider === 'Яндекс' : o.provider === 'Boxberry')
+                      .filter(o => o.provider === PROVIDER_BY_METHOD[deliveryMethod])
                       .map((opt, i) => (
                       <label key={i} className={`flex items-center justify-between p-3 rounded-[12px] border cursor-pointer transition-colors ${
                         selectedOption === opt ? 'border-primary bg-primary/5' : 'border-border hover:border-border-dark'
@@ -341,7 +350,25 @@ export function CheckoutPage() {
                   className={`${inputClass} resize-none`} placeholder="Пожелания к заказу" />
               </div>
 
-              <Button type="submit" className="w-full" size="lg" disabled={submitting}>
+              {/* Consent — required to place an order */}
+              <div className="space-y-2.5">
+                <label className="flex items-start gap-2.5 cursor-pointer">
+                  <input type="checkbox" checked={agreePdn} onChange={(e) => setAgreePdn(e.target.checked)} className="accent-accent mt-0.5 w-4 h-4 shrink-0" />
+                  <span className="text-[12px] text-warm-gray leading-snug">
+                    Я соглашаюсь на обработку персональных данных и с условиями{' '}
+                    <Link to="/legal/privacy" target="_blank" className="text-primary hover:underline">политики конфиденциальности</Link>
+                  </span>
+                </label>
+                <label className="flex items-start gap-2.5 cursor-pointer">
+                  <input type="checkbox" checked={agreeOffer} onChange={(e) => setAgreeOffer(e.target.checked)} className="accent-accent mt-0.5 w-4 h-4 shrink-0" />
+                  <span className="text-[12px] text-warm-gray leading-snug">
+                    Я принимаю условия{' '}
+                    <Link to="/legal/offer" target="_blank" className="text-primary hover:underline">оферты</Link>
+                  </span>
+                </label>
+              </div>
+
+              <Button type="submit" variant="primary" className="w-full" size="lg" disabled={submitting || !agreePdn || !agreeOffer}>
                 {submitting ? 'Оформление...' : `Оформить заказ — ${total.toLocaleString('ru-RU')} ₽`}
               </Button>
             </form>

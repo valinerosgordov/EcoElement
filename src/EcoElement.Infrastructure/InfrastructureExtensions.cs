@@ -42,6 +42,7 @@ public static class InfrastructureExtensions
         services.AddHttpClient<CdekService>();
         services.AddHttpClient<BoxberryService>();
         services.AddHttpClient<YandexDeliveryService>();
+        services.AddScoped<DalliService>();
         services.AddHttpClient<BlogArticleParser>();
 
         return services;

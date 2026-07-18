@@ -9,7 +9,7 @@ public static class DeliveryEndpoints
     {
         var group = app.MapGroup("/api/delivery").WithTags("Delivery");
 
-        group.MapGet("/calculate", async (string city, decimal? weight, CdekService cdek, BoxberryService boxberry, YandexDeliveryService yandex, ILoggerFactory loggerFactory, CancellationToken ct) =>
+        group.MapGet("/calculate", async (string city, decimal? weight, CdekService cdek, YandexDeliveryService yandex, DalliService dalli, ILoggerFactory loggerFactory, CancellationToken ct) =>
         {
             if (string.IsNullOrWhiteSpace(city))
                 return Results.BadRequest(new { error = "Не указан город доставки" });
@@ -37,8 +37,8 @@ public static class DeliveryEndpoints
 
             var results = await Task.WhenAll(
                 SafeCalculateAsync("CDEK", t => cdek.CalculateAsync(city, w / 1000, t)),
-                SafeCalculateAsync("Boxberry", t => boxberry.CalculateAsync(city, w, t)),
-                SafeCalculateAsync("Yandex", t => yandex.CalculateAsync(city, w / 1000, t)));
+                SafeCalculateAsync("Yandex", t => yandex.CalculateAsync(city, w / 1000, t)),
+                SafeCalculateAsync("Dalli", t => dalli.CalculateAsync(city, w / 1000, t)));
 
             var options = results.SelectMany(r => r).ToList();
             return Results.Ok(options);
