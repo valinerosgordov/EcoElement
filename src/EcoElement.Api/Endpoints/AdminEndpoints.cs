@@ -56,6 +56,8 @@ public static class AdminEndpoints
                 ShortDescription = dto.ShortDescription,
                 Description = dto.Description,
                 Category = dto.Category,
+                ActionDescription = dto.ActionDescription,
+                Indications = dto.Indications,
                 Ingredients = dto.Ingredients,
                 UsageInstructions = dto.UsageInstructions,
                 ImageUrls = dto.ImageUrls ?? [],
@@ -79,6 +81,8 @@ public static class AdminEndpoints
             product.ShortDescription = dto.ShortDescription;
             product.Description = dto.Description;
             product.Category = dto.Category;
+            product.ActionDescription = dto.ActionDescription;
+            product.Indications = dto.Indications;
             product.Ingredients = dto.Ingredients;
             product.UsageInstructions = dto.UsageInstructions;
             product.ImageUrls = dto.ImageUrls ?? [];

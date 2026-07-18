@@ -50,6 +50,8 @@ public static class DbSeeder
                 ShortDescription = "Большая упаковка натурального энтеросорбента на основе хитозана. Выводит токсины и поддерживает регенерацию органов ЖКТ.",
                 Description = "Энтеросорбент-регенерант в большой упаковке 600 мл — оптимальный объём для длительных курсов детоксикации, снижения веса или поддержки при хронической интоксикации. Натуральные амино-сахара низкой и высокой молекулярной массы обволакивают слизистую желудка, нормализуют кислотность и связывают вредные вещества по всему ЖКТ. При ферментативном распаде образуется глюкозамин — строительный материал для восстановления тканей и органов. Безопасен для беременных и детей с 1 года.",
                 Category = ProductCategory.Health,
+                ActionDescription = "Хитозан и амино-сахары обволакивают слизистую желудочно-кишечного тракта, связывают и выводят экзо- и эндотоксины, соли тяжёлых металлов и продукты метаболизма, не нарушая полезную микрофлору. При ферментативном распаде образуется глюкозамин — строительный материал для восстановления тканей.",
+                Indications = "• острая и хроническая интоксикация;\n• острая кишечная инфекция;\n• пищевая и лекарственная аллергия;\n• заболевания печени и почек;\n• профилактика при неблагоприятной экологии.",
                 Ingredients = "Питьевая вода, хитозан (гликозаминогликаны), карбонат кальция, карбонат магния, пектин, бета-глюкан, растительные пищевые волокна, фруктовые органические кислоты",
                 UsageInstructions = "Концентрат разводят в тёплой воде. Для детокса и иммунитета — 15–20 мл дважды в день курсом 30 дней. При хронической интоксикации — 20 мл 3 раза в день 2 месяца и более.",
                 ImageUrls = new List<string> { "/products/sorbent-600.jpg" },
@@ -285,6 +287,10 @@ public static class DbSeeder
         await EnsureColumnAsync(db, "Reviews", "UserId", "INTEGER NULL");
         await EnsureColumnAsync(db, "Reviews", "IsApproved", "INTEGER NOT NULL DEFAULT 1");
         await EnsureColumnAsync(db, "Reviews", "CreatedAt", "TEXT NOT NULL DEFAULT '2026-01-01T00:00:00Z'");
+
+        // Products is EF EnsureCreated-managed; add v2 detail columns for existing DBs.
+        await EnsureColumnAsync(db, "Products", "ActionDescription", "TEXT NULL");
+        await EnsureColumnAsync(db, "Products", "Indications", "TEXT NULL");
 
         await db.Database.ExecuteSqlRawAsync("""
             CREATE TABLE IF NOT EXISTS "SiteTexts" (

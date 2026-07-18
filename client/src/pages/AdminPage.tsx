@@ -298,11 +298,32 @@ export function AdminPage() {
                     onChange={(e) => setEditingProduct({ ...editingProduct, description: e.target.value })}
                     className="w-full px-4 py-2.5 rounded-xl border border-sage/40 bg-offwhite text-sm focus:outline-none focus:border-forest resize-none"
                   />
+                  <textarea
+                    placeholder="Действие"
+                    rows={2}
+                    value={editingProduct.actionDescription || ''}
+                    onChange={(e) => setEditingProduct({ ...editingProduct, actionDescription: e.target.value })}
+                    className="w-full px-4 py-2.5 rounded-xl border border-sage/40 bg-offwhite text-sm focus:outline-none focus:border-forest resize-none"
+                  />
+                  <textarea
+                    placeholder="Показания"
+                    rows={2}
+                    value={editingProduct.indications || ''}
+                    onChange={(e) => setEditingProduct({ ...editingProduct, indications: e.target.value })}
+                    className="w-full px-4 py-2.5 rounded-xl border border-sage/40 bg-offwhite text-sm focus:outline-none focus:border-forest resize-none"
+                  />
                   <input
                     placeholder="Состав"
                     value={editingProduct.ingredients || ''}
                     onChange={(e) => setEditingProduct({ ...editingProduct, ingredients: e.target.value })}
                     className="w-full px-4 py-2.5 rounded-xl border border-sage/40 bg-offwhite text-sm focus:outline-none focus:border-forest"
+                  />
+                  <textarea
+                    placeholder="Инструкция по применению"
+                    rows={2}
+                    value={editingProduct.usageInstructions || ''}
+                    onChange={(e) => setEditingProduct({ ...editingProduct, usageInstructions: e.target.value })}
+                    className="w-full px-4 py-2.5 rounded-xl border border-sage/40 bg-offwhite text-sm focus:outline-none focus:border-forest resize-none"
                   />
                   <input
                     placeholder="URL изображения"

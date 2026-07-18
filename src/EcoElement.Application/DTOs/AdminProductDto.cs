@@ -9,6 +9,8 @@ public sealed record AdminCreateProductDto
     public string? ShortDescription { get; init; }
     public required string Description { get; init; }
     public ProductCategory Category { get; init; }
+    public string? ActionDescription { get; init; }
+    public string? Indications { get; init; }
     public string? Ingredients { get; init; }
     public string? UsageInstructions { get; init; }
     public List<string>? ImageUrls { get; init; }

@@ -5,6 +5,8 @@ export interface Product {
   shortDescription: string;
   description: string;
   category: ProductCategory;
+  actionDescription?: string | null;
+  indications?: string | null;
   ingredients: string;
   usageInstructions: string;
   imageUrls: string[];

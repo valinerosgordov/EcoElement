@@ -167,9 +167,11 @@ export function ProductDetailPage() {
                   В корзину
                 </Button>
 
-                {/* Detail tabs (Действие/Показания need dedicated product fields — backend TODO) */}
+                {/* Detail tabs — renders only tabs that have content */}
                 <ProductTabs
                   tabs={[
+                    product.actionDescription ? { label: 'Действие', content: product.actionDescription } : null,
+                    product.indications ? { label: 'Показания', content: product.indications } : null,
                     product.ingredients ? { label: 'Состав', content: product.ingredients } : null,
                     product.usageInstructions ? { label: 'Инструкция', content: product.usageInstructions } : null,
                   ].filter((t): t is { label: string; content: string } => t !== null)}
