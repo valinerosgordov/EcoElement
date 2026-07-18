@@ -4,7 +4,7 @@ import { Button } from '../components/ui/Button';
 import { AddressInput } from '../components/ui/AddressInput';
 import { useAuthStore } from '../store/useAuthStore';
 import { useCartStore } from '../store/useCartStore';
-import { api } from '../services/api';
+import { api, ApiError } from '../services/api';
 import type { DeliveryOption, DeliveryPoint } from '../types';
 
 type DeliveryMethod = 'cdek' | 'yandex' | 'dalli' | 'pickup';
@@ -178,8 +178,10 @@ export function CheckoutPage() {
         replace: true,
         state: { orderId: createdOrder.id, total: createdOrder.totalAmount },
       });
-    } catch {
-      setError('Ошибка при оформлении заказа');
+    } catch (err) {
+      // Surface the real reason (insufficient bonuses, unavailable product, missing
+      // consent, etc.) instead of a generic message.
+      setError(err instanceof ApiError ? err.message : 'Ошибка при оформлении заказа');
     } finally {
       setSubmitting(false);
     }

@@ -1,3 +1,4 @@
+using System.Globalization;
 using EcoElement.Application.DTOs;
 using Microsoft.Extensions.Configuration;
 
@@ -16,7 +17,9 @@ public sealed class DalliService(IConfiguration config)
         ["москв", "санкт-петербург", "спб", "петербург", "московск", "ленинградск"];
 
     private readonly decimal _baseRate =
-        decimal.TryParse(config["Dalli:BaseRate"], out var rate) ? rate : 370m;
+        decimal.TryParse(config["Dalli:BaseRate"], NumberStyles.Number, CultureInfo.InvariantCulture, out var rate)
+            ? rate
+            : 370m;
 
     public Task<List<DeliveryOptionDto>> CalculateAsync(string cityName, decimal weightKg, CancellationToken ct = default)
     {

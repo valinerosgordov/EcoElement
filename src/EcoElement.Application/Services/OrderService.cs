@@ -171,7 +171,7 @@ public sealed class OrderService(
 
         var dtos = new List<AdminOrderDto>(orders.Count);
         foreach (var order in orders)
-            dtos.Add(await MapToAdminDto(order, productMap, ct));
+            dtos.Add(MapToAdminDto(order, productMap));
 
         return Result<List<AdminOrderDto>>.Success(dtos);
     }
@@ -188,7 +188,7 @@ public sealed class OrderService(
 
         var products = await productRepository.GetAllIncludingUnavailableAsync(ct);
         var productMap = products.ToDictionary(p => p.Id);
-        return Result<AdminOrderDto>.Success(await MapToAdminDto(order, productMap, ct));
+        return Result<AdminOrderDto>.Success(MapToAdminDto(order, productMap));
     }
 
     public async Task<Result<DashboardDto>> GetDashboardAsync(CancellationToken ct = default)
@@ -203,7 +203,7 @@ public sealed class OrderService(
 
         var recentDtos = new List<AdminOrderDto>();
         foreach (var order in recentOrders.Take(10))
-            recentDtos.Add(await MapToAdminDto(order, productMap, ct));
+            recentDtos.Add(MapToAdminDto(order, productMap));
 
         return Result<DashboardDto>.Success(new DashboardDto
         {
@@ -247,12 +247,12 @@ public sealed class OrderService(
         };
     }
 
-    private async Task<AdminOrderDto> MapToAdminDto(Order order, IReadOnlyDictionary<int, Product> productMap, CancellationToken ct)
+    // order.User is already eager-loaded by the repository (.Include(o => o.User)), so use it
+    // directly instead of a per-order round-trip (was an N+1 over an already-paid Include).
+    private static AdminOrderDto MapToAdminDto(Order order, IReadOnlyDictionary<int, Product> productMap)
     {
         var dto = MapToDto(order, productMap);
-        User? user = order.UserId.HasValue
-            ? await userRepository.GetByIdAsync(order.UserId.Value, ct)
-            : null;
+        User? user = order.User;
 
         var customerName = user is not null
             ? $"{user.FirstName} {user.LastName}".Trim()

@@ -19,7 +19,9 @@ const DOCS: Record<string, LegalDoc> = {
 
 export function LegalPage() {
   const { doc } = useParams<{ doc: string }>();
-  const content = doc ? DOCS[doc] : undefined;
+  // Object.hasOwn guards against inherited members (/legal/toString would otherwise
+  // resolve to Object.prototype.toString and render a blank "found" page).
+  const content = doc && Object.hasOwn(DOCS, doc) ? DOCS[doc] : undefined;
 
   return (
     <main className="min-h-screen bg-bg">
