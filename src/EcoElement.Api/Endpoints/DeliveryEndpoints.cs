@@ -7,7 +7,7 @@ public static class DeliveryEndpoints
 {
     public static void MapDeliveryEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/delivery").WithTags("Delivery");
+        var group = app.MapGroup("/api/delivery").WithTags("Delivery").RequireRateLimiting("delivery");
 
         group.MapGet("/calculate", async (string city, decimal? weight, CdekService cdek, YandexDeliveryService yandex, DalliService dalli, ILoggerFactory loggerFactory, CancellationToken ct) =>
         {

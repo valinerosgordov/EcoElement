@@ -4,6 +4,8 @@ using EcoElement.Api.Endpoints;
 using EcoElement.Infrastructure;
 using EcoElement.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Http.Timeouts;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 
@@ -24,8 +26,15 @@ builder.Services.AddInfrastructure(connectionString);
 builder.Services.AddHealthChecks().AddCheck<EcoElement.Api.DbHealthCheck>("database");
 builder.Services.AddOpenApi();
 
-// JWT Authentication
-var jwtKey = builder.Configuration["Jwt:Key"] ?? "EcoElement_SuperSecret_Key_2026_!@#$%^&*()_Change_In_Production";
+// JWT Authentication. Fail fast in non-Development if the key is missing/weak instead
+// of silently signing tokens with a well-known fallback (which is forgeable).
+var jwtKey = builder.Configuration["Jwt:Key"];
+if (string.IsNullOrWhiteSpace(jwtKey) || jwtKey.Length < 32)
+{
+    if (!builder.Environment.IsDevelopment())
+        throw new InvalidOperationException("Jwt:Key is missing or shorter than 32 chars — set a strong key in configuration.");
+    jwtKey = "EcoElement_Dev_Only_Insecure_Signing_Key_0123456789";
+}
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
@@ -48,10 +57,10 @@ builder.Services.AddAuthorization(options =>
         policy.RequireRole("Admin"));
 });
 
-// Allowed origins come from config (Cors:AllowedOrigins) so a new server/domain is
-// a config change, not a code edit. Falls back to the dev + legacy prod origins.
+// Allowed origins come from config (Cors:AllowedOrigins) so a new server/domain is a
+// config change, not a code edit. Dev fallback only (the old prod IP is decommissioned).
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
-    ?? ["http://localhost:5173", "http://72.56.250.141"];
+    ?? ["http://localhost:5173"];
 builder.Services.AddCors(options =>
 {
     options.AddDefaultPolicy(policy =>
@@ -61,6 +70,23 @@ builder.Services.AddCors(options =>
               .AllowAnyMethod();
     });
 });
+
+// Behind a reverse proxy (nginx on the new server) the real client IP + scheme arrive in
+// X-Forwarded-*. Enable only when Proxy:Enabled=true so a direct bind can't be IP-spoofed.
+if (builder.Configuration.GetValue<bool>("Proxy:Enabled"))
+{
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        options.KnownNetworks.Clear();
+        options.KnownProxies.Clear();
+    });
+}
+
+// Global request-timeout ceiling so no request can hang indefinitely (delivery endpoints
+// still apply their own tighter per-provider budget).
+builder.Services.AddRequestTimeouts(options =>
+    options.DefaultPolicy = new RequestTimeoutPolicy { Timeout = TimeSpan.FromSeconds(30) });
 
 // Rate limiting: protect auth (brute force) and anonymous public writes (spam).
 // Partitioned per client IP; rejected requests get 429.
@@ -94,15 +120,28 @@ builder.Services.AddRateLimiter(options =>
             Window = TimeSpan.FromMinutes(1),
             QueueLimit = 0,
         }));
+
+    // Delivery calc hits paid external APIs — cap it tighter than the global limit.
+    options.AddPolicy("delivery", http =>
+        RateLimitPartition.GetFixedWindowLimiter(ClientKey(http), _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 20,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0,
+        }));
 });
 
 var app = builder.Build();
+
+if (app.Configuration.GetValue<bool>("Proxy:Enabled"))
+    app.UseForwardedHeaders();
 
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
 
+app.UseRequestTimeouts();
 app.UseCors();
 app.UseRateLimiter();
 app.UseStaticFiles();

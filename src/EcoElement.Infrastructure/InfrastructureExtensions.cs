@@ -16,7 +16,7 @@ public static class InfrastructureExtensions
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, string connectionString)
     {
         services.AddDbContext<AppDbContext>(options =>
-            options.UseSqlite(connectionString));
+            options.UseSqlite(connectionString).AddInterceptors(new SqlitePragmaInterceptor()));
 
         services.AddScoped<IProductRepository, ProductRepository>();
         services.AddScoped<IReviewRepository, ReviewRepository>();
@@ -39,11 +39,20 @@ public static class InfrastructureExtensions
         services.AddScoped<BonusService>();
         services.AddScoped<BlogArticleService>();
         services.AddSingleton<JwtTokenService>();
-        services.AddHttpClient<CdekService>();
-        services.AddHttpClient<BoxberryService>();
-        services.AddHttpClient<YandexDeliveryService>();
+
+        // Cap every external HTTP call so one slow provider can't tie up a Kestrel thread
+        // (default HttpClient.Timeout is 100s). Delivery endpoints apply their own budget too.
+        static void ShortTimeout(HttpClient c) => c.Timeout = TimeSpan.FromSeconds(8);
+        services.AddHttpClient<CdekService>(ShortTimeout);
+        services.AddHttpClient<BoxberryService>(ShortTimeout);
+        services.AddHttpClient<YandexDeliveryService>(ShortTimeout);
         services.AddScoped<DalliService>();
-        services.AddHttpClient<BlogArticleParser>();
+        // Blog import fetches attacker-influenced (admin-supplied) URLs — bound time + body size.
+        services.AddHttpClient<BlogArticleParser>(c =>
+        {
+            c.Timeout = TimeSpan.FromSeconds(10);
+            c.MaxResponseContentBufferSize = 5 * 1024 * 1024;
+        });
 
         return services;
     }
