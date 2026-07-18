@@ -8,43 +8,37 @@ import type { Product } from '../types';
 import { useCartStore } from '../store/useCartStore';
 import { api } from '../services/api';
 
-function AccordionItem({ title, children, defaultOpen }: { title: string; children: React.ReactNode; defaultOpen?: boolean }) {
-  const [open, setOpen] = useState(defaultOpen ?? false);
+function ProductTabs({ tabs }: { tabs: { label: string; content: string }[] }) {
+  const [active, setActive] = useState(0);
+  if (tabs.length === 0) return null;
 
   return (
-    <div className="border-b border-border last:border-0">
-      <button
-        onClick={() => setOpen(!open)}
-        className="w-full py-5 flex items-center justify-between text-left group"
-      >
-        <span className="font-body text-sm font-semibold text-charcoal uppercase tracking-wider group-hover:text-accent transition-colors">
-          {title}
-        </span>
-        <motion.svg
-          animate={{ rotate: open ? 180 : 0 }}
-          transition={{ duration: 0.3 }}
-          className="w-4 h-4 text-warm-gray/60 shrink-0"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 9l-7 7-7-7" />
-        </motion.svg>
-      </button>
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.3 }}
-            className="overflow-hidden"
+    <div>
+      <div className="flex flex-wrap gap-2 border-b border-line mb-5">
+        {tabs.map((t, i) => (
+          <button
+            key={t.label}
+            type="button"
+            onClick={() => setActive(i)}
+            className={`px-4 py-2.5 text-[13px] font-medium -mb-px border-b-2 transition-colors ${
+              active === i ? 'border-accent text-accent' : 'border-transparent text-muted hover:text-ink'
+            }`}
           >
-            <div className="pb-6 text-warm-gray text-sm leading-relaxed">
-              {children}
-            </div>
-          </motion.div>
-        )}
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={active}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+          className="text-muted text-[14px] leading-relaxed whitespace-pre-line"
+        >
+          {tabs[active].content}
+        </motion.div>
       </AnimatePresence>
     </div>
   );
@@ -173,19 +167,13 @@ export function ProductDetailPage() {
                   В корзину
                 </Button>
 
-                {/* Accordion */}
-                <div className="border-t border-border">
-                  {product.ingredients && (
-                    <AccordionItem title="Состав" defaultOpen>
-                      {product.ingredients}
-                    </AccordionItem>
-                  )}
-                  {product.usageInstructions && (
-                    <AccordionItem title="Применение">
-                      {product.usageInstructions}
-                    </AccordionItem>
-                  )}
-                </div>
+                {/* Detail tabs (Действие/Показания need dedicated product fields — backend TODO) */}
+                <ProductTabs
+                  tabs={[
+                    product.ingredients ? { label: 'Состав', content: product.ingredients } : null,
+                    product.usageInstructions ? { label: 'Инструкция', content: product.usageInstructions } : null,
+                  ].filter((t): t is { label: string; content: string } => t !== null)}
+                />
               </div>
             </AnimatedReveal>
           </div>
