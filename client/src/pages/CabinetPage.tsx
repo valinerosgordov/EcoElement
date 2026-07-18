@@ -3,7 +3,7 @@ import { Navigate, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Button } from '../components/ui/Button';
 import { useAuthStore } from '../store/useAuthStore';
-import { api } from '../services/api';
+import { api, ApiError } from '../services/api';
 import type { Order } from '../types';
 
 const statusLabels: Record<string, string> = {
@@ -49,6 +49,7 @@ export function CabinetPage() {
   const [tab, setTab] = useState<'orders' | 'bonuses' | 'profile'>('orders');
   const [profileForm, setProfileForm] = useState<ProfileForm | null>(null);
   const [saving, setSaving] = useState(false);
+  const [saveMsg, setSaveMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -69,11 +70,16 @@ export function CabinetPage() {
   const handleProfileSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
+    setSaveMsg(null);
     try {
       await updateProfile(profileValues);
       setProfileForm(null);
-    } catch { /* */ }
-    setSaving(false);
+      setSaveMsg({ ok: true, text: 'Данные сохранены' });
+    } catch (err) {
+      setSaveMsg({ ok: false, text: err instanceof ApiError ? err.message : 'Не удалось сохранить. Попробуйте позже.' });
+    } finally {
+      setSaving(false);
+    }
   };
 
   const inputCls = "w-full px-4 py-3 rounded-md border border-line-strong bg-surface text-ink text-[14px] placeholder:text-subtle focus:border-mint-deep focus:ring-2 focus:ring-mint-deep/20 outline-none transition-all";
@@ -284,8 +290,15 @@ export function CabinetPage() {
                   placeholder="+7 (999) 123-45-67"
                 />
               </div>
+              <div>
+                <label className={labelCls}>Email</label>
+                <input type="email" value={user?.email ?? ''} disabled className={`${inputCls} opacity-60 cursor-not-allowed`} />
+              </div>
+              {saveMsg && (
+                <p className={`text-[13px] ${saveMsg.ok ? 'text-mint-deep' : 'text-red-600'}`}>{saveMsg.text}</p>
+              )}
               <div className="pt-2">
-                <Button type="submit" arrow disabled={saving}>
+                <Button type="submit" variant="primary" arrow disabled={saving}>
                   {saving ? 'Сохранение…' : 'Сохранить'}
                 </Button>
               </div>

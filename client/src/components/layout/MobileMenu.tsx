@@ -6,10 +6,9 @@ import { useAuthStore } from '../../store/useAuthStore';
 
 const menuItems = [
   { label: 'Главная', href: '/' },
-  { label: 'Каталог', href: '/products' },
+  { label: 'Продукты', href: '/products' },
   { label: 'Блог', href: '/blog' },
   { label: 'Для врачей', href: '/doctors' },
-  { label: 'Технология', href: '/technology' },
   { label: 'Отзывы', href: '/reviews' },
   { label: 'Доставка', href: '/delivery' },
 ];
@@ -84,6 +83,7 @@ export function MobileMenu() {
 
             <div className="mt-8 pt-4 border-t border-border px-4">
               <a href="tel:+79853949091" className="block text-sm text-warm-gray no-underline mb-1">+7 (985) 394-90-91</a>
+              <a href="tel:+79858770058" className="block text-sm text-warm-gray no-underline mb-1">+7 (985) 877-00-58</a>
               <a href="mailto:ecoelement@inbox.ru" className="block text-sm text-warm-gray no-underline">ecoelement@inbox.ru</a>
             </div>
           </motion.nav>
