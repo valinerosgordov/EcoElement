@@ -18,7 +18,6 @@ export function Header() {
   const { toggleMobileMenu, mobileMenuOpen } = useUIStore();
   const { isAuthenticated, user } = useAuthStore();
   const cartItems  = useCartStore((s) => s.totalItems);
-  const toggleCart = useCartStore((s) => s.toggleCart);
   const location   = useLocation();
 
   useEffect(() => {
@@ -73,9 +72,9 @@ export function Header() {
           {/* Right cluster */}
           <div className="flex items-center gap-1.5">
             {/* Cart icon + count badge */}
-            <button
-              onClick={toggleCart}
-              className="relative w-10 h-10 flex items-center justify-center rounded-full text-ink hover:text-accent transition-colors"
+            <Link
+              to="/cart"
+              className="relative w-10 h-10 flex items-center justify-center rounded-full text-ink hover:text-accent transition-colors no-underline"
               aria-label="Корзина"
             >
               <svg className="w-[22px] h-[22px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
@@ -88,7 +87,7 @@ export function Header() {
                   {cartItems}
                 </span>
               )}
-            </button>
+            </Link>
 
             {/* Auth */}
             {isAuthenticated ? (
