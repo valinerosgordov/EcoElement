@@ -1,14 +1,13 @@
 ﻿import { motion } from 'framer-motion';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Home, ShoppingBag, Newspaper, FlaskConical, Star, Truck } from 'lucide-react';
+import { Home, ShoppingBag, Newspaper, Star, Truck } from 'lucide-react';
 
 const items = [
-  { path: '/',           icon: Home,         label: 'Главная'  },
-  { path: '/products',   icon: ShoppingBag,  label: 'Продукты'  },
-  { path: '/blog',       icon: Newspaper,    label: 'Блог'  },
-  { path: '/technology', icon: FlaskConical, label: 'Технология'    },
-  { path: '/reviews',    icon: Star,         label: 'Отзывы'   },
-  { path: '/delivery',   icon: Truck,        label: 'Доставка' },
+  { path: '/',         icon: Home,        label: 'Главная'  },
+  { path: '/products', icon: ShoppingBag, label: 'Продукты' },
+  { path: '/blog',     icon: Newspaper,   label: 'Блог'     },
+  { path: '/reviews',  icon: Star,        label: 'Отзывы'   },
+  { path: '/delivery', icon: Truck,       label: 'Доставка' },
 ];
 
 export function ControlBar() {
@@ -56,8 +55,8 @@ export function ControlBar() {
                   background: 'transparent',
                   padding: '4px 12px',
                   borderRadius: 16,
-                  color: active ? '#E8B4BC' : '#2C3E50',
-                  opacity: active ? 1 : 0.35,
+                  color: active ? 'var(--color-accent)' : '#2E3C56',
+                  opacity: active ? 1 : 0.4,
                   transition: 'opacity 0.2s, color 0.2s',
                   position: 'relative',
                   WebkitTapHighlightColor: 'transparent',
@@ -67,8 +66,8 @@ export function ControlBar() {
                 <span
                   style={{
                     fontSize: 10,
-                    fontWeight: 700,
-                    fontFamily: 'Outfit, sans-serif',
+                    fontWeight: 600,
+                    fontFamily: 'Inter, sans-serif',
                     letterSpacing: '0.02em',
                     lineHeight: 1,
                   }}
@@ -85,7 +84,7 @@ export function ControlBar() {
                       transform: 'translateX(-50%)',
                       width: 20,
                       height: 2,
-                      background: '#E8B4BC',
+                      background: 'var(--color-accent)',
                       borderRadius: 1,
                     }}
                   />
