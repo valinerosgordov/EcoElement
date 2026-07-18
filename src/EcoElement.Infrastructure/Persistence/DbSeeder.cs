@@ -5,6 +5,7 @@ using EcoElement.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace EcoElement.Infrastructure.Persistence;
 
@@ -15,6 +16,7 @@ public static class DbSeeder
         using var scope = services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var configuration = scope.ServiceProvider.GetRequiredService<IConfiguration>();
+        var environment = scope.ServiceProvider.GetRequiredService<IHostEnvironment>();
 
         await db.Database.EnsureCreatedAsync();
         await EnsureOperationalSchemaAsync(db);
@@ -23,12 +25,19 @@ public static class DbSeeder
         await SeedDoctorResourcesAsync(db);
         await SeedSiteTextsAsync(db);
 
-        // Seed admin user. Password comes from config (Admin:Password) so a fresh
-        // environment can set a strong one; falls back to a default for local dev.
+        // Seed admin user. Password must be configured (Admin:Password) outside Development —
+        // never fall back to a weak default that would create a trivially-guessable admin.
         if (!await db.Users.AnyAsync())
         {
             var adminEmail = configuration["Admin:Email"] ?? "admin@ecoelement.ru";
-            var adminPassword = configuration["Admin:Password"] ?? "admin123";
+            var adminPassword = configuration["Admin:Password"];
+            if (string.IsNullOrWhiteSpace(adminPassword))
+            {
+                if (!environment.IsDevelopment())
+                    throw new InvalidOperationException(
+                        "Admin:Password is not configured — refusing to seed a default-password admin outside Development.");
+                adminPassword = "admin123";
+            }
             db.Users.Add(new User
             {
                 Email = adminEmail,

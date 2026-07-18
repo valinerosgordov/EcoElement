@@ -47,12 +47,13 @@ public static class InfrastructureExtensions
         services.AddHttpClient<BoxberryService>(ShortTimeout);
         services.AddHttpClient<YandexDeliveryService>(ShortTimeout);
         services.AddScoped<DalliService>();
-        // Blog import fetches attacker-influenced (admin-supplied) URLs — bound time + body size.
+        // Blog import fetches attacker-influenced (admin-supplied) URLs — bound time + body
+        // size and disable auto-redirect so a redirect can't bypass the SSRF host check.
         services.AddHttpClient<BlogArticleParser>(c =>
         {
             c.Timeout = TimeSpan.FromSeconds(10);
             c.MaxResponseContentBufferSize = 5 * 1024 * 1024;
-        });
+        }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 
         return services;
     }
