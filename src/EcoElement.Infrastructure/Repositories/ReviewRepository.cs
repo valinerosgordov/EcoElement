@@ -10,7 +10,7 @@ public sealed class ReviewRepository(AppDbContext db) : IReviewRepository
     public async Task<IReadOnlyList<Review>> GetApprovedAsync(
         int? productId = null, CancellationToken ct = default)
     {
-        var query = db.Reviews.Where(r => r.IsApproved);
+        var query = db.Reviews.AsNoTracking().Where(r => r.IsApproved);
 
         if (productId.HasValue)
             query = query.Where(r => r.ProductId == productId.Value);
@@ -20,7 +20,7 @@ public sealed class ReviewRepository(AppDbContext db) : IReviewRepository
 
     public async Task<IReadOnlyList<Review>> GetAllAsync(CancellationToken ct = default)
     {
-        return await db.Reviews.OrderByDescending(r => r.CreatedAt).ToListAsync(ct);
+        return await db.Reviews.AsNoTracking().OrderByDescending(r => r.CreatedAt).ToListAsync(ct);
     }
 
     public async Task<Review> AddAsync(Review review, CancellationToken ct = default)

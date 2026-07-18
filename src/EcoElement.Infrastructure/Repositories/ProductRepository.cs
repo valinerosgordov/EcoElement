@@ -11,7 +11,7 @@ public sealed class ProductRepository(AppDbContext db) : IProductRepository
     public async Task<IReadOnlyList<Product>> GetAllAsync(
         ProductCategory? category = null, CancellationToken ct = default)
     {
-        var query = db.Products.Where(p => p.IsAvailable);
+        var query = db.Products.AsNoTracking().Where(p => p.IsAvailable);
 
         if (category.HasValue)
             query = query.Where(p => p.Category == category.Value);
@@ -21,12 +21,12 @@ public sealed class ProductRepository(AppDbContext db) : IProductRepository
 
     public async Task<IReadOnlyList<Product>> GetAllIncludingUnavailableAsync(CancellationToken ct = default)
     {
-        return await db.Products.OrderBy(p => p.SortOrder).ThenBy(p => p.Name).ToListAsync(ct);
+        return await db.Products.AsNoTracking().OrderBy(p => p.SortOrder).ThenBy(p => p.Name).ToListAsync(ct);
     }
 
     public async Task<Product?> GetBySlugAsync(string slug, CancellationToken ct = default)
     {
-        return await db.Products.FirstOrDefaultAsync(p => p.Slug == slug, ct);
+        return await db.Products.AsNoTracking().FirstOrDefaultAsync(p => p.Slug == slug, ct);
     }
 
     public async Task<Product?> GetByIdAsync(int id, CancellationToken ct = default)
