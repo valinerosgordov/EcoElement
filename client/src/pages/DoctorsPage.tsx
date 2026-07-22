@@ -1,96 +1,104 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, CalendarDays, ExternalLink, PlayCircle } from 'lucide-react';
+import { CalendarDays, ExternalLink, PlayCircle, UserRound } from 'lucide-react';
 import { BlogArticleCategory } from '../types';
 import type { BlogArticle } from '../types';
 import { api } from '../services/api';
+import { BlogTagPill } from '../components/blog/BlogCard';
+
+type DoctorsTab = 'lectures' | 'research';
 
 function formatDate(value: string | null) {
   if (!value) return 'Без даты';
   return new Date(value).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
-function getVideoEmbedUrl(url: string | null) {
-  if (!url) return null;
-
-  try {
-    const parsed = new URL(url);
-    if (parsed.hostname.includes('youtube.com')) {
-      const id = parsed.searchParams.get('v');
-      return id ? `https://www.youtube.com/embed/${id}` : url;
-    }
-    if (parsed.hostname.includes('youtu.be')) {
-      return `https://www.youtube.com/embed/${parsed.pathname.replace('/', '')}`;
-    }
-    if (parsed.hostname.includes('rutube.ru')) {
-      const match = parsed.pathname.match(/\/video\/([^/]+)/);
-      return match ? `https://rutube.ru/play/embed/${match[1]}` : url;
-    }
-    if (parsed.hostname.includes('vk.com') && parsed.pathname.includes('video_ext')) {
-      return url;
-    }
-  } catch {
-    return null;
-  }
-
-  return null;
+function isLecture(article: BlogArticle) {
+  return Boolean(article.videoUrl) || (article.subcategory ?? '').toLowerCase().includes('лекц');
 }
 
-function DoctorResourceCard({ article, featured = false }: { article: BlogArticle; featured?: boolean }) {
-  const embedUrl = getVideoEmbedUrl(article.videoUrl);
+function isPatent(article: BlogArticle) {
+  const sub = (article.subcategory ?? '').toLowerCase();
+  return sub.includes('патент') || article.title.toLowerCase().startsWith('патент');
+}
 
+function LectureCard({ article }: { article: BlogArticle }) {
   return (
-    <article className={`overflow-hidden rounded-2xl border border-line bg-white ${featured ? 'lg:col-span-2' : ''}`}>
-      <div className={featured ? 'grid grid-cols-1 md:grid-cols-[1.15fr_.85fr]' : ''}>
-        <div className={`relative bg-surface-tint ${featured ? 'min-h-[300px]' : 'aspect-video'}`}>
-          {embedUrl ? (
-            <iframe
-              src={embedUrl}
-              title={article.title}
-              className="h-full w-full"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              allowFullScreen
+    <article className="rounded-3xl bg-[linear-gradient(135deg,#78A6E0_0%,#7DB9E8_45%,#9C92E8_100%)] p-6 shadow-[0_18px_35px_-18px_rgba(46,60,86,0.45)]">
+      <div className="flex flex-col gap-6 lg:flex-row">
+        {/* Video thumb */}
+        <Link
+          to={`/blog/${article.slug}`}
+          className="group relative block aspect-[592/365] shrink-0 overflow-hidden rounded-3xl bg-white/20 lg:w-[36%]"
+        >
+          {article.coverImageUrl ? (
+            <img
+              src={article.coverImageUrl}
+              alt={article.title}
+              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
             />
-          ) : article.coverImageUrl ? (
-            <img src={article.coverImageUrl} alt="" className="h-full w-full object-cover" />
           ) : (
-            <div className="flex h-full w-full items-center justify-center bg-[linear-gradient(135deg,#EBF5F9,#FFFFFF_48%,#DCF0F8)]">
-              <span className="text-[10px] font-black uppercase tracking-[0.32em] text-accent-dark">EcoElement</span>
-            </div>
+            <span className="flex h-full w-full items-center justify-center text-[10px] font-black uppercase tracking-[0.32em] text-white/80">
+              EcoElement
+            </span>
           )}
-          {article.videoUrl && !embedUrl && (
-            <div className="absolute inset-0 flex items-center justify-center bg-ink/15 text-white">
-              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-ink/85 shadow-lg">
-                <PlayCircle size={28} />
+          {article.videoUrl && (
+            <span className="absolute inset-0 flex items-center justify-center">
+              <span className="flex h-20 w-20 items-center justify-center rounded-full bg-white/25 text-white backdrop-blur-sm transition-transform group-hover:scale-110">
+                <PlayCircle size={44} strokeWidth={1.25} />
               </span>
-            </div>
+            </span>
           )}
-          <div className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.16em] text-ink">
-            {article.subcategory || 'Материал'}
-          </div>
-        </div>
+        </Link>
 
-        <div className="flex flex-col justify-between p-6">
-          <div>
-            <div className="mb-4 flex items-center gap-2 text-[12px] text-muted">
-              <CalendarDays size={15} />
-              <span>{formatDate(article.publishedAt ?? article.createdAt)}</span>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[15px] text-white md:text-[17px]">
+              <span className="flex items-center gap-3">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/25">
+                  <CalendarDays size={16} />
+                </span>
+                {formatDate(article.publishedAt ?? article.createdAt)}
+              </span>
+              {article.sourceName && (
+                <span className="flex items-center gap-3">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/25">
+                    <UserRound size={16} />
+                  </span>
+                  {article.sourceName}
+                </span>
+              )}
             </div>
-            <h2 className={`${featured ? 'text-2xl md:text-3xl' : 'text-xl'} font-display font-semibold leading-tight text-ink`}>
-              {article.title}
-            </h2>
-            <p className="mt-4 line-clamp-3 text-[14px] leading-relaxed text-muted">{article.excerpt}</p>
+            <div className="hidden flex-col items-end gap-3 md:flex">
+              {article.tags.slice(0, 3).map((tag) => (
+                <BlogTagPill key={tag} tag={tag} dark />
+              ))}
+            </div>
           </div>
 
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            <Link to={`/blog/${article.slug}`} className="inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2 text-xs font-black uppercase tracking-[0.14em] text-white no-underline hover:bg-coral">
-              Открыть
-              <ArrowUpRight size={15} />
+          <h3 className="mt-5 font-display text-[22px] font-semibold leading-tight text-white md:mt-6 md:text-[28px] md:leading-[1.05] xl:text-[32px]">
+            {article.title}
+          </h3>
+          <p className="mt-3 text-[15px] leading-relaxed text-white/95 line-clamp-3 md:text-[17px]">
+            {article.excerpt}
+          </p>
+
+          <div className="mt-6 flex flex-wrap gap-3 lg:mt-auto lg:pt-6">
+            <Link
+              to={`/blog/${article.slug}`}
+              className="inline-flex h-12 items-center rounded-xl bg-coral px-6 text-[17px] text-white no-underline transition-colors hover:bg-coral-deep"
+            >
+              Подробнее
             </Link>
-            {article.sourceUrl && (
-              <a href={article.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-xs font-semibold text-muted no-underline hover:text-ink">
-                Источник
-                <ExternalLink size={14} />
+            {article.videoUrl && (
+              <a
+                href={article.videoUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex h-12 items-center gap-2 rounded-xl bg-white/20 px-6 text-[17px] text-white no-underline backdrop-blur-sm transition-colors hover:bg-white/30"
+              >
+                Смотреть запись
+                <ExternalLink size={16} />
               </a>
             )}
           </div>
@@ -100,7 +108,67 @@ function DoctorResourceCard({ article, featured = false }: { article: BlogArticl
   );
 }
 
+function ResearchItem({ article }: { article: BlogArticle }) {
+  return (
+    <div className="flex flex-col items-start gap-6">
+      <h3 className="font-display text-[19px] font-semibold leading-snug text-[#3F4F6A] md:text-[24px]">
+        {article.title}
+      </h3>
+      {article.sourceUrl ? (
+        <a
+          href={article.sourceUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex h-12 items-center rounded-xl bg-coral px-6 text-[17px] text-white no-underline transition-colors hover:bg-coral-deep"
+        >
+          Подробнее
+        </a>
+      ) : (
+        <Link
+          to={`/blog/${article.slug}`}
+          className="inline-flex h-12 items-center rounded-xl bg-coral px-6 text-[17px] text-white no-underline transition-colors hover:bg-coral-deep"
+        >
+          Подробнее
+        </Link>
+      )}
+    </div>
+  );
+}
+
+function PatentItem({ article }: { article: BlogArticle }) {
+  return (
+    <div className="flex flex-col items-start gap-6">
+      {article.coverImageUrl && (
+        <div className="aspect-[456/644] w-full overflow-hidden rounded-3xl bg-white shadow-[0_18px_35px_-18px_rgba(46,60,86,0.35)]">
+          <img src={article.coverImageUrl} alt={article.title} className="h-full w-full object-cover" />
+        </div>
+      )}
+      <h3 className="font-display text-[19px] font-semibold leading-snug text-[#3F4F6A] md:text-[24px]">
+        {article.title}
+      </h3>
+      {article.sourceUrl ? (
+        <a
+          href={article.sourceUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex h-12 items-center rounded-xl bg-coral px-6 text-[17px] text-white no-underline transition-colors hover:bg-coral-deep"
+        >
+          Подробнее
+        </a>
+      ) : (
+        <Link
+          to={`/blog/${article.slug}`}
+          className="inline-flex h-12 items-center rounded-xl bg-coral px-6 text-[17px] text-white no-underline transition-colors hover:bg-coral-deep"
+        >
+          Подробнее
+        </Link>
+      )}
+    </div>
+  );
+}
+
 export function DoctorsPage() {
+  const [tab, setTab] = useState<DoctorsTab>('lectures');
   const [state, setState] = useState<{ articles: BlogArticle[]; loading: boolean; error: boolean }>({
     articles: [],
     loading: true,
@@ -109,7 +177,7 @@ export function DoctorsPage() {
 
   useEffect(() => {
     let cancelled = false;
-    api.blog.getArticles({ category: BlogArticleCategory.Doctors, pageSize: 12 })
+    api.blog.getArticles({ category: BlogArticleCategory.Doctors, pageSize: 50 })
       .then((response) => {
         if (!cancelled) setState({ articles: response.articles, loading: false, error: false });
       })
@@ -122,49 +190,112 @@ export function DoctorsPage() {
     };
   }, []);
 
-  const [featured, ...rest] = state.articles;
+  const { lectures, research, patents } = useMemo(() => {
+    const lectureItems = state.articles.filter(isLecture);
+    const patentItems = state.articles.filter((a) => !isLecture(a) && isPatent(a));
+    const researchItems = state.articles.filter((a) => !isLecture(a) && !isPatent(a));
+    return { lectures: lectureItems, research: researchItems, patents: patentItems };
+  }, [state.articles]);
+
+  const tabs: { key: DoctorsTab; label: string }[] = [
+    { key: 'lectures', label: 'Лекции' },
+    { key: 'research', label: 'Исследования' },
+  ];
 
   return (
-    <main className="min-h-screen bg-bg">
-      <section className="border-b border-line bg-white pt-28 md:pt-36">
-        <div className="mx-auto max-w-7xl px-6 pb-12 sm:px-8 lg:px-12">
-          <nav className="mb-8 text-[12px]">
-            <Link to="/" className="text-muted hover:text-ink">Главная</Link>
-            <span className="mx-3 text-line-strongest">/</span>
-            <span className="text-ink">Для врачей</span>
+    <main className="min-h-screen bg-surface-soft">
+      <section className="pt-28 md:pt-36">
+        <div className="mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
+          <nav className="text-[15px] md:text-[17px]">
+            <Link to="/" className="text-[#3F4F6A] no-underline hover:text-accent">Главная</Link>
+            <span className="mx-2 text-[#3F4F6A]">/</span>
+            <span className="text-subtle">Для врачей</span>
           </nav>
-          <div className="flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
-            <div>
-              <p className="mb-4 text-[11px] font-black uppercase tracking-[0.32em] text-accent-dark">Материалы для специалистов</p>
-              <h1 className="font-display text-5xl font-semibold leading-none text-ink md:text-7xl">Для врачей</h1>
-            </div>
-            <p className="max-w-xl text-[16px] leading-relaxed text-muted">
-              Клинические исследования, экспертные видео и рекомендации врачей — всё, что нужно для профессионального применения продуктов EcoElement.
+
+          <div className="mt-10 md:mt-14">
+            <span className="inline-flex items-center rounded-full bg-surface-tint/60 px-4 py-2 text-[14px] leading-none text-[#3F4F6A] md:text-[16px]">
+              Материалы для специалистов
+            </span>
+            <h1 className="mt-3 font-display text-[32px] font-semibold leading-none text-ink md:text-[56px] lg:text-[72px]">
+              Для врачей
+            </h1>
+            <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-[#3F4F6A] md:mt-6 md:text-[18px]">
+              Клинические исследования, экспертные видео и рекомендации врачей — всё, что нужно для
+              профессионального применения продуктов EcoElement.
             </p>
+          </div>
+
+          <div className="mt-8 flex flex-wrap gap-3 md:mt-12">
+            {tabs.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => setTab(item.key)}
+                className={`h-12 rounded-xl px-6 text-[16px] transition-colors md:text-[18px] ${
+                  tab === item.key
+                    ? 'bg-coral text-white'
+                    : 'border border-line bg-white text-[#3F4F6A] hover:border-coral hover:text-coral'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
           </div>
         </div>
       </section>
 
-      <section className="py-10 md:py-14">
+      <section className="py-10 md:py-12">
         <div className="mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
-          {state.loading && <div className="py-24 text-center text-[14px] text-muted">Загрузка...</div>}
+          {state.loading && <div className="py-24 text-center text-[14px] text-muted">Загрузка…</div>}
+
           {!state.loading && state.error && (
-            <div className="rounded-2xl border border-line bg-white p-12 text-center text-muted">
+            <div className="rounded-3xl border border-line bg-white p-12 text-center text-muted">
               Не удалось загрузить материалы
             </div>
           )}
-          {!state.loading && !state.error && state.articles.length === 0 && (
-            <div className="rounded-2xl border border-line bg-white p-12 text-center text-muted">
-              Материалы для врачей пока не добавлены
-            </div>
+
+          {!state.loading && !state.error && tab === 'lectures' && (
+            lectures.length > 0 ? (
+              <div className="space-y-6">
+                {lectures.map((article) => (
+                  <LectureCard key={article.id} article={article} />
+                ))}
+              </div>
+            ) : (
+              <div className="rounded-3xl border border-line bg-white p-12 text-center text-muted">
+                Лекции пока не добавлены
+              </div>
+            )
           )}
-          {!state.loading && !state.error && state.articles.length > 0 && (
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-              <DoctorResourceCard article={featured} featured />
-              {rest.map((article) => (
-                <DoctorResourceCard key={article.id} article={article} />
-              ))}
-            </div>
+
+          {!state.loading && !state.error && tab === 'research' && (
+            <>
+              <h2 className="font-display text-[26px] font-semibold text-ink md:text-[32px]">
+                Наши исследования
+              </h2>
+              {research.length > 0 ? (
+                <div className="mt-8 grid grid-cols-1 gap-x-12 gap-y-12 md:grid-cols-2">
+                  {research.map((article) => (
+                    <ResearchItem key={article.id} article={article} />
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-6 text-[15px] text-muted">Исследования пока не добавлены.</p>
+              )}
+
+              {patents.length > 0 && (
+                <>
+                  <h2 className="mt-16 font-display text-[26px] font-semibold text-ink md:text-[32px]">
+                    Наши патенты
+                  </h2>
+                  <div className="mt-8 grid grid-cols-1 gap-x-12 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+                    {patents.map((article) => (
+                      <PatentItem key={article.id} article={article} />
+                    ))}
+                  </div>
+                </>
+              )}
+            </>
           )}
         </div>
       </section>

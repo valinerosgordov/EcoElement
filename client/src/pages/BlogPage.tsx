@@ -1,109 +1,22 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, CalendarDays, PlayCircle } from 'lucide-react';
 import { BlogArticleCategory } from '../types';
 import type { BlogArticle, BlogArticleCategory as BlogCategoryValue } from '../types';
 import { api } from '../services/api';
+import { BlogCard } from '../components/blog/BlogCard';
 
-const categoryTabs: { label: string; value: BlogCategoryValue }[] = [
+const PAGE_SIZE = 6;
+
+const categoryTabs: { label: string; value: BlogCategoryValue | null }[] = [
+  { label: 'Все', value: null },
   { label: 'Эксперты', value: BlogArticleCategory.Experts },
   { label: 'Полезные материалы', value: BlogArticleCategory.UsefulMaterials },
   { label: 'Для врачей', value: BlogArticleCategory.Doctors },
 ];
 
-const categoryLabels: Record<BlogCategoryValue, string> = {
-  [BlogArticleCategory.Experts]: 'Эксперты',
-  [BlogArticleCategory.UsefulMaterials]: 'Полезные материалы',
-  [BlogArticleCategory.Doctors]: 'Для врачей',
-};
-
-function formatDate(value: string | null) {
-  if (!value) return 'Без даты';
-  return new Date(value).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
-}
-
-function CoverPlaceholder() {
-  return (
-    <div className="flex h-full w-full items-center justify-center bg-[linear-gradient(135deg,#EBF5F9,#FFFFFF_48%,#DCF0F8)]">
-      <span className="text-[10px] font-black uppercase tracking-[0.32em] text-accent-dark">EcoElement</span>
-    </div>
-  );
-}
-
-function ArticleCover({ src, title }: { src: string | null; title: string }) {
-  const [failed, setFailed] = useState(false);
-
-  if (!src || failed) return <CoverPlaceholder />;
-
-  return (
-    <img
-      src={src}
-      alt={title}
-      onError={() => setFailed(true)}
-      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-    />
-  );
-}
-
-function ArticleCard({ article, featured = false }: { article: BlogArticle; featured?: boolean }) {
-  return (
-    <Link
-      to={`/blog/${article.slug}`}
-      className={`group block overflow-hidden rounded-2xl border border-line bg-white no-underline transition-all duration-300 hover:-translate-y-1 hover:border-accent hover:shadow-hover ${
-        featured ? 'lg:col-span-2' : ''
-      }`}
-    >
-      <div className={featured ? 'grid min-h-[360px] grid-cols-1 md:grid-cols-[1.05fr_.95fr]' : ''}>
-        <div className={`relative overflow-hidden bg-surface-tint ${featured ? 'min-h-[260px] md:min-h-full' : 'aspect-[1.25/1]'}`}>
-          <ArticleCover src={article.coverImageUrl} title={article.title} />
-          <div className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.16em] text-ink backdrop-blur">
-            {article.subcategory || categoryLabels[article.category]}
-          </div>
-          {article.videoUrl && (
-            <div className="absolute inset-0 flex items-center justify-center bg-ink/10 text-white opacity-95">
-              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-ink/80 shadow-lg backdrop-blur">
-                <PlayCircle size={28} />
-              </span>
-            </div>
-          )}
-        </div>
-
-        <div className={featured ? 'flex min-h-[300px] flex-col justify-between p-7 md:p-8' : 'p-5'}>
-          <div>
-            <div className="mb-4 flex items-center gap-2 text-[12px] text-muted">
-              <CalendarDays size={15} />
-              <span>{formatDate(article.publishedAt ?? article.createdAt)}</span>
-            </div>
-            <h2 className={`${featured ? 'text-2xl md:text-3xl' : 'text-xl'} font-display font-semibold leading-tight text-ink`}>
-              {article.title}
-            </h2>
-            <p className={`${featured ? 'mt-5 text-[15px]' : 'mt-4 text-[14px]'} line-clamp-3 text-muted`}>
-              {article.excerpt}
-            </p>
-          </div>
-
-          <div className="mt-6 flex items-center justify-between gap-4">
-            <div className="flex min-w-0 flex-wrap gap-2">
-              {article.tags.slice(0, featured ? 4 : 2).map((tag) => (
-                <span key={tag} className="rounded-full bg-bg px-3 py-1 text-[11px] font-medium text-muted">
-                  {tag}
-                </span>
-              ))}
-            </div>
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink text-white transition-colors group-hover:bg-coral">
-              <ArrowUpRight size={18} />
-            </span>
-          </div>
-        </div>
-      </div>
-    </Link>
-  );
-}
-
 export function BlogPage() {
-  const [activeCategory, setActiveCategory] = useState<BlogCategoryValue>(BlogArticleCategory.UsefulMaterials);
-  const [activeTag, setActiveTag] = useState<string | null>(null);
-  const [tags, setTags] = useState<string[]>([]);
+  const [activeCategory, setActiveCategory] = useState<BlogCategoryValue | null>(null);
+  const [page, setPage] = useState(1);
   const [blogState, setBlogState] = useState<{
     key: string;
     articles: BlogArticle[];
@@ -111,23 +24,15 @@ export function BlogPage() {
     error: boolean;
   }>({ key: '', articles: [], totalCount: 0, error: false });
 
-  const requestKey = `${activeCategory}:${activeTag ?? ''}`;
-
-  useEffect(() => {
-    api.blog.getTags().then(setTags).catch(() => {});
-  }, []);
+  const requestKey = `${activeCategory ?? 'all'}:${page}`;
 
   useEffect(() => {
     let cancelled = false;
-    api.blog.getArticles({ category: activeCategory, tag: activeTag ?? undefined, pageSize: 12 })
+    api.blog
+      .getArticles({ category: activeCategory ?? undefined, page, pageSize: PAGE_SIZE })
       .then((response) => {
         if (!cancelled) {
-          setBlogState({
-            key: requestKey,
-            articles: response.articles,
-            totalCount: response.totalCount,
-            error: false,
-          });
+          setBlogState({ key: requestKey, articles: response.articles, totalCount: response.totalCount, error: false });
         }
       })
       .catch(() => {
@@ -137,111 +42,107 @@ export function BlogPage() {
     return () => {
       cancelled = true;
     };
-  }, [activeCategory, activeTag, requestKey]);
+  }, [activeCategory, page, requestKey]);
 
   const loading = blogState.key !== requestKey;
   const articles = loading ? [] : blogState.articles;
-  const featured = articles[0];
-  const rest = articles.slice(1);
+  const totalPages = Math.max(1, Math.ceil(blogState.totalCount / PAGE_SIZE));
+
+  const selectCategory = (value: BlogCategoryValue | null) => {
+    setActiveCategory(value);
+    setPage(1);
+  };
+
+  const selectPage = (value: number) => {
+    setPage(value);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   return (
-    <main className="min-h-screen bg-bg">
-      <section className="border-b border-line bg-white pt-28 md:pt-36">
-        <div className="mx-auto max-w-7xl px-6 pb-12 sm:px-8 lg:px-12">
-          <nav className="mb-8 text-[12px]">
-            <Link to="/" className="text-muted hover:text-ink">Главная</Link>
-            <span className="mx-3 text-line-strongest">/</span>
-            <span className="text-ink">Блог</span>
+    <main className="min-h-screen bg-surface-soft">
+      <section className="pt-28 md:pt-36">
+        <div className="mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
+          <nav className="text-[15px] md:text-[17px]">
+            <Link to="/" className="text-[#3F4F6A] no-underline hover:text-accent">Главная</Link>
+            <span className="mx-2 text-[#3F4F6A]">/</span>
+            <span className="text-subtle">Блог</span>
           </nav>
 
-          <div className="flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
-            <div>
-              <p className="mb-4 text-[11px] font-black uppercase tracking-[0.32em] text-accent-dark">
-                Материалы EcoElement
-              </p>
-              <h1 className="font-display text-5xl font-semibold leading-none text-ink md:text-7xl">
-                Блог
-              </h1>
-            </div>
-            <p className="max-w-xl text-[16px] leading-relaxed text-muted">
-              Экспертные заметки и полезные материалы о хитозане, восстановлении, коже и ежедневной поддержке организма.
+          <div className="mt-10 md:mt-14">
+            <span className="inline-flex items-center rounded-full bg-surface-tint/60 px-4 py-2 text-[14px] leading-none text-[#3F4F6A] md:text-[16px]">
+              Материалы EcoElement
+            </span>
+            <h1 className="mt-3 font-display text-[32px] font-semibold leading-none text-ink md:text-[56px] lg:text-[72px]">
+              Блог
+            </h1>
+            <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-[#3F4F6A] md:mt-6 md:text-[18px]">
+              Экспертные заметки и полезные материалы о хитозане, восстановлении, коже и ежедневной
+              поддержке организма.
             </p>
           </div>
-        </div>
-      </section>
 
-      <section className="py-8 md:py-10">
-        <div className="mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
-          <div className="mb-6 flex flex-wrap gap-2">
+          {/* Category chips */}
+          <div className="mt-8 flex flex-wrap gap-3 md:mt-12">
             {categoryTabs.map((tab) => (
               <button
-                key={tab.value}
-                onClick={() => {
-                  setActiveCategory(tab.value);
-                  setActiveTag(null);
-                }}
-                className={`rounded-full border px-5 py-2.5 text-[12px] font-black uppercase tracking-[0.14em] transition-colors ${
+                key={tab.label}
+                type="button"
+                onClick={() => selectCategory(tab.value)}
+                className={`h-12 rounded-xl px-6 text-[16px] transition-colors md:text-[18px] ${
                   activeCategory === tab.value
-                    ? 'border-ink bg-ink text-white'
-                    : 'border-line-strong bg-white text-muted hover:border-ink hover:text-ink'
+                    ? 'bg-coral text-white'
+                    : 'border border-line bg-white text-[#3F4F6A] hover:border-coral hover:text-coral'
                 }`}
               >
                 {tab.label}
               </button>
             ))}
           </div>
+        </div>
+      </section>
 
-          <div className="mb-10 flex flex-wrap gap-2">
-            <button
-              onClick={() => setActiveTag(null)}
-              className={`rounded-full border px-4 py-2 text-[12px] font-semibold transition-colors ${
-                activeTag === null
-                  ? 'border-coral bg-coral text-white'
-                  : 'border-line-strong bg-white text-muted hover:border-ink hover:text-ink'
-              }`}
-            >
-              Все темы
-            </button>
-            {tags.map((tag) => (
-              <button
-                key={tag}
-                onClick={() => setActiveTag(tag)}
-                className={`rounded-full border px-4 py-2 text-[12px] font-semibold transition-colors ${
-                  activeTag === tag
-                    ? 'border-coral bg-coral text-white'
-                    : 'border-line-strong bg-white text-muted hover:border-ink hover:text-ink'
-                }`}
-              >
-                {tag}
-              </button>
-            ))}
-          </div>
-
-          {loading && <div className="py-24 text-center text-[14px] text-muted">Загрузка...</div>}
+      <section className="py-10 md:py-12">
+        <div className="mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
+          {loading && <div className="py-24 text-center text-[14px] text-muted">Загрузка…</div>}
 
           {!loading && blogState.error && (
-            <div className="rounded-2xl border border-line bg-white p-12 text-center text-muted">
+            <div className="rounded-3xl border border-line bg-white p-12 text-center text-muted">
               Не удалось загрузить материалы
             </div>
           )}
 
           {!loading && !blogState.error && articles.length === 0 && (
-            <div className="rounded-2xl border border-line bg-white p-12 text-center text-muted">
+            <div className="rounded-3xl border border-line bg-white p-12 text-center text-muted">
               Материалы пока не найдены
             </div>
           )}
 
           {!loading && !blogState.error && articles.length > 0 && (
             <>
-              <div className="mb-5 text-[12px] font-semibold uppercase tracking-[0.2em] text-subtle">
-                Найдено: {blogState.totalCount}
-              </div>
-              <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-                <ArticleCard article={featured} featured />
-                {rest.map((article) => (
-                  <ArticleCard key={article.id} article={article} />
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                {articles.map((article) => (
+                  <BlogCard key={article.id} article={article} />
                 ))}
               </div>
+
+              {totalPages > 1 && (
+                <div className="mt-12 flex flex-wrap items-center justify-center gap-3">
+                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      onClick={() => selectPage(n)}
+                      className={`h-10 min-w-10 rounded-xl px-2 text-[16px] tabular-nums transition-colors md:text-[18px] ${
+                        n === page ? 'bg-coral text-white' : 'text-coral hover:bg-coral/10'
+                      }`}
+                      aria-label={`Страница ${n}`}
+                      aria-current={n === page ? 'page' : undefined}
+                    >
+                      {n}
+                    </button>
+                  ))}
+                </div>
+              )}
             </>
           )}
         </div>

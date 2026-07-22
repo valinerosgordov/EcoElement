@@ -261,6 +261,23 @@
     line-height: 1.45;
   }
 
+  /* ── Article content · v2 (text on #FAFBFF, no card) ── */
+  .article-content-v2 p,
+  .article-content-v2 li {
+    color: #3F4F6A;
+    font-size: 17px;
+    line-height: 1.5;
+  }
+  .article-content-v2 h2,
+  .article-content-v2 h3,
+  .article-content-v2 h4 {
+    color: #3F4F6A;
+    font-weight: 600;
+  }
+  .article-content-v2 h2 { font-size: 2rem; }
+  .article-content-v2 h3 { font-size: 1.6rem; }
+  .article-content-v2 blockquote { border-left-color: var(--color-coral); }
+
   /* ── Card styles ── */
   .card-biotech {
     background: rgba(255,255,255,.45);

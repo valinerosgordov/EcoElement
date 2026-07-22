@@ -1,13 +1,11 @@
 import { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { ProductCard } from '../components/ui/ProductCard';
-import { StaggerContainer } from '../components/shared/StaggerContainer';
-import { staggerItem } from '../components/shared/staggerVariants';
+import { Link } from 'react-router-dom';
 import type { Product } from '../types';
 import { ProductCategory } from '../types';
 import { api } from '../services/api';
+import { ProductCardV2 } from '../components/product/ProductCardV2';
 
-const tabs = [
+const tabs: { label: string; value: ProductCategory | null }[] = [
   { label: 'Все', value: null },
   { label: 'Здоровье', value: ProductCategory.Health },
   { label: 'Красота', value: ProductCategory.Beauty },
@@ -40,64 +38,58 @@ export function ProductsPage() {
   const products = loading ? [] : catalogState.products;
 
   return (
-    <main className="min-h-screen bg-bg">
-      {/* Page hero · light */}
-      <section className="pt-32 pb-12 md:pt-40 md:pb-16 border-b border-line">
-        <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
-          <div className="flex items-center gap-3 mb-4">
-            <span className="text-[11px] font-medium tracking-[0.18em] uppercase text-mint-deep">
+    <main className="min-h-screen bg-surface-soft">
+      <section className="pt-28 md:pt-36">
+        <div className="mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
+          <nav className="text-[15px] md:text-[17px]">
+            <Link to="/" className="text-[#3F4F6A] no-underline hover:text-accent">Главная</Link>
+            <span className="mx-2 text-[#3F4F6A]">/</span>
+            <span className="text-subtle">Каталог</span>
+          </nav>
+
+          <div className="mt-10 md:mt-14">
+            <span className="inline-flex items-center rounded-full bg-surface-tint/60 px-4 py-2 text-[14px] leading-none text-[#3F4F6A] md:text-[16px]">
               Каталог
             </span>
-            <span className="h-px w-10 bg-line-strong" />
+            <h1 className="mt-3 font-display text-[32px] font-semibold leading-none text-ink md:text-[56px] lg:text-[72px]">
+              Наши продукты
+            </h1>
+            <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-[#3F4F6A] md:mt-6 md:text-[18px]">
+              Хитозановые формулы с трансдермальной доставкой активных веществ.
+            </p>
           </div>
-          <h1 className="font-display text-4xl md:text-5xl lg:text-6xl font-bold text-ink leading-[1.05] tracking-tight max-w-3xl">
-            Наша продукция
-          </h1>
-          <p className="text-muted text-[16px] mt-5 max-w-xl leading-relaxed">
-            Хитозановые формулы с трансдермальной доставкой активных веществ.
-          </p>
-        </div>
-      </section>
 
-      {/* Content */}
-      <section className="py-16 md:py-20">
-        <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
-          {/* Tabs */}
-          <div className="flex justify-center gap-2 mb-12">
+          <div className="mt-8 flex flex-wrap gap-3 md:mt-12">
             {tabs.map((tab) => (
               <button
                 key={tab.label}
+                type="button"
                 onClick={() => setActiveCategory(tab.value)}
-                className={`relative px-5 py-2.5 text-[12px] font-medium uppercase tracking-[0.12em] rounded-full transition-all duration-200 ${
+                className={`h-12 rounded-xl px-6 text-[16px] transition-colors md:text-[18px] ${
                   activeCategory === tab.value
-                    ? 'bg-ink text-white border border-ink'
-                    : 'bg-transparent text-muted border border-line-strong hover:text-ink hover:border-ink'
+                    ? 'bg-coral text-white'
+                    : 'border border-line bg-white text-[#3F4F6A] hover:border-coral hover:text-coral'
                 }`}
               >
                 {tab.label}
               </button>
             ))}
           </div>
+        </div>
+      </section>
 
+      <section className="py-10 md:py-14">
+        <div className="mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
           {loading ? (
-            <div className="text-center py-20 text-muted text-[14px]">Загрузка...</div>
+            <div className="py-24 text-center text-[14px] text-muted">Загрузка…</div>
           ) : products.length > 0 ? (
-            // Mount the reveal container only once products are present and key it by
-            // category: a whileInView+once container mounted empty (in the initial
-            // viewport) fires its reveal on the empty grid and leaves the async
-            // products stuck at opacity:0.
-            <StaggerContainer
-              key={activeCategory ?? 'all'}
-              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
-            >
+            <div className="grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {products.map((product) => (
-                <motion.div key={product.id} variants={staggerItem}>
-                  <ProductCard product={product} />
-                </motion.div>
+                <ProductCardV2 key={product.id} product={product} />
               ))}
-            </StaggerContainer>
+            </div>
           ) : (
-            <div className="text-center py-20 text-muted text-[14px]">
+            <div className="rounded-3xl border border-line bg-white py-24 text-center text-[14px] text-muted">
               {catalogState.error ? 'Не удалось загрузить товары' : 'Товары не найдены'}
             </div>
           )}

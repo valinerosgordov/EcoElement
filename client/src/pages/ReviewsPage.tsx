@@ -1,48 +1,68 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { AnimatedReveal } from '../components/shared/AnimatedReveal';
-import { Button } from '../components/ui/Button';
+import { Star } from 'lucide-react';
 import { api, ApiError } from '../services/api';
 import type { Review } from '../types';
+
+const PAGE_SIZE = 8;
 
 function StarRating({
   rating,
   interactive,
   onChange,
-  size = 'md',
+  size = 'sm',
 }: {
   rating: number;
   interactive?: boolean;
   onChange?: (r: number) => void;
-  size?: 'sm' | 'md';
+  size?: 'sm' | 'lg';
 }) {
-  const px = size === 'md' ? 'w-5 h-5' : 'w-4 h-4';
+  const px = size === 'lg' ? 24 : 14;
   return (
-    <div className="flex gap-1">
+    <div className="flex items-center gap-1.5">
       {[1, 2, 3, 4, 5].map((star) => (
         <button
           key={star}
           type="button"
           onClick={() => interactive && onChange?.(star)}
-          className={`${interactive ? 'cursor-pointer' : 'cursor-default'}`}
+          className={interactive ? 'cursor-pointer' : 'cursor-default'}
           disabled={!interactive}
+          aria-label={`Оценка ${star}`}
         >
-          <svg
-            className={`${px} ${star <= rating ? 'text-mint-deep' : 'text-line-strong'} transition-colors`}
-            fill="currentColor"
-            viewBox="0 0 20 20"
-          >
-            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-          </svg>
+          <Star
+            size={px}
+            strokeWidth={1.5}
+            className={`transition-colors ${star <= rating ? 'text-coral' : 'text-line-strongest'}`}
+            fill={star <= rating ? 'currentColor' : 'none'}
+          />
         </button>
       ))}
     </div>
   );
 }
 
+function ReviewCard({ review }: { review: Review }) {
+  return (
+    <article className="rounded-xl border border-[#D7E3F2] p-6">
+      <StarRating rating={review.rating} />
+      <h3 className="mt-3 font-display text-[24px] font-semibold leading-tight text-ink md:mt-6">
+        {review.authorName}
+      </h3>
+      <p className="mt-2 text-[15px] text-[#3F4F6A]/50 tabular-nums md:mt-3 md:text-[18px]">
+        {new Date(review.createdAt).toLocaleDateString('ru-RU')}
+      </p>
+      <p className="mt-3 text-[15px] leading-relaxed text-[#3F4F6A] md:mt-6 md:text-[18px]">
+        {review.text}
+      </p>
+    </article>
+  );
+}
+
 export function ReviewsPage() {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
   const [showForm, setShowForm] = useState(false);
   const [formData, setFormData] = useState({ authorName: '', text: '', rating: 5 });
   const [submitting, setSubmitting] = useState(false);
@@ -56,9 +76,16 @@ export function ReviewsPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  const avgRating = reviews.length > 0
-    ? (reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1)
-    : '0';
+  const totalPages = Math.max(1, Math.ceil(reviews.length / PAGE_SIZE));
+  const pageReviews = useMemo(
+    () => reviews.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+    [reviews, page],
+  );
+
+  const selectPage = (value: number) => {
+    setPage(value);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -76,110 +103,137 @@ export function ReviewsPage() {
     }
   };
 
-  const inputCls = "w-full px-4 py-3 rounded-md border border-line-strong bg-surface text-ink text-[14px] placeholder:text-subtle focus:border-mint-deep focus:ring-2 focus:ring-mint-deep/20 outline-none transition-all";
-  const labelCls = "block text-[11px] font-medium uppercase tracking-[0.14em] text-ink mb-2";
+  const inputCls =
+    'w-full rounded-xl border border-line bg-white px-4 text-[15px] text-ink placeholder:text-subtle transition-colors focus:border-coral outline-none md:text-[16px]';
+  const labelCls = 'mb-2 block text-[14px] text-[#3F4F6A] md:text-[15px]';
 
   return (
-    <main className="min-h-screen bg-bg">
-      {/* Page hero · light */}
-      <section className="pt-32 pb-12 md:pt-40 md:pb-16 border-b border-line">
-        <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
-          <div className="flex items-center gap-3 mb-4">
-            <span className="text-[11px] font-medium tracking-[0.18em] uppercase text-mint-deep">
-              Отзывы
+    <main className="min-h-screen bg-surface-soft">
+      <section className="pt-28 md:pt-36">
+        <div className="mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
+          <nav className="text-[15px] md:text-[17px]">
+            <Link to="/" className="text-[#3F4F6A] no-underline hover:text-accent">Главная</Link>
+            <span className="mx-2 text-[#3F4F6A]">/</span>
+            <span className="text-subtle">Отзывы</span>
+          </nav>
+
+          <div className="mt-10 md:mt-14">
+            <span className="inline-flex items-center rounded-full bg-surface-tint/60 px-4 py-2 text-[14px] leading-none text-[#3F4F6A] md:text-[16px]">
+              Почему нас выбирают
             </span>
-            <span className="h-px w-10 bg-line-strong" />
+            <h1 className="mt-3 font-display text-[32px] font-semibold leading-none text-ink md:text-[56px] lg:text-[72px]">
+              Отзывы наших клиентов
+            </h1>
           </div>
-          <h1 className="font-display text-4xl md:text-5xl lg:text-6xl font-bold text-ink leading-[1.05] tracking-tight max-w-3xl">
-            Отзывы наших клиентов
-          </h1>
+
+          <div className="mt-8 md:mt-12">
+            <button
+              type="button"
+              onClick={() => setShowForm(!showForm)}
+              className="inline-flex h-12 items-center rounded-xl bg-coral px-6 text-[17px] text-white transition-colors hover:bg-coral-deep"
+            >
+              {showForm ? 'Закрыть' : 'Оставить отзыв'}
+            </button>
+          </div>
         </div>
       </section>
 
-      <section className="py-16 md:py-20">
-        <div className="max-w-4xl mx-auto px-6 sm:px-8 lg:px-12">
-          {/* Summary + CTA */}
-          <div className="flex flex-wrap items-center justify-between gap-4 mb-10 pb-8 border-b border-line">
-            <div className="flex items-center gap-5">
-              <span className="font-display text-5xl font-semibold text-ink tabular-nums leading-none">{avgRating}</span>
-              <div>
-                <StarRating rating={Math.round(Number(avgRating))} />
-                <p className="text-[12px] text-muted mt-1.5 tabular-nums">{reviews.length} отзывов</p>
-              </div>
-            </div>
-            <Button variant="outline" onClick={() => setShowForm(!showForm)}>
-              {showForm ? 'Закрыть' : 'Оставить отзыв'}
-            </Button>
-          </div>
-
+      <section className="py-10 md:py-12">
+        <div className="mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
           {/* Submit form */}
           <AnimatePresence>
             {showForm && (
-              <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden mb-10">
-                <form onSubmit={handleSubmit} className="bg-surface border border-line rounded-2xl p-6 space-y-4">
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: 'auto', opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                className="overflow-hidden"
+              >
+                <form
+                  onSubmit={handleSubmit}
+                  className="mb-8 max-w-2xl space-y-5 rounded-3xl border border-line bg-white p-6 md:mb-10 md:p-8"
+                >
                   <div>
                     <label className={labelCls}>Ваше имя</label>
                     <input
                       type="text" required value={formData.authorName}
                       onChange={(e) => setFormData({ ...formData, authorName: e.target.value })}
-                      className={inputCls}
+                      className={`h-12 ${inputCls}`}
                     />
                   </div>
                   <div>
                     <label className={labelCls}>Оценка</label>
-                    <StarRating rating={formData.rating} interactive onChange={(r) => setFormData({ ...formData, rating: r })} />
+                    <StarRating
+                      rating={formData.rating}
+                      interactive
+                      size="lg"
+                      onChange={(r) => setFormData({ ...formData, rating: r })}
+                    />
                   </div>
                   <div>
                     <label className={labelCls}>Отзыв</label>
                     <textarea
                       required rows={4} value={formData.text}
                       onChange={(e) => setFormData({ ...formData, text: e.target.value })}
-                      className={`${inputCls} resize-none`}
+                      className={`resize-none py-3 ${inputCls}`}
                     />
                   </div>
-                  {submitError && <p className="text-red-600 text-[13px]">{submitError}</p>}
-                  <Button type="submit" arrow disabled={submitting}>
+                  {submitError && <p className="text-[14px] text-danger">{submitError}</p>}
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="inline-flex h-12 items-center rounded-xl bg-coral px-6 text-[17px] text-white transition-colors hover:bg-coral-deep disabled:cursor-default disabled:opacity-60"
+                  >
                     {submitting ? 'Отправка...' : 'Отправить отзыв'}
-                  </Button>
-                  <p className="text-subtle text-[11px]">Отзыв будет опубликован после модерации</p>
+                  </button>
+                  <p className="text-[13px] text-subtle">Отзыв будет опубликован после модерации</p>
                 </form>
               </motion.div>
             )}
           </AnimatePresence>
 
           {submitted && (
-            <div className="bg-mint-deep/10 text-mint-deep text-[14px] px-4 py-3 rounded-md mb-6 border border-mint-deep/20">
+            <div className="mb-8 max-w-2xl rounded-xl border border-coral/25 bg-coral/10 px-4 py-3 text-[15px] text-coral-deep">
               Спасибо! Ваш отзыв отправлен на модерацию.
             </div>
           )}
 
           {/* Reviews list */}
-          {loading ? (
-            <p className="text-muted text-center py-10 text-[14px]">Загрузка отзывов...</p>
-          ) : reviews.length === 0 ? (
-            <p className="text-muted text-center py-10 text-[14px]">Пока нет отзывов. Будьте первым!</p>
-          ) : (
-            <div className="space-y-3">
-              {reviews.map((r, i) => (
-                <AnimatedReveal key={r.id} delay={i * 0.05}>
-                  <div className="bg-surface border border-line rounded-2xl p-6 transition-colors hover:border-line-strong">
-                    <div className="flex items-center justify-between mb-3">
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-full bg-mint-deep/10 flex items-center justify-center text-mint-deep font-medium text-[13px]">
-                          {r.authorName.charAt(0)}
-                        </div>
-                        <div>
-                          <p className="text-[14px] font-medium text-ink">{r.authorName}</p>
-                          <p className="text-[11px] text-muted tabular-nums">{new Date(r.createdAt).toLocaleDateString('ru-RU')}</p>
-                        </div>
-                      </div>
-                      <StarRating rating={r.rating} size="sm" />
-                    </div>
-                    <p className="text-ink text-[14px] leading-relaxed">{r.text}</p>
-                  </div>
-                </AnimatedReveal>
-              ))}
+          {loading && <div className="py-24 text-center text-[14px] text-muted">Загрузка…</div>}
+
+          {!loading && reviews.length === 0 && (
+            <div className="rounded-3xl border border-line bg-white p-12 text-center text-muted">
+              Пока нет отзывов. Будьте первым!
             </div>
+          )}
+
+          {!loading && reviews.length > 0 && (
+            <>
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                {pageReviews.map((review) => (
+                  <ReviewCard key={review.id} review={review} />
+                ))}
+              </div>
+
+              {totalPages > 1 && (
+                <div className="mt-12 flex flex-wrap items-center justify-center gap-3">
+                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      onClick={() => selectPage(n)}
+                      className={`h-10 min-w-10 rounded-xl px-2 text-[16px] tabular-nums transition-colors md:text-[18px] ${
+                        n === page ? 'bg-coral text-white' : 'text-coral hover:bg-coral/10'
+                      }`}
+                      aria-label={`Страница ${n}`}
+                      aria-current={n === page ? 'page' : undefined}
+                    >
+                      {n}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
           )}
         </div>
       </section>
