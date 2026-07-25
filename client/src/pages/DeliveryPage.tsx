@@ -1,9 +1,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import { SectionHeading } from '../components/ui/SectionHeading';
 import { AnimatedReveal } from '../components/shared/AnimatedReveal';
-import { Button } from '../components/ui/Button';
 import { api } from '../services/api';
 import type { DeliveryOption, DeliveryPoint } from '../types';
 
@@ -47,67 +45,55 @@ export function DeliveryPage() {
     setLoading(false);
   };
 
-  const inputCls = "w-full px-4 py-3 rounded-md border border-line-strong bg-surface text-ink text-[14px] placeholder:text-subtle focus:border-mint-deep focus:ring-2 focus:ring-mint-deep/20 outline-none transition-all";
+  const inputCls = "field-m field-m-light";
 
   return (
-    <main className="min-h-screen bg-bg">
-      {/* Page hero · light */}
-      <section className="pt-32 pb-12 md:pt-40 md:pb-16 border-b border-line">
-        <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
-          <Link to="/" className="inline-flex items-center gap-1.5 text-[12px] text-muted hover:text-ink mb-6 transition-colors">
-            <span aria-hidden="true">←</span> На главную
-          </Link>
-          <div className="flex items-center gap-3 mb-4">
-            <span className="text-[11px] font-medium tracking-[0.18em] uppercase text-mint-deep">
-              Доставка и оплата
-            </span>
-            <span className="h-px w-10 bg-line-strong" />
+    <main className="min-h-screen bg-surface-soft">
+      <section className="pt-8 lg:pt-12">
+        <div className="shell">
+          <nav className="t-body text-muted">
+            <Link to="/" className="no-underline text-muted hover:text-primary">Главная</Link>
+            <span className="mx-2">/</span>
+            <span className="text-subtle">Доставка</span>
+          </nav>
+
+          <div className="mt-10 lg:mt-14">
+            <span className="chip chip-ink">Способы доставки</span>
+            <h1 className="mt-4 lg:mt-6 m-0" style={{ fontSize: 'clamp(30px, 3.6vw, 72px)' }}>
+              Мы доставляем по всей России
+            </h1>
+            <p className="t-body text-muted mt-5">Курьерская доставка и ПВЗ.</p>
           </div>
-          <h1 className="font-display text-4xl md:text-5xl lg:text-6xl font-bold text-ink leading-[1.05] tracking-tight max-w-3xl">
-            Доставка и оплата
-          </h1>
-          <p className="text-muted text-[16px] mt-5 max-w-xl leading-relaxed">
-            СДЭК, Яндекс и Dalli по всей России.
-          </p>
-        </div>
-      </section>
 
-      {/* Delivery methods */}
-      <section className="py-16 md:py-20">
-        <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
-          <SectionHeading label="Способы доставки" title="Мы доставляем по всей России" />
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-16 max-w-5xl mx-auto">
-            {methods.map((m, i) => (
-              <AnimatedReveal key={m.title} delay={i * 0.08}>
-                <div className="bg-surface border border-line rounded-2xl p-7 h-full transition-colors hover:border-line-strong">
-                  <h3 className="font-display text-[18px] font-semibold text-ink mb-2">{m.title}</h3>
-                  <p className="text-muted text-[14px] leading-relaxed mb-5 min-h-[60px]">{m.desc}</p>
-                  <span className="font-display text-xl font-semibold text-mint-deep tabular-nums">{m.price}</span>
-                </div>
-              </AnimatedReveal>
+          <div className="mt-10 lg:mt-14 grid grid-cols-1 md:grid-cols-3 gap-6">
+            {methods.map((m) => (
+              <div key={m.title} className="grad-card rounded-[12px] p-6 text-white flex flex-col">
+                <h3 className="text-white text-[24px] lg:text-[32px] leading-none m-0">{m.title}</h3>
+                <p className="t-body text-white mt-4 m-0 flex-1">{m.desc}</p>
+                <span className="t-body-lg text-white mt-6 tabular-nums">{m.price}</span>
+              </div>
             ))}
           </div>
 
           {/* Live calculator */}
-          <AnimatedReveal>
-            <div className="bg-surface-soft border border-line rounded-2xl p-8 max-w-2xl mx-auto">
-              <div className="flex items-center gap-3 mb-5">
-                <span className="text-[11px] font-medium tracking-[0.18em] uppercase text-mint-deep">Калькулятор</span>
-                <span className="h-px w-8 bg-line-strong" />
-              </div>
-              <h3 className="font-display text-[20px] font-semibold text-ink mb-5">Рассчитать стоимость доставки</h3>
-              <div className="flex flex-col sm:flex-row gap-3">
-                <input
-                  type="text" value={city} onChange={(e) => setCity(e.target.value)}
-                  placeholder="Введите город"
-                  onKeyDown={(e) => e.key === 'Enter' && handleCalc()}
-                  className={inputCls}
-                />
-                <Button onClick={handleCalc} disabled={loading} arrow>
-                  {loading ? 'Расчёт…' : 'Рассчитать'}
-                </Button>
-              </div>
+          <div className="mt-14 lg:mt-20 block-card grad-hero">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 p-5 sm:p-8 lg:p-12">
+              <div className="text-white">
+                <span className="chip chip-light">Калькулятор</span>
+                <h2 className="text-white mt-4 lg:mt-6 m-0" style={{ fontSize: 'clamp(28px, 3vw, 48px)' }}>
+                  Рассчитать стоимость доставки
+                </h2>
+                <div className="mt-8 flex flex-col gap-3 max-w-[420px]">
+                  <input
+                    type="text" value={city} onChange={(e) => setCity(e.target.value)}
+                    placeholder="Введите город"
+                    onKeyDown={(e) => e.key === 'Enter' && handleCalc()}
+                    className={inputCls}
+                  />
+                  <button type="button" onClick={handleCalc} disabled={loading} className="btn-m btn-m-primary w-full disabled:opacity-60">
+                    {loading ? 'Расчёт…' : 'Рассчитать'}
+                  </button>
+                </div>
 
               {searched && !loading && options.length > 0 && (
                 <div className="mt-6 space-y-2">
@@ -130,7 +116,7 @@ export function DeliveryPage() {
               )}
 
               {searched && !loading && points.length > 0 && (
-                <div className="mt-6">
+                <div className="mt-6 text-white">
                   <h4 className="text-[11px] font-medium uppercase tracking-[0.14em] text-ink mb-3 tabular-nums">Пункты выдачи · {points.length}</h4>
                   <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
                     {points.slice(0, 10).map((pt) => (
@@ -145,38 +131,43 @@ export function DeliveryPage() {
                   </div>
                 </div>
               )}
+              </div>
+
+              <div className="relative hidden lg:block rounded-[24px] overflow-hidden min-h-[400px]">
+                <img src="/images/contacts-sea.jpg" alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover" />
+              </div>
             </div>
-          </AnimatedReveal>
+          </div>
         </div>
       </section>
 
       {/* Payment */}
-      <section className="py-16 md:py-20 bg-surface-soft border-y border-line">
-        <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
-          <SectionHeading label="Оплата" title="Способы оплаты" />
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 max-w-4xl mx-auto">
-            {payments.map((m, i) => (
-              <AnimatedReveal key={m.title} delay={i * 0.08}>
-                <div className="bg-surface border border-line rounded-2xl p-6 h-full transition-colors hover:border-line-strong">
-                  <h4 className="font-display text-[16px] font-semibold text-ink mb-2">{m.title}</h4>
-                  <p className="text-muted text-[13px] leading-relaxed">{m.desc}</p>
-                </div>
-              </AnimatedReveal>
+      <section className="mt-14 lg:mt-24">
+        <div className="shell">
+          <span className="chip chip-ink">Оплата</span>
+          <h2 className="mt-4 lg:mt-6 m-0" style={{ fontSize: 'clamp(30px, 3.2vw, 48px)' }}>Способы оплаты</h2>
+          <div className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-6">
+            {payments.map((m) => (
+              <div key={m.title} className="card-m p-6 h-full">
+                <h3 className="t-h4 m-0">{m.title}</h3>
+                <p className="t-body text-muted mt-3 m-0">{m.desc}</p>
+              </div>
             ))}
           </div>
         </div>
       </section>
 
       {/* FAQ */}
-      <section className="py-16 md:py-20">
-        <div className="max-w-3xl mx-auto px-6 sm:px-8 lg:px-12">
-          <SectionHeading label="FAQ" title="Частые вопросы" />
+      <section className="mt-14 lg:mt-24 pb-20">
+        <div className="shell">
+          <span className="chip chip-ink">FAQ</span>
+          <h2 className="mt-4 lg:mt-6 mb-10 m-0" style={{ fontSize: 'clamp(30px, 3.2vw, 48px)' }}>Частые вопросы</h2>
           <div className="space-y-2">
             {faq.map((item, i) => (
               <AnimatedReveal key={i} delay={i * 0.05}>
-                <div className="bg-surface border border-line rounded-2xl overflow-hidden transition-colors hover:border-line-strong">
+                <div className="card-m overflow-hidden">
                   <button onClick={() => setOpenFaq(openFaq === i ? null : i)} className="w-full px-6 py-5 text-left flex items-center justify-between gap-4">
-                    <span className="text-[15px] font-medium text-ink">{item.q}</span>
+                    <span className="t-body-lg text-ink">{item.q}</span>
                     <motion.svg
                       animate={{ rotate: openFaq === i ? 180 : 0 }}
                       transition={{ duration: 0.2 }}
@@ -195,7 +186,7 @@ export function DeliveryPage() {
                         transition={{ duration: 0.2 }}
                         className="overflow-hidden"
                       >
-                        <p className="px-6 pb-5 text-muted text-[14px] leading-relaxed">{item.a}</p>
+                        <p className="px-6 pb-5 t-body text-muted">{item.a}</p>
                       </motion.div>
                     )}
                   </AnimatePresence>

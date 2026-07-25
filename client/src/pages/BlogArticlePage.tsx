@@ -104,7 +104,7 @@ export function BlogArticlePage() {
 
   if (loading) {
     return (
-      <main className="min-h-screen bg-surface-soft pt-36">
+      <main className="min-h-screen bg-surface-soft pt-10">
         <div className="mx-auto max-w-4xl px-6 text-center text-muted">Загрузка…</div>
       </main>
     );
@@ -112,10 +112,10 @@ export function BlogArticlePage() {
 
   if (articleState.error || !article) {
     return (
-      <main className="min-h-screen bg-surface-soft pt-36">
+      <main className="min-h-screen bg-surface-soft pt-10">
         <div className="mx-auto max-w-4xl px-6 text-center">
           <h1 className="mb-6 font-display text-3xl font-semibold text-ink">Статья не найдена</h1>
-          <Link to="/blog" className="inline-flex items-center gap-2 rounded-xl bg-coral px-5 py-2.5 text-sm text-white no-underline hover:bg-coral-deep">
+          <Link to="/blog" className="btn-m btn-m-primary">
             <ArrowLeft size={16} />
             Вернуться в блог
           </Link>
@@ -128,11 +128,11 @@ export function BlogArticlePage() {
 
   return (
     <main className="min-h-screen bg-surface-soft">
-      <article className="pt-28 md:pt-36">
-        <div className="mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
-          <nav className="text-[15px] md:text-[17px]">
-            <Link to="/" className="text-[#3F4F6A] no-underline hover:text-accent">Главная</Link>
-            <span className="mx-2 text-[#3F4F6A]">/</span>
+      <article className="pt-8 lg:pt-12">
+        <div className="shell">
+          <nav className="t-body text-muted">
+            <Link to="/" className="no-underline text-muted hover:text-primary">Главная</Link>
+            <span className="mx-2 text-muted">/</span>
             <Link to="/blog" className="text-[#3F4F6A] no-underline hover:text-accent">Блог</Link>
             <span className="mx-2 text-[#3F4F6A]">/</span>
             <span className="text-subtle">{article.title}</span>
@@ -143,7 +143,7 @@ export function BlogArticlePage() {
               <div className="flex flex-wrap items-center gap-4">
                 <BlogTagPill tag={article.subcategory || categoryLabels[article.category]} />
                 <span className="flex items-center gap-3 text-[15px] text-[#3F4F6A] md:text-[17px]">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-coral text-white">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-white">
                     <CalendarDays size={15} />
                   </span>
                   {formatDate(article.publishedAt ?? article.createdAt)}
@@ -155,7 +155,7 @@ export function BlogArticlePage() {
               </h1>
 
               {article.coverImageUrl && (
-                <div className="mt-8 aspect-square overflow-hidden rounded-3xl bg-white lg:hidden">
+                <div className="mt-8 aspect-square overflow-hidden rounded-[24px] bg-white lg:hidden">
                   <DetailCover src={article.coverImageUrl} title={article.title} />
                 </div>
               )}
@@ -166,7 +166,7 @@ export function BlogArticlePage() {
               />
 
               {embedUrl && (
-                <div className="mt-10 aspect-video overflow-hidden rounded-3xl bg-ink">
+                <div className="mt-10 aspect-video overflow-hidden rounded-[24px] bg-ink">
                   <iframe
                     src={embedUrl}
                     title={article.title}
@@ -182,7 +182,7 @@ export function BlogArticlePage() {
                   href={article.videoUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="mt-10 flex items-center justify-between gap-4 rounded-3xl bg-white p-5 text-ink no-underline hover:text-coral"
+                  className="mt-10 flex items-center justify-between gap-4 rounded-[24px] bg-white p-5 text-ink no-underline hover:text-primary"
                 >
                   <span className="inline-flex items-center gap-3 font-semibold">
                     <PlayCircle size={22} />
@@ -197,7 +197,7 @@ export function BlogArticlePage() {
                   <h2 className="font-display text-[24px] font-semibold text-[#3F4F6A] md:text-[32px]">Темы:</h2>
                   <div className="mt-4 flex flex-wrap gap-3">
                     {article.tags.map((tag) => (
-                      <span key={tag} className="rounded-full bg-coral/80 px-4 py-2 text-[14px] leading-none text-white md:text-[16px]">
+                      <span key={tag} className="rounded-full bg-primary/80 px-4 py-2 text-[14px] leading-none text-white md:text-[16px]">
                         {tag}
                       </span>
                     ))}
@@ -210,7 +210,7 @@ export function BlogArticlePage() {
                   href={article.sourceUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="mt-8 inline-flex items-center gap-2 text-[14px] font-medium text-[#3F4F6A] no-underline hover:text-coral"
+                  className="mt-8 inline-flex items-center gap-2 text-[14px] font-medium text-[#3F4F6A] no-underline hover:text-primary"
                 >
                   Источник: {article.sourceName || article.sourceUrl}
                   <ExternalLink size={14} />
@@ -220,7 +220,7 @@ export function BlogArticlePage() {
 
             {article.coverImageUrl && (
               <div className="hidden lg:block">
-                <div className="sticky top-28 aspect-square overflow-hidden rounded-3xl bg-white">
+                <div className="sticky top-28 aspect-square overflow-hidden rounded-[24px] bg-white">
                   <DetailCover src={article.coverImageUrl} title={article.title} />
                 </div>
               </div>
@@ -230,8 +230,8 @@ export function BlogArticlePage() {
 
         {related.length > 0 && (
           <section className="mt-16 pb-16 md:mt-24 md:pb-24">
-            <div className="mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
-              <span className="inline-flex items-center rounded-full bg-surface-tint/60 px-4 py-2 text-[14px] leading-none text-[#3F4F6A] md:text-[16px]">
+            <div className="shell">
+              <span className="chip chip-ink">
                 {categoryLabels[article.category]}
               </span>
               <h2 className="mt-3 font-display text-[28px] font-semibold leading-none text-ink md:text-[48px] xl:text-[72px]">

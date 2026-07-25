@@ -121,7 +121,7 @@ export function AdminPage() {
   };
 
   return (
-    <main className="min-h-screen pt-28 pb-16 bg-gray-50">
+    <main className="min-h-screen pt-8 pb-16 bg-gray-50">
       <div className="max-w-7xl mx-auto px-6">
         <h1 className="font-heading text-2xl font-bold text-charcoal mb-6">Админ-панель</h1>
 

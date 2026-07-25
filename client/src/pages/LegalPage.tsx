@@ -25,7 +25,7 @@ export function LegalPage() {
 
   return (
     <main className="min-h-screen bg-bg">
-      <section className="pt-32 pb-20 md:pt-40">
+      <section className="pt-8 pb-20 lg:pt-12">
         <div className="max-w-3xl mx-auto px-6 sm:px-8 lg:px-12">
           <nav className="text-[13px] text-muted mb-6">
             <Link to="/" className="no-underline text-muted hover:text-accent">Главная</Link>

@@ -42,11 +42,11 @@ export function BlogCard({ article }: { article: BlogArticle }) {
   return (
     <Link
       to={`/blog/${article.slug}`}
-      className="group block rounded-3xl bg-[linear-gradient(135deg,#78A6E0_0%,#7DB9E8_45%,#9C92E8_100%)] p-6 no-underline shadow-[0_18px_35px_-18px_rgba(46,60,86,0.45)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_28px_50px_-20px_rgba(46,60,86,0.55)]"
+      className="group block rounded-[12px] grad-card p-6 no-underline shadow-[0_18px_35px_-18px_rgba(46,60,86,0.45)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_28px_50px_-20px_rgba(46,60,86,0.55)]"
     >
       <div className="flex flex-col gap-5 md:flex-row md:gap-6">
         {/* Cover · big square panel on desktop */}
-        <div className="hidden aspect-square w-[220px] shrink-0 items-center justify-center overflow-hidden rounded-3xl bg-white md:flex xl:w-[276px]">
+        <div className="hidden aspect-square w-[220px] shrink-0 items-center justify-center overflow-hidden rounded-[12px] bg-white md:flex xl:w-[276px]">
           <CoverImage article={article} />
         </div>
 
@@ -84,8 +84,8 @@ export function BlogCard({ article }: { article: BlogArticle }) {
             {article.excerpt}
           </p>
 
-          <span className="mt-5 inline-flex h-12 w-full items-center justify-center rounded-xl bg-coral px-6 text-[17px] text-white transition-colors group-hover:bg-coral-deep md:mt-auto md:w-auto md:self-start">
-            Подробнее
+          <span className="btn-m btn-m-primary mt-5 w-full md:mt-auto md:w-auto md:self-start">
+            Читать статью
           </span>
         </div>
       </div>

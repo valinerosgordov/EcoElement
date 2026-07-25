@@ -1,5 +1,4 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { Button } from '../components/ui/Button';
 import { useCartStore } from '../store/useCartStore';
 
 export function CartPage() {
@@ -7,28 +6,28 @@ export function CartPage() {
   const { items, updateQuantity, removeItem, totalPrice } = useCartStore();
 
   return (
-    <main className="min-h-screen bg-bg">
-      <section className="pt-32 pb-20 md:pt-40">
-        <div className="max-w-5xl mx-auto px-6 sm:px-8 lg:px-12">
-          <nav className="text-[13px] text-muted mb-6">
+    <main className="min-h-screen bg-surface-soft">
+      <section className="pt-8 pb-20 lg:pt-12">
+        <div className="shell">
+          <nav className="t-body text-muted mb-8">
             <Link to="/" className="no-underline text-muted hover:text-accent">Главная</Link>
             <span className="mx-2 text-subtle">/</span>
             <span className="text-ink">Корзина</span>
           </nav>
 
-          <h1 className="font-display text-3xl md:text-4xl font-bold text-ink tracking-tight mb-8">Корзина</h1>
+          <h1 className="m-0 mb-10" style={{ fontSize: 'clamp(30px, 3.6vw, 72px)' }}>Корзина</h1>
 
           {items.length === 0 ? (
-            <div className="bg-surface border border-line rounded-2xl p-12 text-center">
-              <p className="text-muted text-[15px] mb-6">В корзине пока пусто</p>
-              <Link to="/products"><Button variant="primary" arrow>Перейти в каталог</Button></Link>
+            <div className="card-m p-12 text-center">
+              <p className="t-body text-muted mb-8">В корзине пока пусто</p>
+              <Link to="/products" className="btn-m btn-m-primary">Перейти в каталог</Link>
             </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-8 items-start">
               {/* Items */}
               <div className="space-y-3">
                 {items.map(({ product, quantity }) => (
-                  <div key={product.id} className="bg-surface border border-line rounded-2xl p-4 flex items-center gap-4">
+                  <div key={product.id} className="card-m p-4 flex items-center gap-4">
                     <div className="w-20 h-20 rounded-xl bg-surface-soft overflow-hidden shrink-0">
                       {product.imageUrls[0] && (
                         <img src={product.imageUrls[0]} alt={product.name} className="w-full h-full object-cover" />
@@ -79,17 +78,17 @@ export function CartPage() {
               </div>
 
               {/* Summary */}
-              <aside className="bg-surface border border-line rounded-2xl p-6 lg:sticky lg:top-28">
-                <h2 className="font-display text-lg font-semibold text-ink mb-5">Ваш заказ</h2>
+              <aside className="card-m p-6 lg:sticky lg:top-28">
+                <h2 className="t-h3 mb-6">Ваш заказ</h2>
                 <div className="flex items-baseline justify-between mb-6">
                   <span className="text-[13px] uppercase tracking-[0.12em] text-muted">Итого</span>
                   <span className="font-display text-2xl font-bold text-primary tabular-nums">
                     {totalPrice.toLocaleString('ru-RU')} ₽
                   </span>
                 </div>
-                <Button variant="primary" size="lg" arrow className="w-full" onClick={() => navigate('/checkout')}>
+                <button type="button" className="btn-m btn-m-primary w-full" onClick={() => navigate('/checkout')}>
                   Оформить заказ
-                </Button>
+                </button>
                 <Link to="/products" className="block text-center text-[13px] text-muted hover:text-accent mt-4 no-underline">
                   Продолжить покупки
                 </Link>

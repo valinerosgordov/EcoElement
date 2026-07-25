@@ -7,50 +7,58 @@ interface Slide {
   label: string;
   title: string;
   subtitle: string;
+  href: string;
 }
 
+/** Пять слайдов первого экрана — состав и порядок из макета. */
 const slides: Slide[] = [
   {
-    image: '/hero/slide1.jpg',
+    image: '/images/hero-1-crab.jpg',
     label: 'Энтеросорбент-регенерант',
     title: 'Умный детокс и регенерация',
     subtitle: 'хитозан — эликсир долголетия',
+    href: '/products/sorbent-600',
   },
   {
-    image: '/hero/slide2.jpg',
+    image: '/images/hero-2-drops.jpg',
     label: 'Гигиенический спрей для носа и полости рта',
     title: 'Коллоидное серебро и хитозан',
-    subtitle: 'двойная формула защиты!',
+    subtitle: 'двойная формула защиты',
+    href: '/products/angirin',
   },
   {
-    image: '/hero/slide3.jpg',
+    image: '/images/hero-3-pastila.jpg',
     label: 'Хрустящая пастила без сахара',
     title: 'Удовольствие с пользой',
-    subtitle: 'пастила без сахара и яичного белка, с хитозаном и кордицепсом',
+    subtitle: 'пастила с хитозаном и кордицепсом',
+    href: '/products/pastila-klassika',
   },
   {
-    image: '/hero/slide4.jpg',
-    label: 'Гель-бальзам питающий',
-    title: 'Мощный коктейль для суставов и мышц',
-    subtitle: 'хитозан, глюкозамин, хондроитин, коллоидное золото и серебро',
+    image: '/images/hero-4-gel.jpg',
+    label: 'Гель-бальзам для мышц и суставов',
+    title: 'Коктейль для суставов и мышц',
+    subtitle: 'хитозан, глюкозамин, хондроитин',
+    href: '/products/gel-balzam',
   },
   {
-    image: '/hero/slide5.jpg',
+    image: '/images/hero-5-chaga.jpg',
     label: 'Чага + хитозан',
-    title: 'Чага + хитозан',
-    subtitle: 'суперфуд сибирских долгожителей',
+    title: 'Суперфуд сибирских долгожителей',
+    subtitle: 'сублимированный экстракт чаги',
+    href: '/products/chaga',
   },
 ];
 
 const stats = [
   { value: '99.9%', label: 'Эффективность' },
   { value: '0.01μ', label: 'Размер частиц' },
-  { value: '20', label: 'Патентов' },
+  { value: '20',    label: 'Патентов' },
 ];
 
 const DESCRIPTION =
   'EcoElement — это результат многолетней работы команды врачей и учёных Новосибирска по созданию интеллектуальных форм хитозана.';
 
+/** Первый экран: градиентный блок 1896×841 (r24) с текстом слева и карточкой-слайдером справа. */
 export function HeroSection() {
   const [active, setActive] = useState(0);
 
@@ -64,118 +72,103 @@ export function HeroSection() {
   const slide = slides[active];
 
   return (
-    <section className="relative overflow-hidden bg-surface-soft pt-28 pb-16 md:pt-36 lg:pt-40 lg:pb-24">
-      <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
-        <div className="grid grid-cols-1 lg:grid-cols-[1.05fr_1fr] gap-10 lg:gap-16 items-center">
-          {/* Text column */}
-          <div className="order-2 lg:order-1">
-            <div className="flex items-center gap-3 mb-6">
-              <span className="h-px w-9 bg-accent" />
-              <span className="text-[12px] font-medium uppercase tracking-[0.18em] text-accent">Новосибирск</span>
-            </div>
+    <section className="shell mt-3 lg:mt-6">
+      <div className="block-card grad-hero">
+        {/* Водяной знак «БИО» из макета */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute select-none font-display font-semibold text-white/10"
+          style={{ fontSize: 'clamp(180px, 26vw, 500px)', lineHeight: .8, left: '38%', top: '-8%' }}
+        >
+          БИО
+        </span>
 
+        <div className="relative grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 p-5 sm:p-8 lg:p-12">
+          {/* Левая колонка */}
+          <div className="flex flex-col text-white">
             <AnimatePresence mode="wait">
               <motion.div
                 key={active}
-                initial={{ opacity: 0, y: 16 }}
+                initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -12 }}
+                exit={{ opacity: 0, y: -10 }}
                 transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
               >
-                <h1 className="font-display font-extrabold text-ink leading-[1.02] tracking-tight"
-                    style={{ fontSize: 'clamp(2.4rem, 5vw, 4.5rem)' }}>
-                  {slide.title}
-                </h1>
-                <p className="font-display text-accent font-semibold mt-3 leading-tight"
-                   style={{ fontSize: 'clamp(1.3rem, 2.6vw, 2.4rem)' }}>
-                  {slide.subtitle}
-                </p>
+                <h1 className="t-hero text-white m-0">{slide.title}</h1>
+                <p className="t-hero-sub text-white m-0 mt-4 lg:mt-6">{slide.subtitle}</p>
               </motion.div>
             </AnimatePresence>
 
-            <p className="text-muted text-[15px] md:text-[16px] leading-relaxed max-w-lg mt-6">{DESCRIPTION}</p>
+            <p className="t-body-lg text-white mt-6 lg:mt-10 max-w-[700px]">{DESCRIPTION}</p>
 
-            <div className="mt-8">
-              <Link
-                to="/products"
-                className="inline-flex items-center gap-2 no-underline rounded-full bg-accent text-white px-7 py-3.5 text-[15px] font-medium hover:bg-accent-deep transition-colors"
-              >
+            <div className="mt-7 lg:mt-10">
+              <Link to="/products" className="btn-m btn-m-primary px-6 py-3 lg:px-6 lg:py-3">
                 Перейти в каталог
-                <span aria-hidden="true">↗</span>
               </Link>
             </div>
 
-            {/* Stats */}
-            <div className="grid grid-cols-3 gap-4 max-w-md mt-10 pt-8 border-t border-line">
+            {/* Показатели */}
+            <div className="mt-10 lg:mt-auto lg:pt-16 flex flex-wrap gap-6 lg:gap-12">
               {stats.map((s) => (
-                <div key={s.label}>
-                  <div className="font-display text-ink font-bold tabular-nums leading-none"
-                       style={{ fontSize: 'clamp(1.6rem, 3vw, 2.6rem)' }}>
-                    {s.value}
-                  </div>
-                  <div className="text-subtle text-[12px] md:text-[13px] mt-2">{s.label}</div>
+                <div key={s.label} className="pl-6 border-l border-white/40">
+                  <div className="t-num text-white tabular-nums">{s.value}</div>
+                  <div className="t-body-lg text-white mt-3">{s.label}</div>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Image column */}
-          <div className="order-1 lg:order-2">
-            <div className="relative aspect-square rounded-[28px] lg:rounded-[44px] overflow-hidden bg-surface-tint shadow-[0_50px_120px_-40px_rgba(46,60,86,0.35)]">
-              <AnimatePresence mode="wait">
-                <motion.img
-                  key={active}
-                  src={slide.image}
-                  alt={slide.label}
-                  initial={{ opacity: 0, scale: 1.04 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-                  className="absolute inset-0 w-full h-full object-cover"
-                  loading="eager"
-                />
-              </AnimatePresence>
+          {/* Карточка-слайдер */}
+          <div className="relative rounded-[12px] overflow-hidden aspect-[888/745] bg-white/20">
+            <AnimatePresence mode="wait">
+              <motion.img
+                key={active}
+                src={slide.image}
+                alt={slide.label}
+                initial={{ opacity: 0, scale: 1.03 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+                className="absolute inset-0 w-full h-full object-cover"
+                loading="eager"
+              />
+            </AnimatePresence>
 
-              {/* Product label chip */}
-              <div className="absolute top-4 left-4 right-4 flex justify-between items-start gap-3">
-                <span className="bg-surface/90 backdrop-blur-sm text-ink text-[12px] md:text-[13px] font-medium px-4 py-2 rounded-full max-w-[70%] leading-snug">
+            {/* Плашка с названием продукта */}
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={active}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.35 }}
+                className="absolute left-3 top-3 lg:left-6 lg:top-6 max-w-[70%]"
+              >
+                <span className="block rounded-[12px] bg-surface-tint/80 backdrop-blur-sm px-4 py-3 lg:px-5 lg:py-5 font-display font-semibold text-ink text-[15px] lg:text-[30px] leading-none">
                   {slide.label}
                 </span>
-                <span className="bg-accent text-white text-[10px] font-semibold tracking-[0.14em] uppercase px-3 py-2 rounded-full shrink-0">
-                  Doctor Eco
-                </span>
-              </div>
+              </motion.div>
+            </AnimatePresence>
 
-              {/* Controls */}
-              <button
-                type="button"
-                onClick={() => go(active - 1)}
-                aria-label="Предыдущий слайд"
-                className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-surface/85 backdrop-blur text-ink flex items-center justify-center hover:bg-surface transition-colors"
-              >
-                ‹
-              </button>
-              <button
-                type="button"
-                onClick={() => go(active + 1)}
-                aria-label="Следующий слайд"
-                className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-surface/85 backdrop-blur text-ink flex items-center justify-center hover:bg-surface transition-colors"
-              >
-                ›
-              </button>
+            {/* Кнопка «Подробнее» */}
+            <Link
+              to={slide.href}
+              className="btn-m btn-m-red btn-m-sm absolute left-3 bottom-3 lg:left-6 lg:bottom-6"
+            >
+              Подробнее
+            </Link>
 
-              {/* Dots */}
-              <div className="absolute bottom-4 left-0 right-0 flex justify-center gap-2">
-                {slides.map((_, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    onClick={() => go(i)}
-                    aria-label={`Слайд ${i + 1}`}
-                    className={`h-2 rounded-full transition-all ${i === active ? 'w-6 bg-white' : 'w-2 bg-white/50 hover:bg-white/80'}`}
-                  />
-                ))}
-              </div>
+            {/* Точки слайдера */}
+            <div className="absolute right-4 bottom-5 lg:right-6 lg:bottom-6 flex items-center gap-1.5">
+              {slides.map((_, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => go(i)}
+                  aria-label={`Слайд ${i + 1}`}
+                  className={`rounded-full bg-white transition-all ${i === active ? 'w-3 h-3' : 'w-2 h-2 opacity-70 hover:opacity-100'}`}
+                />
+              ))}
             </div>
           </div>
         </div>

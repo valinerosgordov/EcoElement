@@ -33,7 +33,7 @@ export function ProductCardV2({ product }: { product: Product }) {
             </svg>
           </div>
         )}
-        <span className="absolute right-4 top-4 rounded-full bg-white/70 px-4 py-1.5 text-[14px] leading-none text-[#3F4F6A] backdrop-blur-sm md:text-[16px]">
+        <span className="absolute right-3 top-3 rounded-full bg-white/80 px-4 py-2 text-[14px] leading-none text-primary backdrop-blur-sm md:text-[16px]">
           {categoryLabel(product.category)}
         </span>
       </Link>
@@ -60,13 +60,13 @@ export function ProductCardV2({ product }: { product: Product }) {
           type="button"
           onClick={() => addItem(product)}
           disabled={!product.isAvailable}
-          className="inline-flex h-12 items-center rounded-xl bg-accent px-6 text-[16px] text-white transition-colors hover:bg-accent-deep disabled:cursor-not-allowed disabled:opacity-50 md:text-[17px]"
+          className="btn-m btn-m-red h-12 text-[16px] md:text-[18px] disabled:cursor-not-allowed disabled:opacity-50"
         >
           {product.isAvailable ? 'В корзину' : 'Нет в наличии'}
         </button>
         <Link
           to={`/products/${product.slug}`}
-          className="inline-flex h-12 items-center rounded-xl bg-coral px-6 text-[16px] text-white no-underline transition-colors hover:bg-coral-deep md:text-[17px]"
+          className="btn-m btn-m-primary h-12 text-[16px] md:text-[18px]"
         >
           Подробнее
         </Link>

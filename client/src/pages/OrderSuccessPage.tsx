@@ -9,7 +9,7 @@ export function OrderSuccessPage() {
   const total = state?.total;
 
   return (
-    <main className="min-h-screen pt-28 pb-16 bg-cream/30 flex items-center">
+    <main className="min-h-screen pt-8 pb-16 bg-cream/30 flex items-center">
       <div className="max-w-xl mx-auto px-6 w-full">
         <motion.div
           initial={{ opacity: 0, y: 20 }}

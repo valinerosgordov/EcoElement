@@ -29,7 +29,6 @@ import { NotFoundPage } from './pages/NotFoundPage';
 const CheckoutPage = lazy(() => import('./pages/CheckoutPage').then(m => ({ default: m.CheckoutPage })));
 const CabinetPage = lazy(() => import('./pages/CabinetPage').then(m => ({ default: m.CabinetPage })));
 const AdminPage = lazy(() => import('./pages/AdminPage').then(m => ({ default: m.AdminPage })));
-import { ControlBar } from './components/layout/ControlBar';
 import { useAuthStore } from './store/useAuthStore';
 import { useTextsStore } from './store/useTextsStore';
 
@@ -47,7 +46,6 @@ export default function App() {
   useEffect(() => { loadUser(); loadTexts(); }, [loadUser, loadTexts]);
 
   const isAdmin = location.pathname.startsWith('/admin');
-  const hideControlBar = ['/admin', '/checkout', '/cabinet', '/order-success', '/login', '/register'].some(p => location.pathname.startsWith(p));
 
   return (
     <MotionConfig reducedMotion="never">
@@ -84,7 +82,6 @@ export default function App() {
             {!isAdmin && <Footer />}
           </PageTransition>
         </AnimatePresence>
-        {!hideControlBar && <ControlBar />}
       </ReactLenis>
     </MotionConfig>
   );

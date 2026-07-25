@@ -1,61 +1,112 @@
 import { Link } from 'react-router-dom';
 import { Send, MessageCircle, Instagram } from 'lucide-react';
 
-const cols: { title: string; links: [string, string][] }[] = [
-  {
-    title: 'Продукция',
-    links: [
-      ['Энтеросорбенты', '/products'],
-      ['Гели и спреи', '/products'],
-      ['Косметика', '/products'],
-      ['Здоровое питание', '/products'],
-    ],
-  },
-  {
-    title: 'Поддержка',
-    links: [
-      ['Блог', '/blog'],
-      ['Для врачей', '/doctors'],
-      ['Доставка', '/delivery'],
-      ['Отзывы', '/reviews'],
-    ],
-  },
-  {
-    title: 'Правовая информация',
-    links: [
-      ['Политика конфиденциальности', '/legal/privacy'],
-      ['Согласие на обработку персональных данных', '/legal/consent'],
-      ['Публичная оферта', '/legal/offer'],
-    ],
-  },
+const productLinks: [string, string][] = [
+  ['Энтеросорбенты',   '/products'],
+  ['Гели и спреи',     '/products'],
+  ['Косметика',        '/products'],
+  ['Здоровое питание', '/products'],
 ];
 
+const supportLinks: [string, string][] = [
+  ['Блог',       '/blog'],
+  ['Для врачей', '/doctors'],
+  ['Доставка',   '/delivery'],
+  ['Отзывы',     '/reviews'],
+];
+
+const legalLinks: [string, string][] = [
+  ['Политика конфиденциальности',              '/legal/privacy'],
+  ['Согласие на обработку персональных данных', '/legal/consent'],
+  ['Публичная оферта',                          '/legal/offer'],
+];
+
+/** Футер по макету: крупный логотип-обрезка, 4 колонки, контакты справа. */
 export function Footer() {
   return (
-    <footer className="relative z-10 border-t border-line bg-surface-soft">
-      <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
-        {/* Giant brand wordmark */}
-        <div
-          aria-hidden="true"
-          className="select-none font-display font-extrabold leading-none tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-primary via-primary to-primary-light pt-14 pb-8"
-          style={{ fontSize: 'clamp(3rem, 13vw, 11rem)' }}
-        >
-          ECO-ELEMENT
-        </div>
+    <footer className="relative z-10 bg-surface-soft pt-6">
+      {/* Крупный логотип — обрезанные буквы во всю ширину */}
+      <div className="shell overflow-hidden" aria-hidden="true">
+        <img
+          src="/images/footer-wordmark.svg"
+          alt=""
+          className="w-full h-auto select-none pointer-events-none"
+        />
+      </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-x-8 gap-y-12 pb-16">
-          {/* Brand blurb */}
-          <div className="col-span-2 md:col-span-3 lg:col-span-2 flex flex-col gap-5">
-            <span className="font-display text-lg font-bold uppercase tracking-wide text-accent">ECO-ELEMENT</span>
-            <p className="text-muted text-[13px] leading-relaxed max-w-xs">
+      <div className="shell pt-10 lg:pt-12 pb-10">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.15fr_.85fr_.85fr_1fr] gap-x-10 gap-y-12">
+
+          {/* О компании */}
+          <div className="flex flex-col gap-8">
+            <img src="/images/logo-wordmark.svg" alt="ECO-ELEMENT" className="w-[196px] h-auto" />
+            <p className="t-body text-subtle max-w-[416px]">
               Разработка и производство высокоэффективных биологически активных комплексов на основе
               супрамолекулярных комплексов хитозана. Сибирское качество в каждой молекуле.
             </p>
-            <div className="flex gap-3">
+          </div>
+
+          {/* Продукция + Правовая информация */}
+          <div className="flex flex-col gap-12">
+            <div>
+              <h3 className="t-h3 mb-6">Продукция</h3>
+              <ul className="list-none p-0 m-0 flex flex-col gap-3">
+                {productLinks.map(([label, href]) => (
+                  <li key={label}>
+                    <Link to={href} className="no-underline t-body hover:text-primary transition-colors">{label}</Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <h3 className="t-h3 mb-6">Правовая информация</h3>
+              <ul className="list-none p-0 m-0 flex flex-col gap-3">
+                {legalLinks.map(([label, href]) => (
+                  <li key={label}>
+                    <Link to={href} className="no-underline t-body text-subtle hover:text-primary transition-colors">{label}</Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          {/* Поддержка */}
+          <div>
+            <h3 className="t-h3 mb-6">Поддержка</h3>
+            <ul className="list-none p-0 m-0 flex flex-col gap-3">
+              {supportLinks.map(([label, href]) => (
+                <li key={label}>
+                  <Link to={href} className="no-underline t-body hover:text-primary transition-colors">{label}</Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Контакты */}
+          <div>
+            <h3 className="t-h3 mb-6">Контакты</h3>
+            <div className="flex flex-col gap-6 font-display font-medium text-[16px] lg:text-[22px] leading-[1.25] text-muted">
+              <p className="m-0">Официальный представитель<br />в Москве: Окружной проезд 15к2</p>
+              <p className="m-0">Изготовитель: Новосибирск,<br />Фабричная 55, оф. 813</p>
+              <p className="m-0">Производство:<br />Новосибирск, Северная 4</p>
+            </div>
+
+            <div className="mt-8 t-body flex flex-col gap-1">
+              <span>Пн–Пт: 10:00–19:00</span>
+              <span>Сб–Вс: выходной</span>
+            </div>
+
+            <div className="mt-6 t-body flex flex-col gap-2">
+              <a href="tel:+79853949091"        className="no-underline text-muted hover:text-primary transition-colors">+7 (985) 394-90-91</a>
+              <a href="tel:+79858770058"        className="no-underline text-muted hover:text-primary transition-colors">+7 (985) 877-00-58</a>
+              <a href="mailto:ecoelement@inbox.ru" className="no-underline text-muted hover:text-primary transition-colors">ecoelement@inbox.ru</a>
+            </div>
+
+            <div className="mt-6 flex gap-4">
               {[
-                { Icon: Send, href: 'https://t.me/', label: 'Telegram' },
-                { Icon: MessageCircle, href: 'https://wa.me/', label: 'WhatsApp' },
-                { Icon: Instagram, href: 'https://instagram.com/', label: 'Instagram' },
+                { Icon: Send,          href: 'https://t.me/',        label: 'Telegram' },
+                { Icon: MessageCircle, href: 'https://wa.me/',       label: 'WhatsApp' },
+                { Icon: Instagram,     href: 'https://instagram.com/', label: 'Instagram' },
               ].map(({ Icon, href, label }) => (
                 <a
                   key={label}
@@ -63,59 +114,17 @@ export function Footer() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={label}
-                  className="w-9 h-9 rounded-full flex items-center justify-center text-primary bg-primary/8 hover:bg-primary hover:text-white transition-colors"
+                  className="text-primary hover:text-primary-dark transition-colors"
                 >
-                  <Icon size={17} />
+                  <Icon size={20} />
                 </a>
               ))}
             </div>
           </div>
-
-          {/* Link columns */}
-          {cols.map(({ title, links }) => (
-            <div key={title} className={title === 'Правовая информация' ? 'col-span-2 md:col-span-1' : ''}>
-              <div className="text-[12px] font-semibold uppercase tracking-[0.14em] text-ink mb-4">{title}</div>
-              <ul className="list-none p-0 flex flex-col gap-2.5">
-                {links.map(([label, href]) => (
-                  <li key={label}>
-                    <Link to={href} className="no-underline text-muted text-[13px] leading-snug hover:text-accent transition-colors">
-                      {label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-
-          {/* Contacts */}
-          <div className="col-span-2 md:col-span-3 lg:col-span-5 border-t border-line pt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-            <div>
-              <div className="text-[12px] font-semibold uppercase tracking-[0.14em] text-ink mb-3">Представитель в Москве</div>
-              <p className="text-muted text-[13px] leading-relaxed">Окружной проезд 15к2</p>
-            </div>
-            <div>
-              <div className="text-[12px] font-semibold uppercase tracking-[0.14em] text-ink mb-3">Производство</div>
-              <p className="text-muted text-[13px] leading-relaxed">
-                Изготовитель: Новосибирск,<br />Фабричная 55, оф. 813<br />Производство: Новосибирск, Северная 4
-              </p>
-            </div>
-            <div>
-              <div className="text-[12px] font-semibold uppercase tracking-[0.14em] text-ink mb-3">Режим работы</div>
-              <p className="text-muted text-[13px] leading-relaxed">Пн–Пт: 10:00–19:00<br />Сб–Вс: выходной</p>
-            </div>
-            <div>
-              <div className="text-[12px] font-semibold uppercase tracking-[0.14em] text-ink mb-3">Контакты</div>
-              <p className="text-muted text-[13px] leading-relaxed">
-                <a href="tel:+79853949091" className="no-underline text-muted hover:text-accent">+7 (985) 394-90-91</a><br />
-                <a href="tel:+79858770058" className="no-underline text-muted hover:text-accent">+7 (985) 877-00-58</a><br />
-                <a href="mailto:ecoelement@inbox.ru" className="no-underline text-muted hover:text-accent">ecoelement@inbox.ru</a>
-              </p>
-            </div>
-          </div>
         </div>
 
-        <div className="border-t border-line py-6 text-subtle text-[12px]">
-          © {new Date().getFullYear()} ООО «ЭКО-ЭЛЕМЕНТ». Все права защищены.
+        <div className="mt-14 t-body text-subtle">
+          © {new Date().getFullYear()} ООО «ЭКО-ЭЛЕМЕНТ».<br />Все права защищены.
         </div>
       </div>
     </footer>

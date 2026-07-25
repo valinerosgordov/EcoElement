@@ -1,45 +1,38 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { AnimatedReveal } from '../components/shared/AnimatedReveal';
-import { Button } from '../components/ui/Button';
+import { ChevronDown } from 'lucide-react';
 import { ProductCategory } from '../types';
 import type { Product } from '../types';
 import { useCartStore } from '../store/useCartStore';
 import { api } from '../services/api';
+import { ProductCardV2 } from '../components/product/ProductCardV2';
 
-function ProductTabs({ tabs }: { tabs: { label: string; content: string }[] }) {
-  const [active, setActive] = useState(0);
-  if (tabs.length === 0) return null;
+/** Раскрывающийся блок описания: первый — белый, остальные — на градиенте (макет). */
+function DetailBlock({ title, content, tone, defaultOpen }: {
+  title: string;
+  content: string;
+  tone: 'white' | 'gradient';
+  defaultOpen?: boolean;
+}) {
+  const [open, setOpen] = useState(Boolean(defaultOpen));
+  const white = tone === 'white';
 
   return (
-    <div>
-      <div className="flex flex-wrap gap-2 border-b border-line mb-5">
-        {tabs.map((t, i) => (
-          <button
-            key={t.label}
-            type="button"
-            onClick={() => setActive(i)}
-            className={`px-4 py-2.5 text-[13px] font-medium -mb-px border-b-2 transition-colors ${
-              active === i ? 'border-accent text-accent' : 'border-transparent text-muted hover:text-ink'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={active}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
-          className="text-muted text-[14px] leading-relaxed whitespace-pre-line"
-        >
-          {tabs[active].content}
-        </motion.div>
-      </AnimatePresence>
+    <div className={`rounded-[12px] overflow-hidden ${white ? 'bg-white border border-line' : 'grad-card'}`}>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className={`w-full flex items-center justify-between gap-4 p-6 text-left bg-transparent border-none cursor-pointer ${white ? 'text-ink' : 'text-white'}`}
+      >
+        <span className="t-h4">{title}</span>
+        <ChevronDown size={22} className={`shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <div className={`px-6 pb-6 t-body whitespace-pre-line ${white ? 'text-muted' : 'text-white'}`}>
+          {content}
+        </div>
+      )}
     </div>
   );
 }
@@ -47,26 +40,26 @@ function ProductTabs({ tabs }: { tabs: { label: string; content: string }[] }) {
 export function ProductDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const addItem = useCartStore((s) => s.addItem);
-  const [productState, setProductState] = useState<{
-    slug: string | null;
-    product: Product | null;
-    error: boolean;
-  }>({ slug: null, product: null, error: false });
+  const [productState, setProductState] = useState<{ slug: string | null; product: Product | null; error: boolean }>({
+    slug: null, product: null, error: false,
+  });
+  const [related, setRelated] = useState<Product[]>([]);
 
   useEffect(() => {
     if (!slug) return;
     let cancelled = false;
     api.products.getBySlug(slug)
-      .then((item) => {
-        if (!cancelled) setProductState({ slug, product: item, error: false });
-      })
-      .catch(() => {
-        if (!cancelled) setProductState({ slug, product: null, error: true });
-      });
+      .then((item) => { if (!cancelled) setProductState({ slug, product: item, error: false }); })
+      .catch(() => { if (!cancelled) setProductState({ slug, product: null, error: true }); });
+    return () => { cancelled = true; };
+  }, [slug]);
 
-    return () => {
-      cancelled = true;
-    };
+  useEffect(() => {
+    let cancelled = false;
+    api.products.getAll()
+      .then((items) => { if (!cancelled) setRelated(items.filter((p) => p.slug !== slug).slice(0, 4)); })
+      .catch(() => {});
+    return () => { cancelled = true; };
   }, [slug]);
 
   const loading = Boolean(slug) && productState.slug !== slug;
@@ -75,112 +68,104 @@ export function ProductDetailPage() {
 
   if (loading) {
     return (
-      <main className="pt-36 pb-24">
-        <div className="max-w-7xl mx-auto px-6 text-center text-warm-gray">Загрузка...</div>
-      </main>
+      <main className="bg-surface-soft"><div className="shell py-32 text-center t-body text-muted">Загрузка…</div></main>
     );
   }
 
   if (error || !product) {
     return (
-      <main className="pt-36 pb-24">
-        <div className="max-w-7xl mx-auto px-6 text-center">
-          <h1 className="font-heading text-3xl text-charcoal mb-6">Продукт не найден</h1>
-          <Link to="/products">
-            <Button variant="outline">Вернуться в каталог</Button>
-          </Link>
+      <main className="bg-surface-soft">
+        <div className="shell py-32 text-center">
+          <h1 className="t-h2 m-0">Продукт не найден</h1>
+          <Link to="/products" className="btn-m btn-m-primary mt-8">Вернуться в каталог</Link>
         </div>
       </main>
     );
   }
 
   const categoryLabel = product.category === ProductCategory.Health ? 'Здоровье' : 'Красота';
-  const categoryColor = product.category === ProductCategory.Health
-    ? 'bg-charcoal/5 text-charcoal'
-    : 'bg-accent/8 text-accent-dark';
+
+  const blocks = [
+    product.actionDescription   ? { title: 'Действие',   content: product.actionDescription } : null,
+    product.indications         ? { title: 'Показания',  content: product.indications } : null,
+    product.ingredients         ? { title: 'Состав',     content: product.ingredients } : null,
+    product.usageInstructions   ? { title: 'Инструкция', content: product.usageInstructions } : null,
+  ].filter((b): b is { title: string; content: string } => b !== null);
 
   return (
-    <main className="min-h-screen bg-cream">
-      {/* Breadcrumb */}
-      <div className="pt-28 pb-4 bg-white border-b border-border">
-        <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
-          <nav className="text-xs tracking-wide">
-            <Link to="/" className="text-warm-gray hover:text-accent no-underline transition-colors">Главная</Link>
-            <span className="mx-3 text-border-dark">/</span>
-            <Link to="/products" className="text-warm-gray hover:text-accent no-underline transition-colors">Продукция</Link>
-            <span className="mx-3 text-border-dark">/</span>
-            <span className="text-charcoal">{product.name}</span>
-          </nav>
-        </div>
-      </div>
+    <main className="bg-surface-soft pb-20">
+      <div className="shell pt-8 lg:pt-12">
+        <nav className="t-body text-muted">
+          <Link to="/" className="no-underline text-muted hover:text-primary">Главная</Link>
+          <span className="mx-2">/</span>
+          <Link to="/products" className="no-underline text-muted hover:text-primary">Каталог</Link>
+          <span className="mx-2">/</span>
+          <span className="text-subtle">{product.name}</span>
+        </nav>
 
-      <section className="py-16 md:py-24">
-        <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 lg:gap-20">
-            {/* Image */}
-            <AnimatedReveal>
-              <div className="aspect-[4/5] bg-light-gray rounded-2xl flex items-center justify-center overflow-hidden relative">
-                <div className="absolute top-5 left-5">
-                  <span className={`inline-block text-[11px] font-medium px-3 py-1.5 rounded-full ${categoryColor}`}>
-                    {categoryLabel}
-                  </span>
-                </div>
-                {product.imageUrls[0] ? (
-                  <img src={product.imageUrls[0]} alt={product.name} className="w-full h-full object-cover" />
-                ) : (
-                  <div className="text-center">
-                    <svg className="w-16 h-16 text-border-dark mx-auto mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={0.75} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                    </svg>
-                    <p className="text-warm-gray text-sm">Изображение скоро появится</p>
-                  </div>
-                )}
+        <div className="mt-8 lg:mt-12 grid grid-cols-1 lg:grid-cols-[776fr_936fr] gap-8 lg:gap-12">
+          {/* Изображение */}
+          <div className="rounded-[24px] bg-white overflow-hidden aspect-square flex items-center justify-center">
+            {product.imageUrls[0] ? (
+              <img src={product.imageUrls[0]} alt={product.name} className="w-full h-full object-contain" />
+            ) : (
+              <p className="t-body text-subtle">Изображение скоро появится</p>
+            )}
+          </div>
+
+          {/* Описание и покупка */}
+          <div>
+            <span className="chip chip-ink">{categoryLabel}</span>
+            <h1 className="mt-4 lg:mt-6 m-0" style={{ fontSize: 'clamp(28px, 3.4vw, 72px)' }}>{product.name}</h1>
+
+            {product.price != null && (
+              <p className="font-display font-semibold text-ink text-[24px] lg:text-[32px] mt-8 m-0 tabular-nums">
+                {product.price.toLocaleString('ru-RU')} ₽
+              </p>
+            )}
+
+            <p className="font-display font-semibold text-muted text-[18px] lg:text-[32px] leading-[1.25] mt-8 m-0">
+              {product.description}
+            </p>
+
+            <button
+              type="button"
+              onClick={() => addItem(product)}
+              disabled={!product.isAvailable}
+              className="btn-m btn-m-red mt-8 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {product.isAvailable ? 'В корзину' : 'Нет в наличии'}
+            </button>
+
+            {blocks.length > 0 && (
+              <div className="mt-10 flex flex-col gap-3">
+                {blocks.map((b, i) => (
+                  <DetailBlock
+                    key={b.title}
+                    title={b.title}
+                    content={b.content}
+                    tone={i === 0 ? 'white' : 'gradient'}
+                    defaultOpen={i === 0}
+                  />
+                ))}
               </div>
-            </AnimatedReveal>
-
-            {/* Info */}
-            <AnimatedReveal delay={0.15}>
-              <div className="lg:py-8">
-                <h1 className="font-heading text-3xl md:text-4xl font-bold text-charcoal leading-tight mb-6">
-                  {product.name}
-                </h1>
-
-                {product.price && (
-                  <div className="flex items-baseline gap-3 mb-8">
-                    <span className="text-2xl font-body font-bold text-charcoal">
-                      {product.price.toLocaleString('ru-RU')} ₽
-                    </span>
-                  </div>
-                )}
-
-                <div className="w-12 h-0.5 bg-accent mb-8" />
-
-                <p className="text-warm-gray leading-relaxed text-[15px] mb-10">
-                  {product.description}
-                </p>
-
-                <Button
-                  size="lg"
-                  className="w-full md:w-auto mb-12"
-                  onClick={() => addItem(product)}
-                >
-                  В корзину
-                </Button>
-
-                {/* Detail tabs — renders only tabs that have content */}
-                <ProductTabs
-                  tabs={[
-                    product.actionDescription ? { label: 'Действие', content: product.actionDescription } : null,
-                    product.indications ? { label: 'Показания', content: product.indications } : null,
-                    product.ingredients ? { label: 'Состав', content: product.ingredients } : null,
-                    product.usageInstructions ? { label: 'Инструкция', content: product.usageInstructions } : null,
-                  ].filter((t): t is { label: string; content: string } => t !== null)}
-                />
-              </div>
-            </AnimatedReveal>
+            )}
           </div>
         </div>
-      </section>
+
+        {/* Сопутствующие товары */}
+        {related.length > 0 && (
+          <div className="mt-16 lg:mt-24">
+            <span className="chip chip-ink">Смотрите так же</span>
+            <h2 className="mt-4 lg:mt-6 m-0" style={{ fontSize: 'clamp(30px, 3.6vw, 72px)' }}>
+              С этим продуктом покупают
+            </h2>
+            <div className="mt-10 lg:mt-14 grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
+              {related.map((p) => <ProductCardV2 key={p.id} product={p} />)}
+            </div>
+          </div>
+        )}
+      </div>
     </main>
   );
 }

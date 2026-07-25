@@ -24,12 +24,12 @@ function isPatent(article: BlogArticle) {
 
 function LectureCard({ article }: { article: BlogArticle }) {
   return (
-    <article className="rounded-3xl bg-[linear-gradient(135deg,#78A6E0_0%,#7DB9E8_45%,#9C92E8_100%)] p-6 shadow-[0_18px_35px_-18px_rgba(46,60,86,0.45)]">
+    <article className="rounded-[12px] grad-card p-6">
       <div className="flex flex-col gap-6 lg:flex-row">
         {/* Video thumb */}
         <Link
           to={`/blog/${article.slug}`}
-          className="group relative block aspect-[592/365] shrink-0 overflow-hidden rounded-3xl bg-white/20 lg:w-[36%]"
+          className="group relative block aspect-[592/365] shrink-0 overflow-hidden rounded-[24px] bg-white/20 lg:w-[36%]"
         >
           {article.coverImageUrl ? (
             <img
@@ -86,7 +86,7 @@ function LectureCard({ article }: { article: BlogArticle }) {
           <div className="mt-6 flex flex-wrap gap-3 lg:mt-auto lg:pt-6">
             <Link
               to={`/blog/${article.slug}`}
-              className="inline-flex h-12 items-center rounded-xl bg-coral px-6 text-[17px] text-white no-underline transition-colors hover:bg-coral-deep"
+              className="btn-m btn-m-primary"
             >
               Подробнее
             </Link>
@@ -119,14 +119,14 @@ function ResearchItem({ article }: { article: BlogArticle }) {
           href={article.sourceUrl}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex h-12 items-center rounded-xl bg-coral px-6 text-[17px] text-white no-underline transition-colors hover:bg-coral-deep"
+          className="btn-m btn-m-primary"
         >
           Подробнее
         </a>
       ) : (
         <Link
           to={`/blog/${article.slug}`}
-          className="inline-flex h-12 items-center rounded-xl bg-coral px-6 text-[17px] text-white no-underline transition-colors hover:bg-coral-deep"
+          className="btn-m btn-m-primary"
         >
           Подробнее
         </Link>
@@ -139,7 +139,7 @@ function PatentItem({ article }: { article: BlogArticle }) {
   return (
     <div className="flex flex-col items-start gap-6">
       {article.coverImageUrl && (
-        <div className="aspect-[456/644] w-full overflow-hidden rounded-3xl bg-white shadow-[0_18px_35px_-18px_rgba(46,60,86,0.35)]">
+        <div className="aspect-[456/644] w-full overflow-hidden rounded-[24px] bg-white shadow-[0_18px_35px_-18px_rgba(46,60,86,0.35)]">
           <img src={article.coverImageUrl} alt={article.title} className="h-full w-full object-cover" />
         </div>
       )}
@@ -151,14 +151,14 @@ function PatentItem({ article }: { article: BlogArticle }) {
           href={article.sourceUrl}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex h-12 items-center rounded-xl bg-coral px-6 text-[17px] text-white no-underline transition-colors hover:bg-coral-deep"
+          className="btn-m btn-m-primary"
         >
           Подробнее
         </a>
       ) : (
         <Link
           to={`/blog/${article.slug}`}
-          className="inline-flex h-12 items-center rounded-xl bg-coral px-6 text-[17px] text-white no-underline transition-colors hover:bg-coral-deep"
+          className="btn-m btn-m-primary"
         >
           Подробнее
         </Link>
@@ -204,22 +204,22 @@ export function DoctorsPage() {
 
   return (
     <main className="min-h-screen bg-surface-soft">
-      <section className="pt-28 md:pt-36">
-        <div className="mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
-          <nav className="text-[15px] md:text-[17px]">
-            <Link to="/" className="text-[#3F4F6A] no-underline hover:text-accent">Главная</Link>
-            <span className="mx-2 text-[#3F4F6A]">/</span>
+      <section className="pt-8 lg:pt-12">
+        <div className="shell">
+          <nav className="t-body text-muted">
+            <Link to="/" className="no-underline text-muted hover:text-primary">Главная</Link>
+            <span className="mx-2 text-muted">/</span>
             <span className="text-subtle">Для врачей</span>
           </nav>
 
           <div className="mt-10 md:mt-14">
-            <span className="inline-flex items-center rounded-full bg-surface-tint/60 px-4 py-2 text-[14px] leading-none text-[#3F4F6A] md:text-[16px]">
+            <span className="chip chip-ink">
               Материалы для специалистов
             </span>
-            <h1 className="mt-3 font-display text-[32px] font-semibold leading-none text-ink md:text-[56px] lg:text-[72px]">
+            <h1 className="mt-4 lg:mt-6 m-0" style={{ fontSize: 'clamp(32px, 3.8vw, 72px)' }}>
               Для врачей
             </h1>
-            <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-[#3F4F6A] md:mt-6 md:text-[18px]">
+            <p className="t-body text-muted mt-5 max-w-[760px]">
               Клинические исследования, экспертные видео и рекомендации врачей — всё, что нужно для
               профессионального применения продуктов EcoElement.
             </p>
@@ -231,10 +231,8 @@ export function DoctorsPage() {
                 key={item.key}
                 type="button"
                 onClick={() => setTab(item.key)}
-                className={`h-12 rounded-xl px-6 text-[16px] transition-colors md:text-[18px] ${
-                  tab === item.key
-                    ? 'bg-coral text-white'
-                    : 'border border-line bg-white text-[#3F4F6A] hover:border-coral hover:text-coral'
+                className={`btn-m h-12 text-[16px] lg:text-[18px] ${
+                  tab === item.key ? 'btn-m-primary' : 'border border-line bg-white text-muted hover:text-primary'
                 }`}
               >
                 {item.label}
@@ -245,11 +243,11 @@ export function DoctorsPage() {
       </section>
 
       <section className="py-10 md:py-12">
-        <div className="mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
+        <div className="shell">
           {state.loading && <div className="py-24 text-center text-[14px] text-muted">Загрузка…</div>}
 
           {!state.loading && state.error && (
-            <div className="rounded-3xl border border-line bg-white p-12 text-center text-muted">
+            <div className="card-m p-12 text-center t-body text-muted">
               Не удалось загрузить материалы
             </div>
           )}
@@ -262,7 +260,7 @@ export function DoctorsPage() {
                 ))}
               </div>
             ) : (
-              <div className="rounded-3xl border border-line bg-white p-12 text-center text-muted">
+              <div className="card-m p-12 text-center t-body text-muted">
                 Лекции пока не добавлены
               </div>
             )

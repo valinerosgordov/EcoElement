@@ -1,113 +1,118 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { SectionHeading } from '../ui/SectionHeading';
-import { AnimatedReveal } from '../shared/AnimatedReveal';
-import { Button } from '../ui/Button';
 import { api } from '../../services/api';
 
+/** «Остались вопросы?» — тёмный блок: форма слева, фото с карточками контактов справа. */
 export function ContactSection() {
   const [form, setForm] = useState({ name: '', phone: '', message: '' });
+  const [consent, setConsent] = useState(false);
+  const [offer, setOffer] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [submitError, setSubmitError] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitError(false); setLoading(true);
+    setSubmitError(false);
+    setLoading(true);
     try {
       await api.inquiries.submit(form);
       setSubmitted(true);
       setForm({ name: '', phone: '', message: '' });
-    } catch { setSubmitError(true); } finally { setLoading(false); }
+    } catch {
+      setSubmitError(true);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const inputCls = "w-full px-4 py-3 rounded-md border border-line-strong bg-surface text-ink text-[14px] placeholder:text-subtle focus:border-mint-deep focus:ring-2 focus:ring-mint-deep/20 outline-none transition-all";
-  const labelCls = "block text-[11px] font-medium uppercase tracking-[0.14em] text-ink mb-2";
-
   return (
-    <section id="contact" className="py-16 md:py-24 bg-surface-soft">
-      <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
-        <SectionHeading
-          label="Контакты"
-          title="Остались вопросы?"
-          description="Напишите нам — мы ответим в течение рабочего дня"
-        />
+    <section id="contact" className="shell mt-14 lg:mt-24">
+      <div className="block-card">
+        <img src="/images/contacts-bg.jpg" alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover" />
+        <div className="absolute inset-0 grad-deep" />
 
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 max-w-5xl mx-auto">
-          <AnimatedReveal className="lg:col-span-3">
-            <div className="bg-surface rounded-2xl p-8 border border-line">
-              {submitted ? (
-                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-center py-12">
-                  <div className="w-12 h-12 rounded-full bg-mint-deep/10 mx-auto mb-4 flex items-center justify-center">
-                    <svg className="w-6 h-6 text-mint-deep" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                    </svg>
-                  </div>
-                  <h3 className="font-display text-xl font-semibold text-ink mb-2">Спасибо</h3>
-                  <p className="text-muted">Мы свяжемся с вами в ближайшее время.</p>
-                  <button onClick={() => setSubmitted(false)} className="mt-5 text-mint-deep text-[13px] hover:underline">
-                    Отправить ещё одно сообщение
-                  </button>
-                </motion.div>
-              ) : (
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className={labelCls}>Имя</label>
-                      <input
-                        type="text" required value={form.name}
-                        onChange={(e) => setForm({ ...form, name: e.target.value })}
-                        className={inputCls} placeholder="Ваше имя"
-                      />
-                    </div>
-                    <div>
-                      <label className={labelCls}>Телефон</label>
-                      <input
-                        type="tel" required value={form.phone}
-                        onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                        className={`${inputCls} tabular-nums`} placeholder="+7 (999) 123-45-67"
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <label className={labelCls}>Сообщение</label>
-                    <textarea
-                      rows={4} value={form.message}
-                      onChange={(e) => setForm({ ...form, message: e.target.value })}
-                      className={`${inputCls} resize-none`} placeholder="Ваш вопрос"
-                    />
-                  </div>
-                  <Button type="submit" variant="primary" size="lg" arrow className="w-full" disabled={loading}>
-                    {loading ? 'Отправка...' : 'Отправить'}
-                  </Button>
-                  {submitError && (
-                    <p style={{ fontSize: 13, color: 'var(--color-coral)', marginTop: 8, textAlign: 'center' }}>
-                      Не удалось отправить. Попробуйте позже или позвоните нам.
-                    </p>
-                  )}
-                </form>
-              )}
-            </div>
-          </AnimatedReveal>
+        <div className="relative grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-14 p-5 sm:p-8 lg:p-12">
+          {/* Форма */}
+          <div className="text-white">
+            <span className="chip chip-light">Контакты</span>
+            <h2 className="text-white mt-4 lg:mt-6 m-0" style={{ fontSize: 'clamp(32px, 3.8vw, 72px)' }}>
+              Остались вопросы?
+            </h2>
+            <p className="t-body text-white mt-6 max-w-[640px]">
+              Напишите нам — мы ответим в течение рабочего дня.
+            </p>
 
-          <AnimatedReveal delay={0.15} className="lg:col-span-2">
-            <div className="space-y-3">
-              <div className="bg-surface rounded-2xl p-6 border border-line">
-                <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-mint-deep mb-3">Телефон</p>
-                <a href="tel:+79853949091" className="block text-ink text-[15px] font-medium no-underline mb-1 tabular-nums hover:text-mint-deep transition-colors">+7 (985) 394-90-91</a>
-                <a href="tel:+79858770058" className="block text-ink text-[15px] font-medium no-underline tabular-nums hover:text-mint-deep transition-colors">+7 (985) 877-00-58</a>
+            {submitted ? (
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-10 rounded-[12px] border border-white/40 p-8">
+                <h3 className="text-white t-h4 m-0">Заявка отправлена</h3>
+                <p className="t-body text-white/90 mt-3 m-0">Мы свяжемся с вами в ближайшее время.</p>
+              </motion.div>
+            ) : (
+              <form onSubmit={handleSubmit} className="mt-10 flex flex-col gap-3">
+                <input
+                  type="text" required placeholder="Ваше имя" value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  className="field-m field-m-light"
+                />
+                <input
+                  type="tel" required placeholder="+7 (999) 999-99-99" value={form.phone}
+                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                  className="field-m field-m-light tabular-nums"
+                />
+                <input
+                  type="text" placeholder="Ваш вопрос" value={form.message}
+                  onChange={(e) => setForm({ ...form, message: e.target.value })}
+                  className="field-m field-m-light"
+                />
+
+                <label className="flex gap-3 t-body-sm text-white/90 mt-3 cursor-pointer">
+                  <input type="checkbox" required checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5" />
+                  <span>Я соглашаюсь на обработку персональных данных и с условиями политики конфиденциальности</span>
+                </label>
+                <label className="flex gap-3 t-body-sm text-white/90 cursor-pointer">
+                  <input type="checkbox" required checked={offer} onChange={(e) => setOffer(e.target.checked)} className="mt-0.5" />
+                  <span>Я принимаю условия оферты</span>
+                </label>
+
+                {submitError && <p className="text-white text-[14px] m-0">Не удалось отправить заявку. Попробуйте позже.</p>}
+
+                <button type="submit" className="btn-m btn-m-primary w-full mt-3" disabled={loading}>
+                  {loading ? 'Отправка…' : 'Получить консультацию'}
+                </button>
+              </form>
+            )}
+          </div>
+
+          {/* Фото с карточками контактов */}
+          <div className="relative rounded-[24px] overflow-hidden min-h-[420px] lg:min-h-[571px]">
+            <img
+              src="/images/contacts-sea.jpg"
+              alt=""
+              aria-hidden="true"
+              className="absolute inset-0 w-full h-full object-cover"
+              loading="lazy"
+            />
+
+            <div className="relative h-full flex flex-col items-end justify-between gap-4 p-4 lg:p-6">
+              <div className="grad-card rounded-[12px] p-6 w-full max-w-[384px] text-white">
+                <h3 className="text-white text-[24px] lg:text-[32px] leading-none m-0">Телефон</h3>
+                <a href="tel:+79853949091" className="block no-underline text-white text-[17px] lg:text-[22px] mt-6">+7 (985) 394-90-91</a>
+                <a href="tel:+79858770058" className="block no-underline text-white text-[17px] lg:text-[22px] mt-2">+7 (985) 877-00-58</a>
               </div>
-              <div className="bg-surface rounded-2xl p-6 border border-line">
-                <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-mint-deep mb-3">Email</p>
-                <a href="mailto:ecoelement@inbox.ru" className="text-ink text-[15px] font-medium no-underline hover:text-mint-deep transition-colors">ecoelement@inbox.ru</a>
+
+              <div className="grad-card rounded-[12px] p-6 w-full max-w-[384px] text-white">
+                <h3 className="text-white text-[24px] lg:text-[32px] leading-none m-0">Email</h3>
+                <a href="mailto:ecoelement@inbox.ru" className="block no-underline text-white text-[17px] lg:text-[22px] mt-6">ecoelement@inbox.ru</a>
               </div>
-              <div className="bg-surface rounded-2xl p-6 border border-line">
-                <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-mint-deep mb-3">Режим работы</p>
-                <p className="text-ink text-[14px]">Пн–Пт: <span className="tabular-nums">10:00–19:00</span></p>
-                <p className="text-muted text-[13px] mt-0.5">Сб–Вс: выходной</p>
+
+              <div className="grad-card rounded-[12px] p-6 w-full max-w-[384px] text-white">
+                <h3 className="text-white text-[24px] lg:text-[32px] leading-none m-0">Режим работы:</h3>
+                <p className="text-white text-[17px] lg:text-[22px] mt-6 m-0">Пн–Пт: 10:00–19:00</p>
+                <p className="text-white text-[17px] lg:text-[22px] mt-2 m-0">Сб–Вс: выходной</p>
               </div>
             </div>
-          </AnimatedReveal>
+          </div>
         </div>
       </div>
     </section>

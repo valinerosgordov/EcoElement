@@ -60,22 +60,20 @@ export function BlogPage() {
 
   return (
     <main className="min-h-screen bg-surface-soft">
-      <section className="pt-28 md:pt-36">
-        <div className="mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
-          <nav className="text-[15px] md:text-[17px]">
-            <Link to="/" className="text-[#3F4F6A] no-underline hover:text-accent">Главная</Link>
-            <span className="mx-2 text-[#3F4F6A]">/</span>
+      <section className="pt-8 lg:pt-12">
+        <div className="shell">
+          <nav className="t-body text-muted">
+            <Link to="/" className="no-underline text-muted hover:text-primary">Главная</Link>
+            <span className="mx-2">/</span>
             <span className="text-subtle">Блог</span>
           </nav>
 
           <div className="mt-10 md:mt-14">
-            <span className="inline-flex items-center rounded-full bg-surface-tint/60 px-4 py-2 text-[14px] leading-none text-[#3F4F6A] md:text-[16px]">
-              Материалы EcoElement
-            </span>
-            <h1 className="mt-3 font-display text-[32px] font-semibold leading-none text-ink md:text-[56px] lg:text-[72px]">
+            <span className="chip chip-ink">Материалы EcoElement</span>
+            <h1 className="mt-4 lg:mt-6 m-0" style={{ fontSize: 'clamp(32px, 3.8vw, 72px)' }}>
               Блог
             </h1>
-            <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-[#3F4F6A] md:mt-6 md:text-[18px]">
+            <p className="t-body text-muted mt-5 max-w-[760px]">
               Экспертные заметки и полезные материалы о хитозане, восстановлении, коже и ежедневной
               поддержке организма.
             </p>
@@ -88,10 +86,10 @@ export function BlogPage() {
                 key={tab.label}
                 type="button"
                 onClick={() => selectCategory(tab.value)}
-                className={`h-12 rounded-xl px-6 text-[16px] transition-colors md:text-[18px] ${
+                className={`btn-m h-12 text-[16px] lg:text-[18px] ${
                   activeCategory === tab.value
-                    ? 'bg-coral text-white'
-                    : 'border border-line bg-white text-[#3F4F6A] hover:border-coral hover:text-coral'
+                    ? 'btn-m-primary'
+                    : 'border border-line bg-white text-muted hover:text-primary'
                 }`}
               >
                 {tab.label}
@@ -102,17 +100,17 @@ export function BlogPage() {
       </section>
 
       <section className="py-10 md:py-12">
-        <div className="mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
+        <div className="shell">
           {loading && <div className="py-24 text-center text-[14px] text-muted">Загрузка…</div>}
 
           {!loading && blogState.error && (
-            <div className="rounded-3xl border border-line bg-white p-12 text-center text-muted">
+            <div className="card-m p-12 text-center t-body text-muted">
               Не удалось загрузить материалы
             </div>
           )}
 
           {!loading && !blogState.error && articles.length === 0 && (
-            <div className="rounded-3xl border border-line bg-white p-12 text-center text-muted">
+            <div className="card-m p-12 text-center t-body text-muted">
               Материалы пока не найдены
             </div>
           )}
@@ -133,7 +131,7 @@ export function BlogPage() {
                       type="button"
                       onClick={() => selectPage(n)}
                       className={`h-10 min-w-10 rounded-xl px-2 text-[16px] tabular-nums transition-colors md:text-[18px] ${
-                        n === page ? 'bg-coral text-white' : 'text-coral hover:bg-coral/10'
+                        n === page ? 'bg-primary text-white' : 'text-primary hover:bg-primary/10'
                       }`}
                       aria-label={`Страница ${n}`}
                       aria-current={n === page ? 'page' : undefined}

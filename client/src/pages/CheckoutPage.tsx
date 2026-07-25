@@ -1,6 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
 import { Navigate, useNavigate, Link } from 'react-router-dom';
-import { Button } from '../components/ui/Button';
 import { AddressInput } from '../components/ui/AddressInput';
 import { useAuthStore } from '../store/useAuthStore';
 import { useCartStore } from '../store/useCartStore';
@@ -187,21 +186,29 @@ export function CheckoutPage() {
     }
   };
 
-  const inputClass = "w-full px-4 py-2.5 rounded-[12px] border border-border bg-white text-charcoal text-[14px] placeholder:text-warm-gray/40 focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none transition-all";
+  const inputClass = "field-m";
 
   return (
-    <main className="min-h-screen pt-28 pb-16 bg-light-gray">
-      <div className="max-w-5xl mx-auto px-6">
-        <h1 className="text-2xl font-bold text-charcoal mb-6">Оформление заказа</h1>
+    <main className="min-h-screen bg-surface-soft pt-8 pb-16 lg:pt-12">
+      <div className="shell">
+        <nav className="t-body text-muted">
+          <Link to="/" className="no-underline text-muted hover:text-primary">Главная</Link>
+          <span className="mx-2">/</span>
+          <Link to="/cart" className="no-underline text-muted hover:text-primary">Корзина</Link>
+          <span className="mx-2">/</span>
+          <span className="text-subtle">Оформление заказа</span>
+        </nav>
 
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-          <div className="lg:col-span-3 space-y-5">
+        <h1 className="mt-8 mb-10 m-0" style={{ fontSize: 'clamp(30px, 3.6vw, 72px)' }}>Оформление заказа</h1>
+
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.1fr] gap-8 lg:gap-12 items-start">
+          <div className="order-2 lg:order-1 space-y-5">
             <form onSubmit={handleSubmit} className="space-y-5">
               {error && <div className="bg-red-50 text-danger text-[13px] px-4 py-3 rounded-[12px]">{error}</div>}
 
               {/* Contact info */}
-              <div className="bg-white rounded-[20px] border border-border p-6">
-                <h2 className="text-[15px] font-semibold text-charcoal mb-4">Контактные данные</h2>
+              <div className="card-m p-6">
+                <h2 className="t-h3 mb-6">Контактные данные</h2>
                 {!isAuthenticated && (
                   <p className="text-[13px] text-warm-gray mb-3">
                     Есть аккаунт? <Link to="/login" className="text-primary font-medium">Войти</Link>
@@ -226,8 +233,8 @@ export function CheckoutPage() {
               </div>
 
               {/* Delivery */}
-              <div className="bg-white rounded-[20px] border border-border p-6">
-                <h2 className="text-[15px] font-semibold text-charcoal mb-4">Доставка</h2>
+              <div className="card-m p-6">
+                <h2 className="t-h3 mb-6">Доставка</h2>
 
                 <div className="mb-4">
                   <label className="block text-[12px] font-semibold text-charcoal mb-1">Город *</label>
@@ -243,8 +250,8 @@ export function CheckoutPage() {
                     { key: 'pickup' as const, label: 'Пункт выдачи' },
                   ]).map((m) => (
                     <button key={m.key} type="button" onClick={() => setDeliveryMethod(m.key)}
-                      className={`px-4 py-2 text-[13px] font-medium rounded-[12px] transition-colors ${
-                        deliveryMethod === m.key ? 'bg-primary text-white' : 'bg-light-gray text-charcoal hover:bg-border'
+                      className={`px-5 py-3 text-[15px] rounded-[12px] transition-colors ${
+                        deliveryMethod === m.key ? 'bg-primary text-white' : 'bg-white text-muted hover:text-primary border border-line'
                       }`}
                     >
                       {m.label}
@@ -346,7 +353,7 @@ export function CheckoutPage() {
               )}
 
               {/* Comment */}
-              <div className="bg-white rounded-[20px] border border-border p-6">
+              <div className="card-m p-6">
                 <label className="block text-[12px] font-semibold text-charcoal mb-1">Комментарий</label>
                 <textarea rows={2} value={form.comment} onChange={(e) => setForm({ ...form, comment: e.target.value })}
                   className={`${inputClass} resize-none`} placeholder="Пожелания к заказу" />
@@ -370,16 +377,16 @@ export function CheckoutPage() {
                 </label>
               </div>
 
-              <Button type="submit" variant="primary" className="w-full" size="lg" disabled={submitting || !agreePdn || !agreeOffer}>
-                {submitting ? 'Оформление...' : `Оформить заказ — ${total.toLocaleString('ru-RU')} ₽`}
-              </Button>
+              <button type="submit" className="btn-m btn-m-primary w-full disabled:opacity-60" disabled={submitting || !agreePdn || !agreeOffer}>
+                {submitting ? 'Оформление…' : `Оформить заказ — ${total.toLocaleString('ru-RU')} ₽`}
+              </button>
             </form>
           </div>
 
           {/* Summary */}
-          <div className="lg:col-span-2">
-            <div className="bg-white rounded-[20px] border border-border p-5 sticky top-28">
-              <h2 className="text-[14px] font-bold text-charcoal mb-3">Ваш заказ</h2>
+          <div className="order-1 lg:order-none">
+            <div className="card-m p-6 lg:sticky lg:top-28">
+              <h2 className="t-h3 mb-5">Ваш заказ</h2>
               <div className="space-y-2 mb-3">
                 {items.map((item) => (
                   <div key={item.product.id} className="flex justify-between text-[13px]">

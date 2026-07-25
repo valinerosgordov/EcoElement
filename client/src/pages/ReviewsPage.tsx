@@ -33,7 +33,7 @@ function StarRating({
           <Star
             size={px}
             strokeWidth={1.5}
-            className={`transition-colors ${star <= rating ? 'text-coral' : 'text-line-strongest'}`}
+            className={`transition-colors ${star <= rating ? 'text-primary' : 'text-line-strongest'}`}
             fill={star <= rating ? 'currentColor' : 'none'}
           />
         </button>
@@ -104,24 +104,22 @@ export function ReviewsPage() {
   };
 
   const inputCls =
-    'w-full rounded-xl border border-line bg-white px-4 text-[15px] text-ink placeholder:text-subtle transition-colors focus:border-coral outline-none md:text-[16px]';
+    'w-full rounded-xl border border-line bg-white px-4 text-[15px] text-ink placeholder:text-subtle transition-colors focus:border-primary outline-none md:text-[16px]';
   const labelCls = 'mb-2 block text-[14px] text-[#3F4F6A] md:text-[15px]';
 
   return (
     <main className="min-h-screen bg-surface-soft">
-      <section className="pt-28 md:pt-36">
-        <div className="mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
-          <nav className="text-[15px] md:text-[17px]">
-            <Link to="/" className="text-[#3F4F6A] no-underline hover:text-accent">Главная</Link>
-            <span className="mx-2 text-[#3F4F6A]">/</span>
+      <section className="pt-8 lg:pt-12">
+        <div className="shell">
+          <nav className="t-body text-muted">
+            <Link to="/" className="no-underline text-muted hover:text-primary">Главная</Link>
+            <span className="mx-2">/</span>
             <span className="text-subtle">Отзывы</span>
           </nav>
 
           <div className="mt-10 md:mt-14">
-            <span className="inline-flex items-center rounded-full bg-surface-tint/60 px-4 py-2 text-[14px] leading-none text-[#3F4F6A] md:text-[16px]">
-              Почему нас выбирают
-            </span>
-            <h1 className="mt-3 font-display text-[32px] font-semibold leading-none text-ink md:text-[56px] lg:text-[72px]">
+            <span className="chip chip-ink">Почему нас выбирают</span>
+            <h1 className="mt-4 lg:mt-6 m-0" style={{ fontSize: 'clamp(32px, 3.8vw, 72px)' }}>
               Отзывы наших клиентов
             </h1>
           </div>
@@ -130,7 +128,7 @@ export function ReviewsPage() {
             <button
               type="button"
               onClick={() => setShowForm(!showForm)}
-              className="inline-flex h-12 items-center rounded-xl bg-coral px-6 text-[17px] text-white transition-colors hover:bg-coral-deep"
+              className="btn-m btn-m-primary"
             >
               {showForm ? 'Закрыть' : 'Оставить отзыв'}
             </button>
@@ -139,7 +137,7 @@ export function ReviewsPage() {
       </section>
 
       <section className="py-10 md:py-12">
-        <div className="mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
+        <div className="shell">
           {/* Submit form */}
           <AnimatePresence>
             {showForm && (
@@ -151,7 +149,7 @@ export function ReviewsPage() {
               >
                 <form
                   onSubmit={handleSubmit}
-                  className="mb-8 max-w-2xl space-y-5 rounded-3xl border border-line bg-white p-6 md:mb-10 md:p-8"
+                  className="mb-8 max-w-2xl space-y-5 card-m p-6 md:mb-10 md:p-8"
                 >
                   <div>
                     <label className={labelCls}>Ваше имя</label>
@@ -182,7 +180,7 @@ export function ReviewsPage() {
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="inline-flex h-12 items-center rounded-xl bg-coral px-6 text-[17px] text-white transition-colors hover:bg-coral-deep disabled:cursor-default disabled:opacity-60"
+                    className="btn-m btn-m-primary disabled:cursor-default disabled:opacity-60"
                   >
                     {submitting ? 'Отправка...' : 'Отправить отзыв'}
                   </button>
@@ -193,7 +191,7 @@ export function ReviewsPage() {
           </AnimatePresence>
 
           {submitted && (
-            <div className="mb-8 max-w-2xl rounded-xl border border-coral/25 bg-coral/10 px-4 py-3 text-[15px] text-coral-deep">
+            <div className="mb-8 max-w-2xl rounded-xl border border-primary/25 bg-primary/10 px-4 py-3 text-[15px] text-primary-dark">
               Спасибо! Ваш отзыв отправлен на модерацию.
             </div>
           )}
@@ -202,7 +200,7 @@ export function ReviewsPage() {
           {loading && <div className="py-24 text-center text-[14px] text-muted">Загрузка…</div>}
 
           {!loading && reviews.length === 0 && (
-            <div className="rounded-3xl border border-line bg-white p-12 text-center text-muted">
+            <div className="card-m p-12 text-center t-body text-muted">
               Пока нет отзывов. Будьте первым!
             </div>
           )}
@@ -223,7 +221,7 @@ export function ReviewsPage() {
                       type="button"
                       onClick={() => selectPage(n)}
                       className={`h-10 min-w-10 rounded-xl px-2 text-[16px] tabular-nums transition-colors md:text-[18px] ${
-                        n === page ? 'bg-coral text-white' : 'text-coral hover:bg-coral/10'
+                        n === page ? 'bg-primary text-white' : 'text-primary hover:bg-primary/10'
                       }`}
                       aria-label={`Страница ${n}`}
                       aria-current={n === page ? 'page' : undefined}

@@ -82,22 +82,25 @@ export function CabinetPage() {
     }
   };
 
-  const inputCls = "w-full px-4 py-3 rounded-md border border-line-strong bg-surface text-ink text-[14px] placeholder:text-subtle focus:border-mint-deep focus:ring-2 focus:ring-mint-deep/20 outline-none transition-all";
-  const labelCls = "block text-[11px] font-medium uppercase tracking-[0.14em] text-ink mb-2";
+  const inputCls = "field-m";
+  const labelCls = "block t-body-sm text-subtle mb-2";
 
   return (
-    <main className="min-h-screen pt-28 pb-16 bg-bg">
-      <div className="max-w-4xl mx-auto px-6 sm:px-8 lg:px-12">
+    <main className="min-h-screen bg-surface-soft pt-8 pb-16 lg:pt-12">
+      <div className="shell">
         {/* Header */}
+        <nav className="t-body text-muted mb-8">
+          <Link to="/" className="no-underline text-muted hover:text-primary">Главная</Link>
+          <span className="mx-2">/</span>
+          <span className="text-subtle">Личный кабинет</span>
+        </nav>
+
         <div className="flex items-start justify-between mb-10 gap-4">
           <div>
-            <Link to="/" className="inline-flex items-center gap-1.5 text-[12px] text-muted hover:text-ink mb-3 transition-colors">
-              <span aria-hidden="true">←</span> На главную
-            </Link>
-            <h1 className="font-display text-2xl md:text-3xl font-semibold text-ink tracking-tight">
+            <h1 className="m-0" style={{ fontSize: 'clamp(30px, 3.6vw, 72px)' }}>
               Привет, {user?.firstName}
             </h1>
-            <p className="text-muted text-[13px] mt-1.5">{user?.email}</p>
+            <p className="t-body text-muted mt-4">{user?.email}</p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             {user?.role === 'Admin' && (
@@ -111,7 +114,7 @@ export function CabinetPage() {
 
         {/* Bonus banner · просторная light-карточка с большой цифрой */}
         {bonuses && (
-          <div className="relative bg-surface border border-line rounded-2xl p-8 md:p-10 mb-10 overflow-hidden">
+          <div className="relative card-m p-8 md:p-10 mb-10 overflow-hidden">
             {/* Decorative hairline rings · subtle background */}
             <svg
               viewBox="0 0 200 200"
@@ -163,10 +166,8 @@ export function CabinetPage() {
             <button
               key={t}
               onClick={() => setTab(t)}
-              className={`px-5 py-2.5 text-[12px] font-medium uppercase tracking-[0.12em] rounded-full transition-all duration-200 border ${
-                tab === t
-                  ? 'bg-ink text-white border-ink'
-                  : 'bg-transparent text-muted border-line-strong hover:text-ink hover:border-ink'
+              className={`btn-m btn-m-sm ${
+                tab === t ? 'btn-m-primary' : 'bg-white text-muted border border-line hover:text-primary'
               }`}
             >
               {t === 'orders' ? 'Мои заказы' : t === 'bonuses' ? 'Бонусы' : 'Профиль'}
@@ -178,14 +179,14 @@ export function CabinetPage() {
         {tab === 'orders' && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }}>
             {orders.length === 0 ? (
-              <div className="bg-surface border border-line rounded-2xl p-12 text-center">
+              <div className="card-m p-12 text-center">
                 <p className="text-muted text-[14px] mb-5">У вас пока нет заказов</p>
                 <Link to="/products"><Button variant="outline" arrow>Перейти в каталог</Button></Link>
               </div>
             ) : (
               <div className="space-y-3">
                 {orders.map((order) => (
-                  <div key={order.id} className="bg-surface border border-line rounded-2xl p-6 transition-colors hover:border-line-strong">
+                  <div key={order.id} className="card-m p-6 transition-colors hover:border-line-strong">
                     <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
                       <div className="flex items-center gap-3">
                         <span className="font-display text-[15px] font-medium text-ink tabular-nums">Заказ #{order.id}</span>
@@ -231,7 +232,7 @@ export function CabinetPage() {
         {/* Bonuses tab */}
         {tab === 'bonuses' && bonuses && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }}>
-            <div className="bg-surface border border-line rounded-2xl p-6 md:p-8">
+            <div className="card-m p-6 md:p-8">
               <h3 className="font-display text-lg font-semibold text-ink mb-5">История операций</h3>
               {bonuses.transactions.length === 0 ? (
                 <p className="text-muted text-[14px] py-8 text-center">Операций пока нет</p>
@@ -261,7 +262,7 @@ export function CabinetPage() {
         {/* Profile tab */}
         {tab === 'profile' && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }}>
-            <form onSubmit={handleProfileSave} className="bg-surface border border-line rounded-2xl p-6 md:p-8 max-w-lg space-y-4">
+            <form onSubmit={handleProfileSave} className="card-m p-6 md:p-8 max-w-lg space-y-4">
               <div>
                 <label className={labelCls}>Имя</label>
                 <input

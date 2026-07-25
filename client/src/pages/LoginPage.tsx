@@ -32,16 +32,14 @@ export function LoginPage() {
   };
 
   return (
-    <main className="min-h-screen bg-surface-soft pt-28 md:pt-36">
-      <div className="mx-auto max-w-7xl px-6 pb-16 sm:px-8 lg:px-12">
-        <div className="overflow-hidden rounded-3xl bg-[linear-gradient(135deg,#78A6E0_0%,#7DB9E8_45%,#9C92E8_100%)] shadow-[0_28px_60px_-24px_rgba(46,60,86,0.55)]">
-          <div className="grid grid-cols-1 lg:grid-cols-2">
+    <main className="bg-surface-soft pt-3 lg:pt-6">
+      <div className="shell pb-16">
+        <div className="block-card grad-hero">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 p-5 sm:p-8 lg:p-12">
             {/* Form column */}
-            <div className="flex flex-col justify-center p-8 sm:p-12 lg:p-16">
-              <span className="inline-flex w-fit items-center rounded-full bg-white/20 px-4 py-2 text-[14px] leading-none text-white md:text-[16px]">
-                Вход
-              </span>
-              <h1 className="mt-5 font-display text-[30px] font-semibold leading-tight text-white md:text-[44px]">
+            <div className="flex flex-col justify-center">
+              <span className="chip chip-light w-fit">Вход</span>
+              <h1 className="mt-5 text-white m-0" style={{ fontSize: 'clamp(30px, 3.2vw, 60px)' }}>
                 Войдите в личный кабинет
               </h1>
 
@@ -73,11 +71,7 @@ export function LoginPage() {
                   />
                 </div>
 
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="h-12 w-full rounded-xl bg-coral text-[17px] text-white transition-colors hover:bg-coral-deep disabled:opacity-60"
-                >
+                <button type="submit" disabled={loading} className="btn-m btn-m-primary w-full disabled:opacity-60">
                   {loading ? 'Вход…' : 'Войти'}
                 </button>
               </form>
@@ -91,13 +85,12 @@ export function LoginPage() {
             </div>
 
             {/* Image column */}
-            <div className="relative hidden lg:block">
+            <div className="relative hidden lg:block rounded-[24px] overflow-hidden min-h-[420px]">
               <img
-                src="/hero/slide1.jpg"
+                src="/images/hero-1-crab.jpg"
                 alt="EcoElement"
                 className="absolute inset-0 h-full w-full object-cover"
               />
-              <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(120,166,224,0.35),rgba(156,146,232,0.35))]" />
             </div>
           </div>
         </div>
