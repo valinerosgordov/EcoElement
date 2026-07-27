@@ -711,6 +711,10 @@
   .font-display { letter-spacing: -0.025em; }
 }
 
-/* ── Prevent overflow ── */
-img, video, canvas { max-width: 100%; height: auto; }
+/* ── Prevent overflow ──
+   ВАЖНО: держать внутри @layer base — нелейерное правило переопределяло бы
+   все tailwind-классы высоты (h-*) на картинках (unlayered CSS > @layer utilities). */
+@layer base {
+  img, video, canvas { max-width: 100%; height: auto; }
+}
 .overflow-x-hidden { overflow-x: hidden; }

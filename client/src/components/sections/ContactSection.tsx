@@ -78,7 +78,7 @@ export function ContactSection() {
                 {submitError && <p className="text-white text-[14px] m-0">Не удалось отправить заявку. Попробуйте позже.</p>}
 
                 <button type="submit" className="btn-m btn-m-primary w-full mt-3" disabled={loading}>
-                  {loading ? 'Отправка…' : 'Получить консультацию'}
+                  {loading ? 'Отправка…' : 'Задать вопрос'}
                 </button>
               </form>
             )}

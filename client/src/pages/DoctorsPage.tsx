@@ -106,9 +106,9 @@ function LectureCard({ article }: { article: BlogArticle }) {
                 href={article.videoUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="btn-m btn-m-primary w-full lg:w-auto"
+                className="btn-m btn-m-red w-full lg:w-auto"
               >
-                Смотреть запись
+                Смотреть лекцию
                 <ExternalLink size={16} />
               </a>
             )}
@@ -130,16 +130,16 @@ function ResearchItem({ article }: { article: BlogArticle }) {
           href={article.sourceUrl}
           target="_blank"
           rel="noreferrer"
-          className="btn-m btn-m-primary"
+          className="btn-m btn-m-red"
         >
-          Подробнее
+          Скачать файл PDF
         </a>
       ) : (
         <Link
           to={`/blog/${article.slug}`}
-          className="btn-m btn-m-primary"
+          className="btn-m btn-m-red"
         >
-          Подробнее
+          Скачать файл PDF
         </Link>
       )}
     </div>
@@ -162,16 +162,16 @@ function PatentItem({ article }: { article: BlogArticle }) {
           href={article.sourceUrl}
           target="_blank"
           rel="noreferrer"
-          className="btn-m btn-m-primary"
+          className="btn-m btn-m-red"
         >
-          Подробнее
+          Скачать файл PDF
         </a>
       ) : (
         <Link
           to={`/blog/${article.slug}`}
-          className="btn-m btn-m-primary"
+          className="btn-m btn-m-red"
         >
-          Подробнее
+          Скачать файл PDF
         </Link>
       )}
     </div>

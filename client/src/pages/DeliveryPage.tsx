@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { AnimatedReveal } from '../components/shared/AnimatedReveal';
 import { api } from '../services/api';
 import type { DeliveryOption, DeliveryPoint } from '../types';
+import { SealBadge } from '../components/ui/SealBadge';
 
 const faq = [
   { q: 'Какие сроки доставки по Москве?', a: 'Доставка СДЭК по Москве — 1–2 рабочих дня. Dalli — 1–3 рабочих дня.' },
@@ -133,8 +134,9 @@ export function DeliveryPage() {
               )}
               </div>
 
-              <div className="relative hidden lg:block rounded-[24px] overflow-hidden min-h-[400px]">
+              <div className="relative rounded-[24px] overflow-hidden min-h-[200px] lg:min-h-[400px]">
                 <img src="/images/contacts-sea.jpg" alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover" />
+                <SealBadge className="right-5 top-5 h-[104px] w-[104px]" />
               </div>
             </div>
           </div>

@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../store/useAuthStore';
+import { SealBadge } from '../components/ui/SealBadge';
 
 const inputCls =
   'w-full rounded-xl border border-white/25 bg-white/15 px-4 py-3.5 text-[15px] text-white placeholder:text-white/60 outline-none transition-colors focus:border-white/60 focus:bg-white/20';
-const labelCls = 'mb-2 block text-[15px] text-white/70';
 
 export function RegisterPage() {
   const navigate = useNavigate();
@@ -64,72 +64,64 @@ export function RegisterPage() {
               )}
 
               <form onSubmit={handleSubmit} className="mt-8 space-y-4">
-                <div>
-                  <label className={labelCls}>Имя*</label>
-                  <input
+                <input
+                    aria-label="Имя"
+                    placeholder="Имя*"
                     type="text"
                     required
                     value={form.firstName}
                     onChange={(e) => setForm({ ...form, firstName: e.target.value })}
                     className={inputCls}
                   />
-                </div>
 
-                <div>
-                  <label className={labelCls}>Фамилия</label>
-                  <input
+                <input
+                    aria-label="Фамилия"
+                    placeholder="Фамилия*"
                     type="text"
                     value={form.lastName}
                     onChange={(e) => setForm({ ...form, lastName: e.target.value })}
                     className={inputCls}
                   />
-                </div>
 
-                <div>
-                  <label className={labelCls}>Email*</label>
-                  <input
+                <input
+                    aria-label="Email"
+                    placeholder="Email*"
                     type="email"
                     required
                     value={form.email}
                     onChange={(e) => setForm({ ...form, email: e.target.value })}
                     className={inputCls}
                   />
-                </div>
 
-                <div>
-                  <label className={labelCls}>Телефон</label>
-                  <input
+                <input
+                    aria-label="Телефон"
+                    placeholder="+7 (999) 999-99-99*"
                     type="tel"
                     value={form.phone}
                     onChange={(e) => setForm({ ...form, phone: e.target.value })}
                     className={inputCls}
-                    placeholder="+7 (999) 123-45-67"
                   />
-                </div>
 
-                <div>
-                  <label className={labelCls}>Пароль*</label>
-                  <input
+                <input
+                    aria-label="Пароль"
+                    placeholder="Пароль*"
                     type="password"
                     required
                     minLength={6}
                     value={form.password}
                     onChange={(e) => setForm({ ...form, password: e.target.value })}
                     className={inputCls}
-                    placeholder="Минимум 6 символов"
                   />
-                </div>
 
-                <div>
-                  <label className={labelCls}>Повторите пароль*</label>
-                  <input
+                <input
+                    aria-label="Повторите пароль"
+                    placeholder="Повторите пароль*"
                     type="password"
                     required
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     className={inputCls}
                   />
-                </div>
 
                 <div className="flex flex-col gap-3 pt-1">
                   <label className="flex items-start gap-3 text-[14px] leading-snug text-white/90">
@@ -188,12 +180,14 @@ export function RegisterPage() {
                 className="absolute inset-0 h-full w-full object-cover"
               />
               <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(120,166,224,0.35),rgba(156,146,232,0.35))]" />
+              <SealBadge className="right-5 top-5 h-[104px] w-[104px]" />
             </div>
 
             {/* Image block (mobile) */}
             <div className="relative lg:hidden h-44 rounded-[12px] overflow-hidden">
               <img src="/images/hero-2-drops.jpg" alt="EcoElement" className="h-full w-full object-cover" />
               <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(120,166,224,0.35),rgba(156,146,232,0.35))]" />
+              <SealBadge className="right-3 top-3 h-12 w-12" />
             </div>
           </div>
         </div>

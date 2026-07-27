@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { SealBadge } from '../ui/SealBadge';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -133,6 +134,8 @@ export function HeroSection() {
                 loading="eager"
               />
             </AnimatePresence>
+
+            <SealBadge className="right-3 top-3 h-14 w-14 lg:right-6 lg:top-6 lg:h-[110px] lg:w-[110px]" />
 
             {/* Плашка с названием продукта */}
             <AnimatePresence mode="wait">

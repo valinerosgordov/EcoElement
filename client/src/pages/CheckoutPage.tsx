@@ -377,7 +377,7 @@ export function CheckoutPage() {
                 </label>
               </div>
 
-              <button type="submit" className="btn-m btn-m-primary w-full disabled:opacity-60" disabled={submitting || !agreePdn || !agreeOffer}>
+              <button type="submit" className="btn-m btn-m-red w-full disabled:opacity-60" disabled={submitting || !agreePdn || !agreeOffer}>
                 {submitting ? 'Оформление…' : `Оформить заказ — ${total.toLocaleString('ru-RU')} ₽`}
               </button>
             </form>

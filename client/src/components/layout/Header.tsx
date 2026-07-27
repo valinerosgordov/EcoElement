@@ -41,7 +41,7 @@ export function Header() {
 
           {/* Логотип + слоган */}
           <Link to="/" className="flex items-center no-underline shrink-0" aria-label="EcoElement">
-            <img src="/images/logo-wordmark.svg" alt="ECO-ELEMENT" className="h-[22px] lg:h-[27px] w-auto" />
+            <img src="/images/logo-wordmark.svg" alt="ECO-ELEMENT" className="h-[16px] sm:h-[22px] lg:h-[27px] w-auto" />
           </Link>
           <span className="hidden xl:block h-9 w-px bg-line-strong mx-6" />
           <span className="hidden xl:block font-display font-medium text-[15px] leading-[1.25] text-subtle max-w-[180px]">

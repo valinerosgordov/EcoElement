@@ -33,7 +33,7 @@ export function ProductCardV2({ product }: { product: Product }) {
             </svg>
           </div>
         )}
-        <span className="absolute right-3 top-3 rounded-full bg-white/80 px-4 py-2 text-[14px] leading-none text-primary backdrop-blur-sm md:text-[16px]">
+        <span className="absolute right-3 top-3 rounded-full bg-white/90 border border-primary/35 px-4 py-2 text-[14px] leading-none text-primary backdrop-blur-sm md:text-[16px]">
           {categoryLabel(product.category)}
         </span>
       </Link>

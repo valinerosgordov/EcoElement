@@ -300,7 +300,7 @@ export function CabinetPage() {
                     <p className={`text-[13px] ${saveMsg.ok ? 'text-mint-deep' : 'text-red-600'}`}>{saveMsg.text}</p>
                   )}
                   <div className="pt-2">
-                    <button type="submit" className="btn-m btn-m-primary w-full disabled:opacity-60" disabled={saving}>
+                    <button type="submit" className="btn-m btn-m-red w-full disabled:opacity-60" disabled={saving}>
                       {saving ? 'Сохранение…' : 'Сохранить'}
                     </button>
                   </div>

@@ -6,6 +6,7 @@ import type { Product } from '../types';
 import { useCartStore } from '../store/useCartStore';
 import { api } from '../services/api';
 import { ProductCardV2 } from '../components/product/ProductCardV2';
+import { SealBadge } from '../components/ui/SealBadge';
 
 /** Parsed volume suffix of a product name, e.g. "Энтеросорбент-регенерант, 600 мл". */
 type VolumeInfo = { base: string; volume: number; label: string };
@@ -110,7 +111,10 @@ export function ProductDetailPage() {
     : [];
 
   const photo = product.imageUrls[0] ? (
-    <img src={product.imageUrls[0]} alt={product.name} className="w-full h-full object-contain" />
+    <>
+      <img src={product.imageUrls[0]} alt={product.name} className="w-full h-full object-contain" />
+      <SealBadge className="right-4 top-4 h-14 w-14 lg:right-6 lg:top-6 lg:h-[120px] lg:w-[120px]" />
+    </>
   ) : (
     <p className="t-body text-subtle">Изображение скоро появится</p>
   );
@@ -135,7 +139,7 @@ export function ProductDetailPage() {
 
         <div className="mt-8 lg:mt-12 grid grid-cols-1 lg:grid-cols-[776fr_936fr] gap-8 lg:gap-12">
           {/* Изображение — только десктоп; на мобиле фото-карточка стоит между CTA и аккордеонами */}
-          <div className="rounded-[24px] bg-white overflow-hidden aspect-square hidden lg:flex items-center justify-center">
+          <div className="relative rounded-[24px] bg-white overflow-hidden aspect-square hidden lg:flex items-center justify-center">
             {photo}
           </div>
 
@@ -171,7 +175,7 @@ export function ProductDetailPage() {
               </p>
             )}
 
-            <p className="font-display font-semibold text-muted text-[18px] lg:text-[32px] leading-[1.25] mt-8 m-0">
+            <p className="t-body text-muted mt-8 m-0 whitespace-pre-line">
               {product.description}
             </p>
 
@@ -185,7 +189,7 @@ export function ProductDetailPage() {
             </button>
 
             {/* Фото-карточка — только мобила (по mobile-фрейму стоит между CTA и аккордеонами) */}
-            <div className="lg:hidden mt-8 rounded-[12px] bg-white overflow-hidden aspect-square flex items-center justify-center shadow-[0_12px_30px_-18px_rgba(46,60,86,.35)]">
+            <div className="relative lg:hidden mt-8 rounded-[12px] bg-white overflow-hidden aspect-square flex items-center justify-center shadow-[0_12px_30px_-18px_rgba(46,60,86,.35)]">
               {photo}
             </div>
 
@@ -196,7 +200,7 @@ export function ProductDetailPage() {
                     key={b.title}
                     title={b.title}
                     content={b.content}
-                    tone={i === 0 ? 'white' : 'gradient'}
+                    tone="gradient"
                     defaultOpen={i === 0}
                   />
                 ))}

@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../store/useAuthStore';
+import { SealBadge } from '../components/ui/SealBadge';
 
 const inputCls =
   'w-full rounded-xl border border-white/25 bg-white/15 px-4 py-3.5 text-[15px] text-white placeholder:text-white/60 outline-none transition-colors focus:border-white/60 focus:bg-white/20';
-const labelCls = 'mb-2 block text-[15px] text-white/70';
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -48,28 +48,24 @@ export function LoginPage() {
               )}
 
               <form onSubmit={handleSubmit} className="mt-8 space-y-4">
-                <div>
-                  <label className={labelCls}>Email</label>
-                  <input
-                    type="email"
-                    required
-                    value={form.email}
-                    onChange={(e) => setForm({ ...form, email: e.target.value })}
-                    className={inputCls}
-                    placeholder="your@email.com"
-                  />
-                </div>
-                <div>
-                  <label className={labelCls}>Пароль</label>
-                  <input
-                    type="password"
-                    required
-                    value={form.password}
-                    onChange={(e) => setForm({ ...form, password: e.target.value })}
-                    className={inputCls}
-                    placeholder="••••••••"
-                  />
-                </div>
+                <input
+                  type="email"
+                  required
+                  aria-label="Email"
+                  value={form.email}
+                  onChange={(e) => setForm({ ...form, email: e.target.value })}
+                  className={inputCls}
+                  placeholder="Email*"
+                />
+                <input
+                  type="password"
+                  required
+                  aria-label="Пароль"
+                  value={form.password}
+                  onChange={(e) => setForm({ ...form, password: e.target.value })}
+                  className={inputCls}
+                  placeholder="Пароль*"
+                />
 
                 <button type="submit" disabled={loading} className="btn-m btn-m-primary w-full disabled:opacity-60">
                   {loading ? 'Вход…' : 'Войти'}
@@ -91,11 +87,13 @@ export function LoginPage() {
                 alt="EcoElement"
                 className="absolute inset-0 h-full w-full object-cover"
               />
+              <SealBadge className="right-5 top-5 h-[104px] w-[104px]" />
             </div>
 
             {/* Image block (mobile) */}
-            <div className="lg:hidden h-44 rounded-[12px] overflow-hidden">
+            <div className="relative lg:hidden h-44 rounded-[12px] overflow-hidden">
               <img src="/images/hero-1-crab.jpg" alt="EcoElement" className="h-full w-full object-cover" />
+              <SealBadge className="right-3 top-3 h-12 w-12" />
             </div>
           </div>
         </div>
