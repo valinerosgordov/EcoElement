@@ -1,4 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
+import { Trash2 } from 'lucide-react';
 import { useCartStore } from '../store/useCartStore';
 
 export function CartPage() {
@@ -28,14 +29,14 @@ export function CartPage() {
               <div className="space-y-3">
                 {items.map(({ product, quantity }) => (
                   <div key={product.id} className="card-m p-4 flex items-center gap-4">
-                    <div className="w-20 h-20 rounded-xl bg-surface-soft overflow-hidden shrink-0">
+                    <div className="w-24 h-24 lg:w-28 lg:h-28 rounded-xl bg-surface-soft overflow-hidden shrink-0">
                       {product.imageUrls[0] && (
                         <img src={product.imageUrls[0]} alt={product.name} className="w-full h-full object-cover" />
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
                       <Link to={`/products/${product.slug}`} className="no-underline">
-                        <p className="text-ink text-[15px] font-medium leading-snug line-clamp-2 hover:text-accent transition-colors">{product.name}</p>
+                        <p className="text-ink t-body font-medium leading-snug line-clamp-2 hover:text-accent transition-colors">{product.name}</p>
                       </Link>
                       <p className="text-muted text-[13px] mt-1 tabular-nums">{(product.price ?? 0).toLocaleString('ru-RU')} ₽</p>
                     </div>
@@ -68,9 +69,10 @@ export function CartPage() {
                       <button
                         type="button"
                         onClick={() => removeItem(product.id)}
-                        className="text-[12px] text-subtle hover:text-red-600 transition-colors mt-1"
+                        className="mt-1 inline-flex p-1 text-subtle hover:text-accent transition-colors"
+                        aria-label="Удалить"
                       >
-                        Удалить
+                        <Trash2 size={16} />
                       </button>
                     </div>
                   </div>
@@ -81,12 +83,12 @@ export function CartPage() {
               <aside className="card-m p-6 lg:sticky lg:top-28">
                 <h2 className="t-h3 mb-6">Ваш заказ</h2>
                 <div className="flex items-baseline justify-between mb-6">
-                  <span className="text-[13px] uppercase tracking-[0.12em] text-muted">Итого</span>
-                  <span className="font-display text-2xl font-bold text-primary tabular-nums">
+                  <span className="t-body text-muted">Итого:</span>
+                  <span className="font-display text-[28px] font-semibold text-ink tabular-nums">
                     {totalPrice.toLocaleString('ru-RU')} ₽
                   </span>
                 </div>
-                <button type="button" className="btn-m btn-m-primary w-full" onClick={() => navigate('/checkout')}>
+                <button type="button" className="btn-m btn-m-red w-full" onClick={() => navigate('/checkout')}>
                   Оформить заказ
                 </button>
                 <Link to="/products" className="block text-center text-[13px] text-muted hover:text-accent mt-4 no-underline">

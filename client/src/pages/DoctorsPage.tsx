@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarDays, ExternalLink, PlayCircle, UserRound } from 'lucide-react';
 import { BlogArticleCategory } from '../types';
@@ -7,6 +7,8 @@ import { api } from '../services/api';
 import { BlogTagPill } from '../components/blog/BlogCard';
 
 type DoctorsTab = 'lectures' | 'research';
+
+const LECTURES_PAGE_SIZE = 3;
 
 function formatDate(value: string | null) {
   if (!value) return 'Без даты';
@@ -24,12 +26,12 @@ function isPatent(article: BlogArticle) {
 
 function LectureCard({ article }: { article: BlogArticle }) {
   return (
-    <article className="rounded-[12px] grad-card p-6">
+    <article className="rounded-[12px] grad-card p-6 lg:rounded-[24px]">
       <div className="flex flex-col gap-6 lg:flex-row">
-        {/* Video thumb */}
+        {/* Video thumb — last on mobile per spec, first (left) on lg */}
         <Link
           to={`/blog/${article.slug}`}
-          className="group relative block aspect-[592/365] shrink-0 overflow-hidden rounded-[24px] bg-white/20 lg:w-[36%]"
+          className="group relative order-last block aspect-[592/365] shrink-0 overflow-hidden rounded-[12px] bg-white/20 lg:order-none lg:w-[36%] lg:rounded-[24px]"
         >
           {article.coverImageUrl ? (
             <img
@@ -76,6 +78,15 @@ function LectureCard({ article }: { article: BlogArticle }) {
             </div>
           </div>
 
+          {/* Tags below meta on mobile per spec */}
+          {article.tags.length > 0 && (
+            <div className="mt-4 flex flex-wrap gap-2 md:hidden">
+              {article.tags.slice(0, 3).map((tag) => (
+                <BlogTagPill key={tag} tag={tag} dark />
+              ))}
+            </div>
+          )}
+
           <h3 className="mt-5 font-display text-[22px] font-semibold leading-tight text-white md:mt-6 md:text-[28px] md:leading-[1.05] xl:text-[32px]">
             {article.title}
           </h3>
@@ -83,10 +94,10 @@ function LectureCard({ article }: { article: BlogArticle }) {
             {article.excerpt}
           </p>
 
-          <div className="mt-6 flex flex-wrap gap-3 lg:mt-auto lg:pt-6">
+          <div className="mt-6 flex flex-col gap-3 lg:mt-auto lg:flex-row lg:flex-wrap lg:pt-6">
             <Link
               to={`/blog/${article.slug}`}
-              className="btn-m btn-m-primary"
+              className="btn-m btn-m-primary w-full lg:w-auto"
             >
               Подробнее
             </Link>
@@ -95,7 +106,7 @@ function LectureCard({ article }: { article: BlogArticle }) {
                 href={article.videoUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex h-12 items-center gap-2 rounded-xl bg-white/20 px-6 text-[17px] text-white no-underline backdrop-blur-sm transition-colors hover:bg-white/30"
+                className="btn-m btn-m-primary w-full lg:w-auto"
               >
                 Смотреть запись
                 <ExternalLink size={16} />
@@ -169,6 +180,8 @@ function PatentItem({ article }: { article: BlogArticle }) {
 
 export function DoctorsPage() {
   const [tab, setTab] = useState<DoctorsTab>('lectures');
+  const [lecturePage, setLecturePage] = useState(1);
+  const lecturesTopRef = useRef<HTMLDivElement | null>(null);
   const [state, setState] = useState<{ articles: BlogArticle[]; loading: boolean; error: boolean }>({
     articles: [],
     loading: true,
@@ -196,6 +209,17 @@ export function DoctorsPage() {
     const researchItems = state.articles.filter((a) => !isLecture(a) && !isPatent(a));
     return { lectures: lectureItems, research: researchItems, patents: patentItems };
   }, [state.articles]);
+
+  const lectureTotalPages = Math.max(1, Math.ceil(lectures.length / LECTURES_PAGE_SIZE));
+  const pagedLectures = useMemo(
+    () => lectures.slice((lecturePage - 1) * LECTURES_PAGE_SIZE, lecturePage * LECTURES_PAGE_SIZE),
+    [lectures, lecturePage],
+  );
+
+  const selectLecturePage = (value: number) => {
+    setLecturePage(value);
+    lecturesTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   const tabs: { key: DoctorsTab; label: string }[] = [
     { key: 'lectures', label: 'Лекции' },
@@ -254,11 +278,32 @@ export function DoctorsPage() {
 
           {!state.loading && !state.error && tab === 'lectures' && (
             lectures.length > 0 ? (
-              <div className="space-y-6">
-                {lectures.map((article) => (
-                  <LectureCard key={article.id} article={article} />
-                ))}
-              </div>
+              <>
+                <div ref={lecturesTopRef} className="scroll-mt-24 space-y-6">
+                  {pagedLectures.map((article) => (
+                    <LectureCard key={article.id} article={article} />
+                  ))}
+                </div>
+
+                {lectureTotalPages > 1 && (
+                  <div className="mt-12 flex flex-wrap items-center justify-center gap-3">
+                    {Array.from({ length: lectureTotalPages }, (_, i) => i + 1).map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        onClick={() => selectLecturePage(n)}
+                        className={`h-10 min-w-10 rounded-xl px-2 text-[16px] tabular-nums transition-colors md:text-[18px] ${
+                          n === lecturePage ? 'bg-primary text-white' : 'text-primary hover:bg-primary/10'
+                        }`}
+                        aria-label={`Страница ${n}`}
+                        aria-current={n === lecturePage ? 'page' : undefined}
+                      >
+                        {n}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </>
             ) : (
               <div className="card-m p-12 text-center t-body text-muted">
                 Лекции пока не добавлены

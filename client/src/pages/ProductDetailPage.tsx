@@ -7,6 +7,15 @@ import { useCartStore } from '../store/useCartStore';
 import { api } from '../services/api';
 import { ProductCardV2 } from '../components/product/ProductCardV2';
 
+/** Parsed volume suffix of a product name, e.g. "Энтеросорбент-регенерант, 600 мл". */
+type VolumeInfo = { base: string; volume: number; label: string };
+
+function parseVolumeName(name: string): VolumeInfo | null {
+  const match = /^(.*?)[\s,]*(\d+)\s*мл\.?\s*$/i.exec(name.trim());
+  if (!match) return null;
+  return { base: match[1].trim().toLowerCase(), volume: Number(match[2]), label: `${match[2]} мл` };
+}
+
 /** Раскрывающийся блок описания: первый — белый, остальные — на градиенте (макет). */
 function DetailBlock({ title, content, tone, defaultOpen }: {
   title: string;
@@ -43,7 +52,7 @@ export function ProductDetailPage() {
   const [productState, setProductState] = useState<{ slug: string | null; product: Product | null; error: boolean }>({
     slug: null, product: null, error: false,
   });
-  const [related, setRelated] = useState<Product[]>([]);
+  const [allProducts, setAllProducts] = useState<Product[]>([]);
 
   useEffect(() => {
     if (!slug) return;
@@ -57,10 +66,10 @@ export function ProductDetailPage() {
   useEffect(() => {
     let cancelled = false;
     api.products.getAll()
-      .then((items) => { if (!cancelled) setRelated(items.filter((p) => p.slug !== slug).slice(0, 4)); })
+      .then((items) => { if (!cancelled) setAllProducts(items); })
       .catch(() => {});
     return () => { cancelled = true; };
-  }, [slug]);
+  }, []);
 
   const loading = Boolean(slug) && productState.slug !== slug;
   const product = productState.product;
@@ -85,6 +94,27 @@ export function ProductDetailPage() {
 
   const categoryLabel = product.category === ProductCategory.Health ? 'Здоровье' : 'Красота';
 
+  const related = allProducts.filter((p) => p.slug !== slug).slice(0, 4);
+
+  /* Volume variants: products whose name matches the current one up to the "NNN мл" suffix. */
+  const currentVolume = parseVolumeName(product.name);
+  const variants = currentVolume
+    ? allProducts
+        .flatMap((p) => {
+          const info = parseVolumeName(p.name);
+          return info && info.base === currentVolume.base
+            ? [{ product: p, volume: info.volume, label: info.label }]
+            : [];
+        })
+        .sort((a, b) => b.volume - a.volume)
+    : [];
+
+  const photo = product.imageUrls[0] ? (
+    <img src={product.imageUrls[0]} alt={product.name} className="w-full h-full object-contain" />
+  ) : (
+    <p className="t-body text-subtle">Изображение скоро появится</p>
+  );
+
   const blocks = [
     product.actionDescription   ? { title: 'Действие',   content: product.actionDescription } : null,
     product.indications         ? { title: 'Показания',  content: product.indications } : null,
@@ -104,19 +134,36 @@ export function ProductDetailPage() {
         </nav>
 
         <div className="mt-8 lg:mt-12 grid grid-cols-1 lg:grid-cols-[776fr_936fr] gap-8 lg:gap-12">
-          {/* Изображение */}
-          <div className="rounded-[24px] bg-white overflow-hidden aspect-square flex items-center justify-center">
-            {product.imageUrls[0] ? (
-              <img src={product.imageUrls[0]} alt={product.name} className="w-full h-full object-contain" />
-            ) : (
-              <p className="t-body text-subtle">Изображение скоро появится</p>
-            )}
+          {/* Изображение — только десктоп; на мобиле фото-карточка стоит между CTA и аккордеонами */}
+          <div className="rounded-[24px] bg-white overflow-hidden aspect-square hidden lg:flex items-center justify-center">
+            {photo}
           </div>
 
           {/* Описание и покупка */}
           <div>
             <span className="chip chip-ink">{categoryLabel}</span>
             <h1 className="mt-4 lg:mt-6 m-0" style={{ fontSize: 'clamp(28px, 3.4vw, 72px)' }}>{product.name}</h1>
+
+            {/* Переключатель вариантов объёма (Frame 288 макета) */}
+            {variants.length >= 2 && (
+              <div className="mt-6 lg:mt-8 flex flex-wrap gap-3">
+                {variants.map((v) =>
+                  v.product.slug === product.slug ? (
+                    <span key={v.product.id} className="btn-m btn-m-primary h-12 cursor-default">
+                      {v.label}
+                    </span>
+                  ) : (
+                    <Link
+                      key={v.product.id}
+                      to={`/products/${v.product.slug}`}
+                      className="btn-m btn-m-white h-12 shadow-[inset_0_0_0_1px_var(--color-line-strong)] hover:shadow-[inset_0_0_0_1px_var(--color-primary)]"
+                    >
+                      {v.label}
+                    </Link>
+                  )
+                )}
+              </div>
+            )}
 
             {product.price != null && (
               <p className="font-display font-semibold text-ink text-[24px] lg:text-[32px] mt-8 m-0 tabular-nums">
@@ -136,6 +183,11 @@ export function ProductDetailPage() {
             >
               {product.isAvailable ? 'В корзину' : 'Нет в наличии'}
             </button>
+
+            {/* Фото-карточка — только мобила (по mobile-фрейму стоит между CTA и аккордеонами) */}
+            <div className="lg:hidden mt-8 rounded-[12px] bg-white overflow-hidden aspect-square flex items-center justify-center shadow-[0_12px_30px_-18px_rgba(46,60,86,.35)]">
+              {photo}
+            </div>
 
             {blocks.length > 0 && (
               <div className="mt-10 flex flex-col gap-3">

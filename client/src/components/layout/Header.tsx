@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { UserRound } from 'lucide-react';
 import { useUIStore } from '../../store/useUIStore';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useCartStore } from '../../store/useCartStore';
@@ -88,14 +89,11 @@ export function Header() {
 
             <Link
               to={isAuthenticated ? '/cabinet' : '/login'}
-              className="hidden sm:flex w-9 h-9 items-center justify-center rounded-full no-underline text-primary hover:text-primary-dark transition-colors"
+              className="flex w-9 h-9 items-center justify-center rounded-full no-underline text-primary hover:text-primary-dark transition-colors"
               title={isAuthenticated ? (user?.firstName ?? 'Личный кабинет') : 'Войти'}
               aria-label={isAuthenticated ? 'Личный кабинет' : 'Войти'}
             >
-              <svg className="w-[26px] h-[26px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7}>
-                <circle cx="12" cy="8" r="4" />
-                <path strokeLinecap="round" d="M4.5 21a7.5 7.5 0 0 1 15 0" />
-              </svg>
+              <UserRound className="w-[26px] h-[26px]" strokeWidth={1.7} />
             </Link>
 
             {/* Кнопка «Меню» — мобильная версия (в макете это синяя плашка) */}

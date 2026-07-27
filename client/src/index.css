@@ -184,7 +184,7 @@
     background: linear-gradient(155deg, rgba(110,100,220,.90) 0%, rgba(40,90,180,.70) 100%);
   }
   .grad-card {
-    background: linear-gradient(135deg, #9C92E8 0%, #7DB9E8 60%, #78A6E0 100%);
+    background: linear-gradient(135deg, #78A6E0 0%, #7DB9E8 40%, #9C92E8 100%);
   }
 
   /* Типографика макета */

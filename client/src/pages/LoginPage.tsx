@@ -39,7 +39,7 @@ export function LoginPage() {
             {/* Form column */}
             <div className="flex flex-col justify-center">
               <span className="chip chip-light w-fit">Вход</span>
-              <h1 className="mt-5 text-white m-0" style={{ fontSize: 'clamp(30px, 3.2vw, 60px)' }}>
+              <h1 className="mt-5 text-white m-0" style={{ fontSize: 'clamp(30px, 3.75vw, 72px)' }}>
                 Войдите в личный кабинет
               </h1>
 
@@ -84,13 +84,18 @@ export function LoginPage() {
               </p>
             </div>
 
-            {/* Image column */}
+            {/* Image column (desktop) */}
             <div className="relative hidden lg:block rounded-[24px] overflow-hidden min-h-[420px]">
               <img
                 src="/images/hero-1-crab.jpg"
                 alt="EcoElement"
                 className="absolute inset-0 h-full w-full object-cover"
               />
+            </div>
+
+            {/* Image block (mobile) */}
+            <div className="lg:hidden h-44 rounded-[12px] overflow-hidden">
+              <img src="/images/hero-1-crab.jpg" alt="EcoElement" className="h-full w-full object-cover" />
             </div>
           </div>
         </div>

@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Navigate, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Button } from '../components/ui/Button';
 import { useAuthStore } from '../store/useAuthStore';
 import { api, ApiError } from '../services/api';
 import type { Order } from '../types';
@@ -58,7 +57,38 @@ export function CabinetPage() {
     }
   }, [isAuthenticated]);
 
-  if (isLoading) return null;
+  if (isLoading) {
+    return (
+      <main className="min-h-screen bg-surface-soft pt-8 pb-16 lg:pt-12">
+        <div className="shell">
+          <nav className="t-body text-muted mb-8">
+            <Link to="/" className="no-underline text-muted hover:text-primary">Главная</Link>
+            <span className="mx-2">/</span>
+            <span className="text-subtle">Личный кабинет</span>
+          </nav>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-start animate-pulse" aria-hidden="true">
+            <div className="rounded-xl border border-line bg-white p-8 md:p-10">
+              <div className="mb-6 h-8 w-56 max-w-full rounded-lg bg-surface-tint" />
+              <div className="mb-6 h-16 w-40 rounded-lg bg-surface-tint" />
+              <div className="mb-8 h-4 w-72 max-w-full rounded bg-surface-tint" />
+              <div className="h-12 w-36 rounded-xl bg-surface-tint" />
+            </div>
+            <div className="space-y-6">
+              <div className="h-14 w-3/4 rounded-lg bg-surface-tint" />
+              <div className="h-4 w-44 rounded bg-surface-tint" />
+              <div className="flex flex-wrap gap-3">
+                <div className="h-11 w-32 rounded-xl bg-surface-tint" />
+                <div className="h-11 w-28 rounded-xl bg-surface-tint" />
+                <div className="h-11 w-28 rounded-xl bg-surface-tint" />
+              </div>
+              <div className="h-64 rounded-xl bg-surface-tint" />
+            </div>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
   if (!isAuthenticated) return <Navigate to="/login" replace />;
 
   const profileValues = profileForm ?? {
@@ -88,224 +118,197 @@ export function CabinetPage() {
   return (
     <main className="min-h-screen bg-surface-soft pt-8 pb-16 lg:pt-12">
       <div className="shell">
-        {/* Header */}
         <nav className="t-body text-muted mb-8">
           <Link to="/" className="no-underline text-muted hover:text-primary">Главная</Link>
           <span className="mx-2">/</span>
           <span className="text-subtle">Личный кабинет</span>
         </nav>
 
-        <div className="flex items-start justify-between mb-10 gap-4">
-          <div>
-            <h1 className="m-0" style={{ fontSize: 'clamp(30px, 3.6vw, 72px)' }}>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-start">
+          {/* Bonus balance — left column */}
+          <div className="order-2 lg:order-1 card-m p-8 md:p-10">
+            <h2 className="m-0 mb-4 font-display text-[24px] font-semibold text-ink md:text-[32px]">
+              Бонусный баланс
+            </h2>
+            <div className="mb-4 font-display text-[48px] font-semibold leading-none text-ink tabular-nums md:text-[72px]">
+              {(bonuses?.balance ?? 0).toLocaleString('ru-RU')}₽
+            </div>
+            <p className="t-body text-muted mb-8">
+              Можно оплатить до 30% от стоимости заказа.
+            </p>
+            <button type="button" className="btn-m btn-m-primary" onClick={() => setTab('bonuses')}>
+              Подробнее
+            </button>
+          </div>
+
+          {/* Right column: greeting, logout, tabs, content */}
+          <div className="order-1 lg:order-2 min-w-0">
+            <h1 className="m-0" style={{ fontSize: 'clamp(40px, 3.75vw, 72px)' }}>
               Привет, {user?.firstName}
             </h1>
-            <p className="t-body text-muted mt-4">{user?.email}</p>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            {user?.role === 'Admin' && (
-              <Link to="/admin"><Button variant="outline" size="sm">Админ-панель</Button></Link>
-            )}
-            <Button variant="ghost" size="sm" onClick={() => { logout(); window.location.href = '/login'; }}>
-              Выйти
-            </Button>
-          </div>
-        </div>
-
-        {/* Bonus banner · просторная light-карточка с большой цифрой */}
-        {bonuses && (
-          <div className="relative card-m p-8 md:p-10 mb-10 overflow-hidden">
-            {/* Decorative hairline rings · subtle background */}
-            <svg
-              viewBox="0 0 200 200"
-              className="absolute -right-12 -top-12 w-64 h-64 text-mint-deep pointer-events-none"
-              aria-hidden="true"
-            >
-              <g fill="none" stroke="currentColor" strokeWidth="0.5" opacity="0.18">
-                <circle cx="100" cy="100" r="80" />
-                <circle cx="100" cy="100" r="60" />
-                <circle cx="100" cy="100" r="40" />
-              </g>
-            </svg>
-
-            <div className="relative grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
-              <div className="md:col-span-2">
-                <div className="flex items-center gap-3 mb-4">
-                  <span className="text-[11px] font-medium tracking-[0.18em] uppercase text-mint-deep">
-                    Бонусный баланс
-                  </span>
-                  <span className="h-px w-10 bg-line-strong" />
-                </div>
-
-                <div className="flex items-baseline gap-2 mb-3">
-                  <span className="font-display text-[clamp(3rem,7vw,5rem)] font-semibold text-ink tabular-nums leading-none">
-                    {bonuses.balance.toLocaleString('ru-RU')}
-                  </span>
-                  <span className="font-display text-3xl md:text-4xl font-medium text-mint-deep">
-                    ₽
-                  </span>
-                </div>
-
-                <p className="text-muted text-[14px] leading-relaxed max-w-md">
-                  Можно оплатить до 30% от стоимости заказа.
-                </p>
-              </div>
-
-              <div className="md:justify-self-end">
-                <Button variant="outline" arrow onClick={() => setTab('bonuses')}>
-                  История
-                </Button>
-              </div>
+            <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2">
+              <button
+                type="button"
+                onClick={() => { logout(); window.location.href = '/login'; }}
+                className="t-body text-accent transition-colors hover:text-accent-deep"
+              >
+                Выйти из профиля
+              </button>
+              {user?.role === 'Admin' && (
+                <Link to="/admin" className="t-body text-primary no-underline hover:text-primary-dark">
+                  Админ-панель
+                </Link>
+              )}
             </div>
-          </div>
-        )}
 
-        {/* Tabs · outline pills */}
-        <div className="flex flex-wrap gap-2 mb-8">
-          {(['orders', 'bonuses', 'profile'] as const).map((t) => (
-            <button
-              key={t}
-              onClick={() => setTab(t)}
-              className={`btn-m btn-m-sm ${
-                tab === t ? 'btn-m-primary' : 'bg-white text-muted border border-line hover:text-primary'
-              }`}
-            >
-              {t === 'orders' ? 'Мои заказы' : t === 'bonuses' ? 'Бонусы' : 'Профиль'}
-            </button>
-          ))}
-        </div>
+            {/* Tabs */}
+            <div className="mt-10 mb-8 flex flex-wrap gap-2">
+              {(['orders', 'bonuses', 'profile'] as const).map((t) => (
+                <button
+                  key={t}
+                  onClick={() => setTab(t)}
+                  className={`btn-m btn-m-sm ${
+                    tab === t ? 'btn-m-primary' : 'bg-white text-muted border border-line hover:text-primary'
+                  }`}
+                >
+                  {t === 'orders' ? 'Мои заказы' : t === 'bonuses' ? 'Бонусы' : 'Профиль'}
+                </button>
+              ))}
+            </div>
 
-        {/* Orders tab */}
-        {tab === 'orders' && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }}>
-            {orders.length === 0 ? (
-              <div className="card-m p-12 text-center">
-                <p className="text-muted text-[14px] mb-5">У вас пока нет заказов</p>
-                <Link to="/products"><Button variant="outline" arrow>Перейти в каталог</Button></Link>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {orders.map((order) => (
-                  <div key={order.id} className="card-m p-6 transition-colors hover:border-line-strong">
-                    <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
-                      <div className="flex items-center gap-3">
-                        <span className="font-display text-[15px] font-medium text-ink tabular-nums">Заказ #{order.id}</span>
-                        <span className={`text-[11px] px-2.5 py-1 rounded-full font-medium ${statusColors[order.status] || 'bg-bg text-muted border border-line-strong'}`}>
-                          {statusLabels[order.status] || order.status}
-                        </span>
-                      </div>
-                      <span className="text-[12px] text-muted tabular-nums">
-                        {new Date(order.createdAt).toLocaleDateString('ru-RU')}
-                      </span>
-                    </div>
-
-                    <div className="space-y-2.5">
-                      {order.items.map((item, i) => (
-                        <div key={i} className="flex items-center justify-between text-[13px] gap-3">
-                          <div className="flex items-center gap-3 min-w-0">
-                            {item.productImage && (
-                              <img src={item.productImage} alt="" className="w-10 h-10 rounded-md object-cover shrink-0" />
-                            )}
-                            <span className="text-ink truncate">{item.productName}</span>
-                            <span className="text-muted tabular-nums shrink-0">×{item.quantity}</span>
+            {/* Orders tab */}
+            {tab === 'orders' && (
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }}>
+                {orders.length === 0 ? (
+                  <div className="card-m p-12 text-center">
+                    <p className="t-body text-muted mb-6">У вас пока нет заказов</p>
+                    <Link to="/products" className="btn-m btn-m-outline no-underline">Перейти в каталог</Link>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {orders.map((order) => (
+                      <div key={order.id} className="card-m p-6 transition-colors hover:border-line-strong">
+                        <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
+                          <div className="flex items-center gap-3">
+                            <span className="font-display text-[15px] font-medium text-ink tabular-nums">Заказ #{order.id}</span>
+                            <span className={`text-[11px] px-2.5 py-1 rounded-full font-medium ${statusColors[order.status] || 'bg-bg text-muted border border-line-strong'}`}>
+                              {statusLabels[order.status] || order.status}
+                            </span>
                           </div>
-                          <span className="font-medium text-ink tabular-nums shrink-0">
-                            {(item.unitPrice * item.quantity).toLocaleString('ru-RU')} ₽
+                          <span className="text-[12px] text-muted tabular-nums">
+                            {new Date(order.createdAt).toLocaleDateString('ru-RU')}
+                          </span>
+                        </div>
+
+                        <div className="space-y-2.5">
+                          {order.items.map((item, i) => (
+                            <div key={i} className="flex items-center justify-between text-[13px] gap-3">
+                              <div className="flex items-center gap-3 min-w-0">
+                                {item.productImage && (
+                                  <img src={item.productImage} alt="" className="w-10 h-10 rounded-md object-cover shrink-0" />
+                                )}
+                                <span className="text-ink truncate">{item.productName}</span>
+                                <span className="text-muted tabular-nums shrink-0">×{item.quantity}</span>
+                              </div>
+                              <span className="font-medium text-ink tabular-nums shrink-0">
+                                {(item.unitPrice * item.quantity).toLocaleString('ru-RU')} ₽
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+
+                        <div className="mt-5 pt-4 border-t border-line flex justify-between items-baseline">
+                          <span className="text-[12px] uppercase tracking-[0.14em] text-muted">Итого</span>
+                          <span className="font-display text-lg font-semibold text-ink tabular-nums">
+                            {order.totalAmount.toLocaleString('ru-RU')} ₽
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </motion.div>
+            )}
+
+            {/* Bonuses tab */}
+            {tab === 'bonuses' && bonuses && (
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }}>
+                <div className="card-m p-6 md:p-8">
+                  <h3 className="font-display text-lg font-semibold text-ink mb-5">История операций</h3>
+                  {bonuses.transactions.length === 0 ? (
+                    <p className="text-muted text-[14px] py-8 text-center">Операций пока нет</p>
+                  ) : (
+                    <div className="space-y-1">
+                      {bonuses.transactions.map((tx) => (
+                        <div key={tx.id} className="flex items-center justify-between py-3 border-b border-line last:border-0 gap-3">
+                          <div className="min-w-0">
+                            <p className="text-[14px] font-medium text-ink">{bonusTypeLabels[tx.type] || tx.type}</p>
+                            <p className="text-[12px] text-muted mt-0.5 tabular-nums">
+                              {tx.description || (tx.orderId ? `Заказ #${tx.orderId}` : '')}
+                              {tx.description || tx.orderId ? ' · ' : ''}
+                              {new Date(tx.createdAt).toLocaleDateString('ru-RU')}
+                            </p>
+                          </div>
+                          <span className={`font-display font-semibold tabular-nums shrink-0 ${tx.amount > 0 ? 'text-mint-deep' : 'text-danger'}`}>
+                            {tx.amount > 0 ? '+' : ''}{tx.amount.toLocaleString('ru-RU')} ₽
                           </span>
                         </div>
                       ))}
                     </div>
-
-                    <div className="mt-5 pt-4 border-t border-line flex justify-between items-baseline">
-                      <span className="text-[12px] uppercase tracking-[0.14em] text-muted">Итого</span>
-                      <span className="font-display text-lg font-semibold text-ink tabular-nums">
-                        {order.totalAmount.toLocaleString('ru-RU')} ₽
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </motion.div>
-        )}
-
-        {/* Bonuses tab */}
-        {tab === 'bonuses' && bonuses && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }}>
-            <div className="card-m p-6 md:p-8">
-              <h3 className="font-display text-lg font-semibold text-ink mb-5">История операций</h3>
-              {bonuses.transactions.length === 0 ? (
-                <p className="text-muted text-[14px] py-8 text-center">Операций пока нет</p>
-              ) : (
-                <div className="space-y-1">
-                  {bonuses.transactions.map((tx) => (
-                    <div key={tx.id} className="flex items-center justify-between py-3 border-b border-line last:border-0 gap-3">
-                      <div className="min-w-0">
-                        <p className="text-[14px] font-medium text-ink">{bonusTypeLabels[tx.type] || tx.type}</p>
-                        <p className="text-[12px] text-muted mt-0.5 tabular-nums">
-                          {tx.description || (tx.orderId ? `Заказ #${tx.orderId}` : '')}
-                          {tx.description || tx.orderId ? ' · ' : ''}
-                          {new Date(tx.createdAt).toLocaleDateString('ru-RU')}
-                        </p>
-                      </div>
-                      <span className={`font-display font-semibold tabular-nums shrink-0 ${tx.amount > 0 ? 'text-mint-deep' : 'text-danger'}`}>
-                        {tx.amount > 0 ? '+' : ''}{tx.amount.toLocaleString('ru-RU')} ₽
-                      </span>
-                    </div>
-                  ))}
+                  )}
                 </div>
-              )}
-            </div>
-          </motion.div>
-        )}
+              </motion.div>
+            )}
 
-        {/* Profile tab */}
-        {tab === 'profile' && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }}>
-            <form onSubmit={handleProfileSave} className="card-m p-6 md:p-8 max-w-lg space-y-4">
-              <div>
-                <label className={labelCls}>Имя</label>
-                <input
-                  type="text" required
-                  value={profileValues.firstName}
-                  onChange={(e) => setProfileForm({ ...profileValues, firstName: e.target.value })}
-                  className={inputCls}
-                />
-              </div>
-              <div>
-                <label className={labelCls}>Фамилия</label>
-                <input
-                  type="text"
-                  value={profileValues.lastName}
-                  onChange={(e) => setProfileForm({ ...profileValues, lastName: e.target.value })}
-                  className={inputCls}
-                />
-              </div>
-              <div>
-                <label className={labelCls}>Телефон</label>
-                <input
-                  type="tel"
-                  value={profileValues.phone}
-                  onChange={(e) => setProfileForm({ ...profileValues, phone: e.target.value })}
-                  className={`${inputCls} tabular-nums`}
-                  placeholder="+7 (999) 123-45-67"
-                />
-              </div>
-              <div>
-                <label className={labelCls}>Email</label>
-                <input type="email" value={user?.email ?? ''} disabled className={`${inputCls} opacity-60 cursor-not-allowed`} />
-              </div>
-              {saveMsg && (
-                <p className={`text-[13px] ${saveMsg.ok ? 'text-mint-deep' : 'text-red-600'}`}>{saveMsg.text}</p>
-              )}
-              <div className="pt-2">
-                <Button type="submit" variant="primary" arrow disabled={saving}>
-                  {saving ? 'Сохранение…' : 'Сохранить'}
-                </Button>
-              </div>
-            </form>
-          </motion.div>
-        )}
+            {/* Profile tab */}
+            {tab === 'profile' && (
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }}>
+                <form onSubmit={handleProfileSave} className="space-y-4">
+                  <div>
+                    <label className={labelCls}>Имя</label>
+                    <input
+                      type="text" required
+                      value={profileValues.firstName}
+                      onChange={(e) => setProfileForm({ ...profileValues, firstName: e.target.value })}
+                      className={inputCls}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Фамилия</label>
+                    <input
+                      type="text"
+                      value={profileValues.lastName}
+                      onChange={(e) => setProfileForm({ ...profileValues, lastName: e.target.value })}
+                      className={inputCls}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Телефон</label>
+                    <input
+                      type="tel"
+                      value={profileValues.phone}
+                      onChange={(e) => setProfileForm({ ...profileValues, phone: e.target.value })}
+                      className={`${inputCls} tabular-nums`}
+                      placeholder="+7 (999) 123-45-67"
+                    />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Email</label>
+                    <input type="email" value={user?.email ?? ''} disabled className={`${inputCls} opacity-60 cursor-not-allowed`} />
+                  </div>
+                  {saveMsg && (
+                    <p className={`text-[13px] ${saveMsg.ok ? 'text-mint-deep' : 'text-red-600'}`}>{saveMsg.text}</p>
+                  )}
+                  <div className="pt-2">
+                    <button type="submit" className="btn-m btn-m-primary w-full disabled:opacity-60" disabled={saving}>
+                      {saving ? 'Сохранение…' : 'Сохранить'}
+                    </button>
+                  </div>
+                </form>
+              </motion.div>
+            )}
+          </div>
+        </div>
       </div>
     </main>
   );

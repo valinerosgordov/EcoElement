@@ -29,14 +29,14 @@ export function AudienceSection() {
           Наши продукты созданы для людей, которые заботятся о своём здоровье и красоте
         </p>
 
-        <div className="mt-10 lg:mt-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6">
+        <div className="mt-10 lg:mt-14 grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-2.5 sm:gap-6">
           {audiences.map(({ Icon, label, description }) => (
-            <div key={label} className="grad-card rounded-[12px] p-6 text-white min-h-[176px] flex flex-col">
+            <div key={label} className="grad-card rounded-[12px] p-3 sm:p-6 text-white min-h-[134px] sm:min-h-[176px] flex flex-col">
               <span className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center">
                 <Icon size={14} strokeWidth={1.8} />
               </span>
-              <h3 className="text-white text-[20px] lg:text-[24px] leading-none m-0 mt-11">{label}</h3>
-              <p className="t-body text-white m-0 mt-3">{description}</p>
+              <h3 className="text-white text-[20px] lg:text-[24px] leading-none m-0 mt-3 sm:mt-11">{label}</h3>
+              <p className="t-body text-white m-0 mt-1.5 sm:mt-3">{description}</p>
             </div>
           ))}
         </div>

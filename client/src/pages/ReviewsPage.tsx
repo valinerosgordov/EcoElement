@@ -49,7 +49,7 @@ function ReviewCard({ review }: { review: Review }) {
       <h3 className="mt-3 font-display text-[24px] font-semibold leading-tight text-ink md:mt-6">
         {review.authorName}
       </h3>
-      <p className="mt-2 text-[15px] text-[#3F4F6A]/50 tabular-nums md:mt-3 md:text-[18px]">
+      <p className="mt-2 text-[18px] text-[#3F4F6A]/50 tabular-nums md:mt-3">
         {new Date(review.createdAt).toLocaleDateString('ru-RU')}
       </p>
       <p className="mt-3 text-[15px] leading-relaxed text-[#3F4F6A] md:mt-6 md:text-[18px]">

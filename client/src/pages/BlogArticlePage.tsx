@@ -150,12 +150,12 @@ export function BlogArticlePage() {
                 </span>
               </div>
 
-              <h1 className="mt-6 font-display text-[32px] font-semibold leading-[1.0] text-ink md:mt-8 md:text-[52px] xl:text-[64px]">
+              <h1 className="mt-6 font-display text-[32px] font-semibold leading-[1.0] text-ink md:mt-8 md:text-[52px] xl:text-[72px]">
                 {article.title}
               </h1>
 
               {article.coverImageUrl && (
-                <div className="mt-8 aspect-square overflow-hidden rounded-[24px] bg-white lg:hidden">
+                <div className="mt-8 aspect-square overflow-hidden rounded-[12px] bg-white lg:hidden">
                   <DetailCover src={article.coverImageUrl} title={article.title} />
                 </div>
               )}

@@ -214,7 +214,7 @@ export function CheckoutPage() {
                     Есть аккаунт? <Link to="/login" className="text-primary font-medium">Войти</Link>
                   </p>
                 )}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3">
                   <div>
                     <label className="block text-[12px] font-semibold text-charcoal mb-1">Имя *</label>
                     <input type="text" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={inputClass} placeholder="Ваше имя" />

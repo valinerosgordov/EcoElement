@@ -79,32 +79,32 @@ export function TechnologySection() {
             </div>
           </div>
 
-          {/* Карточка-призыв с гелем */}
+          {/* Карточка-призыв с гелем — светлая панель только с lg; на мобиле белый текст на градиенте секции */}
           <div className="mt-14 lg:mt-20 relative rounded-[24px] overflow-hidden">
             <img
               src="/images/cta-gel.jpg"
               alt="Гель-бальзам для мышц и суставов"
-              className="absolute inset-0 w-full h-full object-cover"
+              className="hidden lg:block absolute inset-0 w-full h-full object-cover"
               loading="lazy"
             />
-            <div className="absolute inset-0" style={{ background: 'linear-gradient(100deg, #fff 0%, rgba(255,255,255,0) 62%)' }} />
+            <div className="hidden lg:block absolute inset-0" style={{ background: 'linear-gradient(100deg, #fff 0%, rgba(255,255,255,0) 62%)' }} />
 
-            <div className="relative grid grid-cols-1 lg:grid-cols-2 gap-8 p-5 sm:p-8 lg:p-12 min-h-[420px] lg:min-h-[720px]">
+            <div className="relative grid grid-cols-1 lg:grid-cols-2 gap-8 p-0 lg:p-12 lg:min-h-[720px]">
               <div className="flex flex-col">
-                <span className="chip chip-ink self-start">Сибирское качество</span>
-                <h2 className="mt-4 lg:mt-6 m-0" style={{ fontSize: 'clamp(30px, 3.6vw, 72px)', color: '#3F4F6A' }}>
+                <span className="chip self-start text-white/75 lg:text-subtle">Сибирское качество</span>
+                <h2 className="mt-4 lg:mt-6 m-0 text-white lg:text-muted" style={{ fontSize: 'clamp(30px, 3.6vw, 72px)' }}>
                   Начните<br />трансформацию сегодня
                 </h2>
-                <p className="t-body mt-6 max-w-[604px]">
+                <p className="t-body mt-6 max-w-[604px] text-white lg:text-muted">
                   Выберите интеллектуальный продукт, созданный в сердце российской науки, —
                   и почувствуйте разницу уже с первого курса.
                 </p>
                 <div className="mt-8">
-                  <Link to="/products" className="btn-m btn-m-primary">Перейти в каталог</Link>
+                  <Link to="/products" className="btn-m btn-m-primary w-full sm:w-auto">Перейти в каталог</Link>
                 </div>
               </div>
 
-              <div className="flex flex-col items-end justify-between gap-8">
+              <div className="hidden lg:flex flex-col items-end justify-between gap-8">
                 <span className="rounded-[12px] bg-surface-tint/80 backdrop-blur-sm px-4 py-3 lg:px-5 lg:py-5 font-display font-semibold text-muted text-[15px] lg:text-[32px] leading-none text-right">
                   Гель-бальзам для мышц и суставов
                 </span>

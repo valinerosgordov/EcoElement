@@ -80,7 +80,7 @@ export function DeliveryPage() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 p-5 sm:p-8 lg:p-12">
               <div className="text-white">
                 <span className="chip chip-light">Калькулятор</span>
-                <h2 className="text-white mt-4 lg:mt-6 m-0" style={{ fontSize: 'clamp(28px, 3vw, 48px)' }}>
+                <h2 className="text-white mt-4 lg:mt-6 m-0" style={{ fontSize: 'clamp(28px, 3.75vw, 72px)' }}>
                   Рассчитать стоимость доставки
                 </h2>
                 <div className="mt-8 flex flex-col gap-3 max-w-[420px]">

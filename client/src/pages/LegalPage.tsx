@@ -24,7 +24,7 @@ export function LegalPage() {
   const content = doc && Object.hasOwn(DOCS, doc) ? DOCS[doc] : undefined;
 
   return (
-    <main className="min-h-screen bg-bg">
+    <main className="bg-bg">
       <section className="pt-8 pb-20 lg:pt-12">
         <div className="max-w-3xl mx-auto px-6 sm:px-8 lg:px-12">
           <nav className="text-[13px] text-muted mb-6">

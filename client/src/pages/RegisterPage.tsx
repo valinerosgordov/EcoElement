@@ -13,6 +13,7 @@ export function RegisterPage() {
   const [form, setForm] = useState({ email: '', password: '', firstName: '', lastName: '', phone: '' });
   const [confirmPassword, setConfirmPassword] = useState('');
   const [consent, setConsent] = useState(false);
+  const [offerConsent, setOfferConsent] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -28,6 +29,10 @@ export function RegisterPage() {
     }
     if (!consent) {
       setError('Необходимо согласие на обработку персональных данных');
+      return;
+    }
+    if (!offerConsent) {
+      setError('Необходимо принять условия оферты');
       return;
     }
 
@@ -50,7 +55,7 @@ export function RegisterPage() {
             {/* Form column */}
             <div className="flex flex-col justify-center">
               <span className="chip chip-light w-fit">Регистрация</span>
-              <h1 className="mt-5 text-white m-0" style={{ fontSize: 'clamp(30px, 3.2vw, 60px)' }}>
+              <h1 className="mt-5 text-white m-0" style={{ fontSize: 'clamp(30px, 3.75vw, 72px)' }}>
                 Создайте аккаунт для заказов
               </h1>
 
@@ -59,26 +64,25 @@ export function RegisterPage() {
               )}
 
               <form onSubmit={handleSubmit} className="mt-8 space-y-4">
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className={labelCls}>Имя*</label>
-                    <input
-                      type="text"
-                      required
-                      value={form.firstName}
-                      onChange={(e) => setForm({ ...form, firstName: e.target.value })}
-                      className={inputCls}
-                    />
-                  </div>
-                  <div>
-                    <label className={labelCls}>Фамилия</label>
-                    <input
-                      type="text"
-                      value={form.lastName}
-                      onChange={(e) => setForm({ ...form, lastName: e.target.value })}
-                      className={inputCls}
-                    />
-                  </div>
+                <div>
+                  <label className={labelCls}>Имя*</label>
+                  <input
+                    type="text"
+                    required
+                    value={form.firstName}
+                    onChange={(e) => setForm({ ...form, firstName: e.target.value })}
+                    className={inputCls}
+                  />
+                </div>
+
+                <div>
+                  <label className={labelCls}>Фамилия</label>
+                  <input
+                    type="text"
+                    value={form.lastName}
+                    onChange={(e) => setForm({ ...form, lastName: e.target.value })}
+                    className={inputCls}
+                  />
                 </div>
 
                 <div>
@@ -103,45 +107,61 @@ export function RegisterPage() {
                   />
                 </div>
 
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className={labelCls}>Пароль*</label>
-                    <input
-                      type="password"
-                      required
-                      minLength={6}
-                      value={form.password}
-                      onChange={(e) => setForm({ ...form, password: e.target.value })}
-                      className={inputCls}
-                      placeholder="Минимум 6 символов"
-                    />
-                  </div>
-                  <div>
-                    <label className={labelCls}>Повторите пароль*</label>
-                    <input
-                      type="password"
-                      required
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      className={inputCls}
-                    />
-                  </div>
+                <div>
+                  <label className={labelCls}>Пароль*</label>
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    value={form.password}
+                    onChange={(e) => setForm({ ...form, password: e.target.value })}
+                    className={inputCls}
+                    placeholder="Минимум 6 символов"
+                  />
                 </div>
 
-                <label className="flex items-start gap-3 pt-1 text-[14px] leading-snug text-white/90">
+                <div>
+                  <label className={labelCls}>Повторите пароль*</label>
                   <input
-                    type="checkbox"
-                    checked={consent}
-                    onChange={(e) => setConsent(e.target.checked)}
-                    className="mt-0.5 h-5 w-5 shrink-0 rounded border-white/40 accent-coral"
+                    type="password"
+                    required
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    className={inputCls}
                   />
-                  <span>
-                    Я соглашаюсь на обработку персональных данных и с условиями{' '}
-                    <Link to="/legal/privacy" className="text-white underline-offset-4 hover:underline">
-                      политики конфиденциальности
-                    </Link>
-                  </span>
-                </label>
+                </div>
+
+                <div className="flex flex-col gap-3 pt-1">
+                  <label className="flex items-start gap-3 text-[14px] leading-snug text-white/90">
+                    <input
+                      type="checkbox"
+                      checked={consent}
+                      onChange={(e) => setConsent(e.target.checked)}
+                      className="mt-0.5 h-5 w-5 shrink-0 rounded border-white/40 accent-coral"
+                    />
+                    <span>
+                      Я соглашаюсь на обработку персональных данных и с условиями{' '}
+                      <Link to="/legal/privacy" className="text-white underline-offset-4 hover:underline">
+                        политики конфиденциальности
+                      </Link>
+                    </span>
+                  </label>
+
+                  <label className="flex items-start gap-3 text-[14px] leading-snug text-white/90">
+                    <input
+                      type="checkbox"
+                      checked={offerConsent}
+                      onChange={(e) => setOfferConsent(e.target.checked)}
+                      className="mt-0.5 h-5 w-5 shrink-0 rounded border-white/40 accent-coral"
+                    />
+                    <span>
+                      Я принимаю{' '}
+                      <Link to="/legal/offer" className="text-white underline-offset-4 hover:underline">
+                        условия оферты
+                      </Link>
+                    </span>
+                  </label>
+                </div>
 
                 <button
                   type="submit"
@@ -160,13 +180,19 @@ export function RegisterPage() {
               </p>
             </div>
 
-            {/* Image column */}
+            {/* Image column (desktop) */}
             <div className="relative hidden lg:block rounded-[24px] overflow-hidden min-h-[420px]">
               <img
                 src="/images/hero-2-drops.jpg"
                 alt="EcoElement"
                 className="absolute inset-0 h-full w-full object-cover"
               />
+              <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(120,166,224,0.35),rgba(156,146,232,0.35))]" />
+            </div>
+
+            {/* Image block (mobile) */}
+            <div className="relative lg:hidden h-44 rounded-[12px] overflow-hidden">
+              <img src="/images/hero-2-drops.jpg" alt="EcoElement" className="h-full w-full object-cover" />
               <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(120,166,224,0.35),rgba(156,146,232,0.35))]" />
             </div>
           </div>

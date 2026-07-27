@@ -30,8 +30,8 @@ export function BenefitsSection() {
         <div className="absolute inset-0 grad-deep" />
 
         <div className="relative grid grid-cols-1 lg:grid-cols-[544px_1fr] gap-10 lg:gap-16 p-5 sm:p-8 lg:p-12">
-          {/* Портрет и цитата */}
-          <div className="text-white">
+          {/* Портрет и цитата — на мобиле после списка решений (mobile-фрейм) */}
+          <div className="text-white order-2 lg:order-none">
             <img
               src="/images/mechnikov.jpg"
               alt="И.И. Мечников"
