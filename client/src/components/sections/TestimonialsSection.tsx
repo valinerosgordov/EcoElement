@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../services/api';
+import { useText } from '../../store/useTextsStore';
 import type { Review } from '../../types';
 
 /** «Что говорят наши клиенты» — три карточки отзывов и пара кнопок (макет). */
 export function TestimonialsSection() {
+  const t = useText();
   const [reviews, setReviews] = useState<Review[]>([]);
 
   useEffect(() => {
@@ -16,9 +18,9 @@ export function TestimonialsSection() {
   return (
     <section className="shell mt-14 lg:mt-24">
       <div className="px-1 lg:px-3">
-        <span className="chip chip-ink">Отзывы</span>
+        <span className="chip chip-ink">{t('home.reviews.chip')}</span>
         <h2 className="mt-4 lg:mt-6 m-0" style={{ fontSize: 'clamp(32px, 3.8vw, 72px)' }}>
-          Что говорят наши клиенты
+          {t('home.reviews.title')}
         </h2>
 
         <div className="mt-10 lg:mt-14 grid grid-cols-1 md:grid-cols-3 gap-6">

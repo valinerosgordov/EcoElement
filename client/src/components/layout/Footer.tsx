@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Send, MessageCircle, Instagram } from 'lucide-react';
+import { useText } from '../../store/useTextsStore';
 
 const productLinks: [string, string][] = [
   ['Энтеросорбенты',   '/products'],
@@ -23,6 +24,8 @@ const legalLinks: [string, string][] = [
 
 /** Футер по макету: крупный логотип-обрезка, 4 колонки, контакты справа. */
 export function Footer() {
+  const t = useText();
+
   return (
     <footer className="relative z-10 bg-surface-soft pt-6">
       {/* Крупный логотип — обрезанные буквы во всю ширину */}
@@ -43,8 +46,7 @@ export function Footer() {
           <div className="order-5 col-span-2 flex flex-col gap-8 lg:order-none lg:col-span-1 lg:col-start-1 lg:row-start-1 lg:row-span-2">
             <img src="/images/seal-doctor-eco.png" alt="DOCTOR ECO" className="w-[120px] h-auto" />
             <p className="t-body text-subtle max-w-[416px]">
-              Разработка и производство высокоэффективных биологически активных комплексов на основе
-              супрамолекулярных комплексов хитозана. Сибирское качество в каждой молекуле.
+              {t('footer.about')}
             </p>
           </div>
 
@@ -88,20 +90,20 @@ export function Footer() {
           <div className="order-3 col-span-2 lg:order-none lg:col-span-1 lg:col-start-4 lg:row-start-1 lg:row-span-2">
             <h3 className="t-h3 mb-6">Контакты</h3>
             <div className="flex flex-col gap-6 font-display font-medium text-[16px] lg:text-[22px] leading-[1.25] text-muted">
-              <p className="m-0">Официальный представитель<br />в Москве: Окружной проезд 15к2</p>
-              <p className="m-0">Изготовитель: Новосибирск,<br />Фабричная 55, оф. 813</p>
-              <p className="m-0">Производство:<br />Новосибирск, Северная 4</p>
+              <p className="m-0 whitespace-pre-line">{t('contacts.addressMoscow')}</p>
+              <p className="m-0 whitespace-pre-line">{t('contacts.addressManufacturer')}</p>
+              <p className="m-0 whitespace-pre-line">{t('contacts.addressProduction')}</p>
             </div>
 
             <div className="mt-8 t-body flex flex-col gap-1">
-              <span>Пн–Пт: 10:00–19:00</span>
-              <span>Сб–Вс: выходной</span>
+              <span>{t('contacts.schedule1')}</span>
+              <span>{t('contacts.schedule2')}</span>
             </div>
 
             <div className="mt-6 t-body flex flex-col gap-2">
-              <a href="tel:+79853949091"        className="no-underline text-muted hover:text-primary transition-colors">+7 (985) 394-90-91</a>
-              <a href="tel:+79858770058"        className="no-underline text-muted hover:text-primary transition-colors">+7 (985) 877-00-58</a>
-              <a href="mailto:ecoelement@inbox.ru" className="no-underline text-muted hover:text-primary transition-colors">ecoelement@inbox.ru</a>
+              <a href={`tel:${t('contacts.phone1').replace(/[^+\d]/g, '')}`} className="no-underline text-muted hover:text-primary transition-colors">{t('contacts.phone1')}</a>
+              <a href={`tel:${t('contacts.phone2').replace(/[^+\d]/g, '')}`} className="no-underline text-muted hover:text-primary transition-colors">{t('contacts.phone2')}</a>
+              <a href={`mailto:${t('contacts.email')}`} className="no-underline text-muted hover:text-primary transition-colors">{t('contacts.email')}</a>
             </div>
 
             <div className="mt-6 flex gap-4">
@@ -126,7 +128,7 @@ export function Footer() {
         </div>
 
         <div className="mt-14 t-body text-subtle">
-          © {new Date().getFullYear()} ООО «ЭКО-ЭЛЕМЕНТ».<br />Все права защищены.
+          © {new Date().getFullYear()} <span className="whitespace-pre-line">{t('footer.copyright')}</span>
         </div>
       </div>
     </footer>

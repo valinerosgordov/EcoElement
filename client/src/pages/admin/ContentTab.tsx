@@ -1,0 +1,200 @@
+import { useMemo, useState } from 'react';
+import { api } from '../../services/api';
+import { TEXT_REGISTRY, TEXT_SECTIONS, type TextEntry } from '../../content/textRegistry';
+
+interface SavedText {
+  key: string;
+  value: string;
+}
+
+/**
+ * Вкладка «Контент» — редактирование текстов сайта.
+ *
+ * Поля берутся из TEXT_REGISTRY (а не из базы), поэтому список всегда полный,
+ * даже когда ничего ещё не меняли. Значение поля — сохранённое в базе, иначе
+ * дефолт из реестра; «Вернуть исходный» записывает дефолт обратно.
+ */
+export function ContentTab({
+  texts,
+  onSaved,
+}: {
+  texts: SavedText[];
+  onSaved: (key: string, value: string) => void;
+}) {
+  const [query, setQuery] = useState('');
+  const [openSection, setOpenSection] = useState<string | null>(TEXT_SECTIONS[0] ?? null);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [savingKey, setSavingKey] = useState<string | null>(null);
+  const [savedKey, setSavedKey] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const saved = useMemo(() => Object.fromEntries(texts.map((t) => [t.key, t.value])), [texts]);
+  const currentValue = (e: TextEntry) => drafts[e.key] ?? saved[e.key] ?? e.value;
+  const isChanged = (e: TextEntry) => (saved[e.key] ?? e.value) !== e.value;
+  const isDirty = (e: TextEntry) => drafts[e.key] !== undefined && drafts[e.key] !== (saved[e.key] ?? e.value);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return TEXT_REGISTRY;
+    return TEXT_REGISTRY.filter(
+      (e) =>
+        e.label.toLowerCase().includes(q) ||
+        e.section.toLowerCase().includes(q) ||
+        (saved[e.key] ?? e.value).toLowerCase().includes(q),
+    );
+  }, [query, saved]);
+
+  const sections = useMemo(
+    () => TEXT_SECTIONS.filter((s) => filtered.some((e) => e.section === s)),
+    [filtered],
+  );
+
+  const save = async (entry: TextEntry, value: string) => {
+    setSavingKey(entry.key);
+    setError(null);
+    try {
+      await api.admin.updateText(entry.key, value);
+      onSaved(entry.key, value);
+      setDrafts((d) => {
+        const next = { ...d };
+        delete next[entry.key];
+        return next;
+      });
+      setSavedKey(entry.key);
+      setTimeout(() => setSavedKey((k) => (k === entry.key ? null : k)), 2000);
+    } catch {
+      setError(`Не удалось сохранить «${entry.label}». Попробуйте ещё раз.`);
+    } finally {
+      setSavingKey(null);
+    }
+  };
+
+  return (
+    <div>
+      <div className="card-m p-6 mb-4">
+        <h3 className="t-h3 m-0">Тексты сайта</h3>
+        <p className="t-body text-muted mt-3 m-0">
+          Здесь меняются надписи на сайте: заголовки разделов, описания, контакты. После сохранения
+          обновите страницу сайта, чтобы увидеть изменения.
+        </p>
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Поиск по тексту или разделу…"
+          className="field-m mt-5 max-w-[420px]"
+        />
+      </div>
+
+      {error && <div className="card-m p-4 mb-4 text-accent t-body">{error}</div>}
+
+      <div className="flex flex-col gap-3">
+        {sections.map((section) => {
+          const entries = filtered.filter((e) => e.section === section);
+          const open = query.trim() ? true : openSection === section;
+          const changedCount = entries.filter(isChanged).length;
+
+          return (
+            <div key={section} className="card-m overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setOpenSection(open && !query.trim() ? null : section)}
+                className="w-full flex items-center justify-between gap-4 p-5 text-left"
+              >
+                <span className="t-body font-medium text-ink">
+                  {section}
+                  <span className="text-muted"> · {entries.length}</span>
+                  {changedCount > 0 && (
+                    <span className="ml-3 rounded-full bg-primary/10 px-3 py-1 text-[13px] text-primary">
+                      изменено: {changedCount}
+                    </span>
+                  )}
+                </span>
+                <span className="text-muted shrink-0">{open ? '−' : '+'}</span>
+              </button>
+
+              {open && (
+                <div className="border-t border-line px-5 py-4 flex flex-col gap-5">
+                  {entries.map((entry) => {
+                    const value = currentValue(entry);
+                    const dirty = isDirty(entry);
+                    return (
+                      <div key={entry.key}>
+                        <div className="flex items-baseline justify-between gap-4">
+                          <label className="t-body-sm text-muted" htmlFor={`text-${entry.key}`}>
+                            {entry.label}
+                          </label>
+                          {isChanged(entry) && (
+                            <button
+                              type="button"
+                              onClick={() => save(entry, entry.value)}
+                              className="t-body-sm text-muted hover:text-primary shrink-0"
+                              title="Вернуть текст, который был изначально"
+                            >
+                              вернуть исходный
+                            </button>
+                          )}
+                        </div>
+
+                        {entry.multiline ? (
+                          <textarea
+                            id={`text-${entry.key}`}
+                            value={value}
+                            rows={3}
+                            onChange={(e) => setDrafts((d) => ({ ...d, [entry.key]: e.target.value }))}
+                            className="field-m mt-2 w-full"
+                          />
+                        ) : (
+                          <input
+                            id={`text-${entry.key}`}
+                            type="text"
+                            value={value}
+                            onChange={(e) => setDrafts((d) => ({ ...d, [entry.key]: e.target.value }))}
+                            className="field-m mt-2 w-full"
+                          />
+                        )}
+
+                        <div className="mt-2 flex items-center gap-3 min-h-[32px]">
+                          {dirty && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => save(entry, value)}
+                                disabled={savingKey === entry.key}
+                                className="btn-m btn-m-primary btn-m-sm disabled:opacity-60"
+                              >
+                                {savingKey === entry.key ? 'Сохранение…' : 'Сохранить'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setDrafts((d) => {
+                                    const next = { ...d };
+                                    delete next[entry.key];
+                                    return next;
+                                  })
+                                }
+                                className="t-body-sm text-muted hover:text-ink"
+                              >
+                                Отмена
+                              </button>
+                            </>
+                          )}
+                          {savedKey === entry.key && <span className="t-body-sm text-success">Сохранено</span>}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })}
+
+        {sections.length === 0 && (
+          <div className="card-m p-12 text-center t-body text-muted">Ничего не найдено</div>
+        )}
+      </div>
+    </div>
+  );
+}

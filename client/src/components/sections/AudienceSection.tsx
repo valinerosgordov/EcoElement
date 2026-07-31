@@ -1,4 +1,5 @@
 import { Users, Dumbbell, HeartPulse, Briefcase, Plane, Sparkles } from 'lucide-react';
+import { useText } from '../../store/useTextsStore';
 import type { LucideIcon } from 'lucide-react';
 
 interface AudienceItem {
@@ -22,15 +23,17 @@ const audiences: AudienceItem[] = [
 
 /** «Подходит каждому» — шесть градиентных карточек 296×176 (макет). */
 export function AudienceSection() {
+  const t = useText();
+
   return (
     <section className="shell mt-14 lg:mt-24">
       <div className="px-1 lg:px-3">
-        <span className="chip chip-ink">Для кого</span>
+        <span className="chip chip-ink">{t('home.audience.chip')}</span>
         <h2 className="mt-4 lg:mt-6 m-0" style={{ fontSize: 'clamp(32px, 3.8vw, 72px)' }}>
-          Подходит каждому
+          {t('home.audience.title')}
         </h2>
         <p className="t-body mt-5 max-w-[460px]">
-          Наши продукты созданы для людей, которые заботятся о своём здоровье и красоте
+          {t('home.audience.description')}
         </p>
 
         <div className="mt-10 lg:mt-14 grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-2.5 sm:gap-6">

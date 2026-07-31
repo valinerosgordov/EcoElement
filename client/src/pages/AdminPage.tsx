@@ -5,6 +5,7 @@ import { Button } from '../components/ui/Button';
 import { useAuthStore } from '../store/useAuthStore';
 import { api, ApiError } from '../services/api';
 import { AdminBlogPanel, ImageUploadField } from './admin/AdminBlogPanel';
+import { ContentTab } from './admin/ContentTab';
 import type { Dashboard, AdminOrder, Product, Review, User } from '../types';
 import { ProductCategory } from '../types';
 
@@ -41,8 +42,6 @@ export function AdminPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [editingProduct, setEditingProduct] = useState<Partial<Product> | null>(null);
   const [texts, setTexts] = useState<SiteText[]>([]);
-  const [editingTextKey, setEditingTextKey] = useState<string | null>(null);
-  const [editingTextValue, setEditingTextValue] = useState('');
 
   useEffect(() => {
     if (!isAuthenticated || user?.role !== 'Admin') return;
@@ -54,13 +53,6 @@ export function AdminPage() {
     if (tab === 'content') api.admin.getTexts().then(setTexts).catch(() => {});
   }, [tab, isAuthenticated, user?.role]);
 
-  const handleSaveText = async (key: string, value: string) => {
-    try {
-      await api.admin.updateText(key, value);
-      setTexts(prev => prev.map(t => t.key === key ? { ...t, value } : t));
-      setEditingTextKey(null);
-    } catch { alert('Ошибка сохранения'); }
-  };
 
   if (isLoading) return null;
   if (!isAuthenticated || user?.role !== 'Admin') return <Navigate to="/" replace />;
@@ -459,63 +451,16 @@ export function AdminPage() {
 
           {/* Content (Site Texts) */}
           {tab === 'content' && (
-            <div>
-              <div className="bg-white rounded-2xl border border-sage/30 p-6 mb-4">
-                <h3 className="text-lg font-bold text-charcoal mb-2">Тексты сайта</h3>
-                <p className="text-sm text-warm-gray">Здесь можно изменить любой текст на сайте. Изменения применятся сразу.</p>
-              </div>
-
-              {texts.length === 0 ? (
-                <div className="bg-white rounded-2xl border border-sage/30 p-12 text-center text-warm-gray">
-                  Текстов пока нет. Они появятся после первого редактирования.
-                </div>
-              ) : (
-                <div className="bg-white rounded-2xl border border-sage/30 overflow-hidden">
-                  <table className="w-full text-sm">
-                    <thead className="bg-cream/60">
-                      <tr>
-                        <th className="text-left p-4 font-medium text-warm-gray w-1/4">Ключ</th>
-                        <th className="text-left p-4 font-medium text-warm-gray">Значение</th>
-                        <th className="text-left p-4 font-medium text-warm-gray w-32">Действия</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {texts.map((t) => (
-                        <tr key={t.key} className="border-t border-sage/10">
-                          <td className="p-4 align-top">
-                            <code className="text-xs font-mono text-primary bg-primary/5 px-2 py-1 rounded">{t.key}</code>
-                            {t.description && <p className="text-[11px] text-warm-gray mt-1">{t.description}</p>}
-                          </td>
-                          <td className="p-4">
-                            {editingTextKey === t.key ? (
-                              <textarea
-                                value={editingTextValue}
-                                onChange={(e) => setEditingTextValue(e.target.value)}
-                                rows={3}
-                                className="w-full px-3 py-2 border border-sage/40 rounded-lg text-sm focus:outline-none focus:border-forest"
-                                autoFocus
-                              />
-                            ) : (
-                              <p className="text-charcoal whitespace-pre-wrap">{t.value}</p>
-                            )}
-                          </td>
-                          <td className="p-4 align-top">
-                            {editingTextKey === t.key ? (
-                              <div className="flex gap-2">
-                                <button onClick={() => handleSaveText(t.key, editingTextValue)} className="text-xs text-forest hover:underline font-medium">Сохранить</button>
-                                <button onClick={() => setEditingTextKey(null)} className="text-xs text-warm-gray hover:text-charcoal">Отмена</button>
-                              </div>
-                            ) : (
-                              <button onClick={() => { setEditingTextKey(t.key); setEditingTextValue(t.value); }} className="text-xs text-forest hover:underline">Изменить</button>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
+            <ContentTab
+              texts={texts}
+              onSaved={(key, value) =>
+                setTexts((prev) =>
+                  prev.some((t) => t.key === key)
+                    ? prev.map((t) => (t.key === key ? { ...t, value } : t))
+                    : [...prev, { key, value }],
+                )
+              }
+            />
           )}
         </motion.div>
       </div>

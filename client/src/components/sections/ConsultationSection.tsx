@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { api, ApiError } from '../../services/api';
+import { useText } from '../../store/useTextsStore';
 
 /** field-m + light variant on the mobile gradient card; `!` beats .field-m (same utilities layer, later in cascade). */
 const fieldCls =
@@ -8,6 +9,7 @@ const fieldCls =
 
 /** «Не знаете, какой продукт выбрать?» — текст слева, форма заявки справа (макет). */
 export function ConsultationSection() {
+  const t = useText();
   const [form, setForm] = useState({ name: '', phone: '', message: '' });
   const [consent, setConsent] = useState(false);
   const [offer, setOffer] = useState(false);
@@ -42,7 +44,7 @@ export function ConsultationSection() {
         <div className="relative grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 p-6 lg:p-0 lg:px-3 text-white lg:text-ink">
           {/* Текст */}
           <div>
-            <span className="chip text-white/75 lg:text-subtle">Бесплатная консультация</span>
+            <span className="chip text-white/75 lg:text-subtle">{t('home.consultation.chip')}</span>
             <h2 className="mt-4 lg:mt-6 m-0 text-white lg:text-ink" style={{ fontSize: 'clamp(32px, 3.8vw, 72px)' }}>
               Не знаете, какой<br />продукт выбрать?
             </h2>
@@ -53,13 +55,13 @@ export function ConsultationSection() {
 
           {/* Форма */}
           <div>
-            <h3 className="t-h3 m-0 text-white lg:text-ink">Заявка на консультацию</h3>
-            <p className="t-body mt-3 text-white lg:text-muted">Оставьте заявку и наши специалисты свяжутся с Вами</p>
+            <h3 className="t-h3 m-0 text-white lg:text-ink">{t('home.consultation.formTitle')}</h3>
+            <p className="t-body mt-3 text-white lg:text-muted">{t('home.consultation.formSubtitle')}</p>
 
             {sent ? (
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-8 card-m p-8">
-                <h4 className="t-h4 m-0">Заявка отправлена</h4>
-                <p className="t-body mt-3">Мы перезвоним вам в ближайшее время.</p>
+                <h4 className="t-h4 m-0">{t('home.consultation.successTitle')}</h4>
+                <p className="t-body mt-3">{t('home.consultation.successText')}</p>
               </motion.div>
             ) : (
               <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-3">

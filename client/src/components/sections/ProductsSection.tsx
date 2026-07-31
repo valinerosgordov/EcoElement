@@ -3,9 +3,11 @@ import { Link } from 'react-router-dom';
 import type { Product } from '../../types';
 import { api } from '../../services/api';
 import { ProductCardV2 } from '../product/ProductCardV2';
+import { useText } from '../../store/useTextsStore';
 
 /** «Наши продукты» — четыре карточки и кнопка «Весь каталог» по центру (макет). */
 export function ProductsSection() {
+  const t = useText();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -19,12 +21,12 @@ export function ProductsSection() {
   return (
     <section className="shell mt-14 lg:mt-24">
       <div className="px-1 lg:px-3">
-        <span className="chip chip-ink">Ассортимент</span>
+        <span className="chip chip-ink">{t('home.products.chip')}</span>
         <h2 className="mt-4 lg:mt-6 m-0" style={{ fontSize: 'clamp(32px, 3.8vw, 72px)' }}>
-          Наши продукты
+          {t('home.products.title')}
         </h2>
         <p className="t-body mt-5 max-w-[537px]">
-          Каждый продукт — результат многолетних клинических исследований и врачебной практики
+          {t('home.products.description')}
         </p>
 
         {loading && <p className="py-16 text-center text-muted">Загрузка…</p>}
@@ -39,7 +41,7 @@ export function ProductsSection() {
 
         <div className="mt-12 lg:mt-16 flex justify-center">
           <Link to="/products" className="btn-m btn-m-outline">
-            Весь каталог
+            {t('home.products.cta')}
           </Link>
         </div>
       </div>

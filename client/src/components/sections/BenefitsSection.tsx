@@ -1,3 +1,4 @@
+import { useText } from '../../store/useTextsStore';
 const benefits = [
   {
     title: 'Детоксикация',
@@ -23,6 +24,7 @@ const benefits = [
 
 /** «Решения для каждой задачи» — тёмный блок с портретом Мечникова и четырьмя решениями. */
 export function BenefitsSection() {
+  const t = useText();
   return (
     <section className="shell mt-14 lg:mt-24">
       <div className="block-card">
@@ -39,14 +41,14 @@ export function BenefitsSection() {
               loading="lazy"
             />
             <p className="t-body-lg italic text-white mt-6 m-0">
-              «Чем сильнее система обезвреживания организма, тем дольше живёт человек»
+              {t('home.benefits.quote')}
             </p>
-            <p className="t-body-lg font-medium text-white mt-6 m-0">И.И. Мечников</p>
+            <p className="t-body-lg font-medium text-white mt-6 m-0">{t('home.benefits.quoteAuthor')}</p>
           </div>
 
           {/* Заголовок и решения */}
           <div className="text-white">
-            <span className="chip chip-light">Применение</span>
+            <span className="chip chip-light">{t('home.benefits.chip')}</span>
             <h2 className="text-white mt-4 lg:mt-6 m-0 max-w-[691px]" style={{ fontSize: 'clamp(32px, 3.8vw, 72px)' }}>
               Решения для каждой задачи
             </h2>

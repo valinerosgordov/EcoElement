@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { api } from '../../services/api';
+import { useText } from '../../store/useTextsStore';
 
 /** «Остались вопросы?» — тёмный блок: форма слева, фото с карточками контактов справа. */
 export function ContactSection() {
+  const t = useText();
   const [form, setForm] = useState({ name: '', phone: '', message: '' });
   const [consent, setConsent] = useState(false);
   const [offer, setOffer] = useState(false);
@@ -35,7 +37,7 @@ export function ContactSection() {
         <div className="relative grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-14 p-5 sm:p-8 lg:p-12">
           {/* Форма */}
           <div className="text-white">
-            <span className="chip chip-light">Контакты</span>
+            <span className="chip chip-light">{t('home.contact.chip')}</span>
             <h2 className="text-white mt-4 lg:mt-6 m-0" style={{ fontSize: 'clamp(32px, 3.8vw, 72px)' }}>
               Остались вопросы?
             </h2>
@@ -45,8 +47,8 @@ export function ContactSection() {
 
             {submitted ? (
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-10 rounded-[12px] border border-white/40 p-8">
-                <h3 className="text-white t-h4 m-0">Заявка отправлена</h3>
-                <p className="t-body text-white/90 mt-3 m-0">Мы свяжемся с вами в ближайшее время.</p>
+                <h3 className="text-white t-h4 m-0">{t('home.consultation.successTitle')}</h3>
+                <p className="t-body text-white/90 mt-3 m-0">{t('home.contact.successText', 'Мы свяжемся с вами в ближайшее время.')}</p>
               </motion.div>
             ) : (
               <form onSubmit={handleSubmit} className="mt-10 flex flex-col gap-3">
@@ -108,8 +110,8 @@ export function ContactSection() {
 
               <div className="grad-card rounded-[12px] p-6 w-full max-w-[384px] text-white">
                 <h3 className="text-white text-[24px] lg:text-[32px] leading-none m-0">Режим работы:</h3>
-                <p className="text-white text-[17px] lg:text-[22px] mt-6 m-0">Пн–Пт: 10:00–19:00</p>
-                <p className="text-white text-[17px] lg:text-[22px] mt-2 m-0">Сб–Вс: выходной</p>
+                <p className="text-white text-[17px] lg:text-[22px] mt-6 m-0">{t('contacts.schedule1')}</p>
+                <p className="text-white text-[17px] lg:text-[22px] mt-2 m-0">{t('contacts.schedule2')}</p>
               </div>
             </div>
           </div>

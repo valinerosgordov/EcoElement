@@ -1,5 +1,6 @@
 import { Beaker, Leaf, ShieldCheck, FlaskConical, HeartPulse, Users } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { useText } from '../../store/useTextsStore';
 
 const bullets = [
   'Связывает и выводит экзо и эндо токсины, соли тяжёлых металлов',
@@ -26,6 +27,8 @@ const GROUP_H = 645;
 
 /** «Что такое хитозан?» — тёмный градиентный блок с сотами и фотографией. */
 export function WhatIsSection() {
+  const t = useText();
+
   return (
     <section className="shell mt-3 lg:mt-6">
       <div className="block-card">
@@ -42,14 +45,14 @@ export function WhatIsSection() {
           <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,565px)_1fr] gap-10">
             {/* Текстовая колонка */}
             <div className="text-white">
-              <span className="chip chip-light">Основа формул</span>
+              <span className="chip chip-light">{t('home.whatis.chip')}</span>
 
               <h2 className="text-white mt-4 lg:mt-6 m-0" style={{ fontSize: 'clamp(32px, 3.8vw, 72px)' }}>
-                Что такое хитозан?
+                {t('home.whatis.title')}
               </h2>
 
               <p className="t-body text-white/90 mt-5 max-w-[492px]">
-                Биосовместимый полимер, добываемый из панцирей морских ракообразных.
+                {t('home.whatis.description')}
                 Дар океана с уникальными сорбционными и регенеративными свойствами.
               </p>
 

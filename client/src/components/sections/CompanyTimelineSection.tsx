@@ -1,3 +1,4 @@
+import { useText } from '../../store/useTextsStore';
 interface Milestone {
   year: string;
   title: string;
@@ -45,12 +46,14 @@ function Year({ value }: { value: string }) {
 
 /** «Наш путь» — горизонтальная лента вех с прокруткой (в макете 2940 px). */
 export function CompanyTimelineSection() {
+  const t = useText();
+
   return (
     <section className="mt-14 lg:mt-24">
       <div className="shell">
-        <span className="chip chip-ink">О компании</span>
+        <span className="chip chip-ink">{t('home.timeline.chip')}</span>
         <h2 className="mt-4 lg:mt-6 m-0" style={{ fontSize: 'clamp(32px, 3.8vw, 72px)' }}>
-          Наш путь — 12+ лет науки
+          {t('home.timeline.title')}
         </h2>
       </div>
 

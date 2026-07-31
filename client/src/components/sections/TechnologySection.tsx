@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ShieldCheck, FlaskConical, FileCheck, Award } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { useText } from '../../store/useTextsStore';
 
 const steps = [
   {
@@ -29,6 +30,7 @@ const certificates: { Icon: LucideIcon; title: string; text: string }[] = [
 
 /** Большой блок макета: технология → сертификаты → карточка-призыв с гелем. */
 export function TechnologySection() {
+  const t = useText();
   return (
     <section className="shell mt-14 lg:mt-24">
       <div className="block-card">
@@ -37,7 +39,7 @@ export function TechnologySection() {
 
         <div className="relative p-5 sm:p-8 lg:p-12 text-white">
           {/* Технология */}
-          <span className="chip chip-light">Технология</span>
+          <span className="chip chip-light">{t('home.technology.chip')}</span>
           <h2 className="text-white mt-4 lg:mt-6 m-0" style={{ fontSize: 'clamp(32px, 3.8vw, 72px)' }}>
             Как работают наши формулы
           </h2>
@@ -58,7 +60,7 @@ export function TechnologySection() {
 
           {/* Сертификаты */}
           <div className="mt-16 lg:mt-24">
-            <span className="chip chip-light">Сертификаты</span>
+            <span className="chip chip-light">{t('home.certificates.chip')}</span>
             <h2 className="text-white mt-4 lg:mt-6 m-0" style={{ fontSize: 'clamp(32px, 3.8vw, 72px)' }}>
               Качество подтверждено
             </h2>
@@ -91,7 +93,7 @@ export function TechnologySection() {
 
             <div className="relative grid grid-cols-1 lg:grid-cols-2 gap-8 p-0 lg:p-12 lg:min-h-[720px]">
               <div className="flex flex-col">
-                <span className="chip self-start text-white/75 lg:text-subtle">Сибирское качество</span>
+                <span className="chip self-start text-white/75 lg:text-subtle">{t('home.cta.chip')}</span>
                 <h2 className="mt-4 lg:mt-6 m-0 text-white lg:text-muted" style={{ fontSize: 'clamp(30px, 3.6vw, 72px)' }}>
                   Начните<br />трансформацию сегодня
                 </h2>
