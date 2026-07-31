@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import { Button } from '../components/ui/Button';
 import { useAuthStore } from '../store/useAuthStore';
 import { api, ApiError } from '../services/api';
-import { AdminBlogPanel } from './admin/AdminBlogPanel';
+import { AdminBlogPanel, ImageUploadField } from './admin/AdminBlogPanel';
 import type { Dashboard, AdminOrder, Product, Review, User } from '../types';
 import { ProductCategory } from '../types';
 
@@ -325,11 +325,14 @@ export function AdminPage() {
                     onChange={(e) => setEditingProduct({ ...editingProduct, usageInstructions: e.target.value })}
                     className="w-full px-4 py-2.5 rounded-xl border border-sage/40 bg-offwhite text-sm focus:outline-none focus:border-forest resize-none"
                   />
-                  <input
-                    placeholder="URL изображения"
+                  <ImageUploadField
+                    label="Фото товара"
                     value={editingProduct.imageUrls?.[0] || ''}
-                    onChange={(e) => setEditingProduct({ ...editingProduct, imageUrls: e.target.value ? [e.target.value] : [] })}
-                    className="w-full px-4 py-2.5 rounded-xl border border-sage/40 bg-offwhite text-sm focus:outline-none focus:border-forest"
+                    onChange={(url) => setEditingProduct({
+                      ...editingProduct,
+                      imageUrls: url ? [url, ...(editingProduct.imageUrls?.slice(1) ?? [])] : (editingProduct.imageUrls?.slice(1) ?? []),
+                    })}
+                    hint="Главное фото в каталоге и на странице товара. Выберите файл на компьютере или телефоне — JPG, PNG или WEBP, до 8 МБ."
                   />
                   <div className="flex gap-3">
                     <Button size="sm" onClick={handleSaveProduct}>Сохранить</Button>

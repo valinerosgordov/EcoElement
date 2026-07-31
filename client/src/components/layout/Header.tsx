@@ -22,6 +22,9 @@ export function Header() {
   const cartItems  = useCartStore((s) => s.totalItems);
   const location   = useLocation();
 
+  // Та же проверка роли, что и в CabinetPage
+  const isAdmin = isAuthenticated && user?.role === 'Admin';
+
   useEffect(() => {
     const handle = () => setScrolled(window.scrollY > 12);
     window.addEventListener('scroll', handle, { passive: true });
@@ -68,6 +71,17 @@ export function Header() {
 
           {/* Иконки */}
           <div className="flex items-center gap-2 lg:gap-3 ml-auto lg:ml-0">
+            {/* Быстрый вход в админку — только для роли Admin, только на десктопе
+                (на мобильных пункт есть в MobileMenu, чтобы не переполнять шапку на 375px).
+                Обёртка span — .btn-m лежит в @layer utilities и перебивает `hidden`. */}
+            {isAdmin && (
+              <span className="hidden lg:block">
+                <Link to="/admin" className="btn-m btn-m-primary btn-m-sm no-underline whitespace-nowrap" title="Админ-панель">
+                  Админка
+                </Link>
+              </span>
+            )}
+
             <Link
               to="/cart"
               className="relative w-9 h-9 flex items-center justify-center no-underline text-primary hover:text-primary-dark transition-colors"

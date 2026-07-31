@@ -217,6 +217,22 @@ export const api = {
     publishBlogArticle: (id: number) => postJson<void>(`/admin/blog/articles/${id}/publish`, {}, true),
     unpublishBlogArticle: (id: number) => postJson<void>(`/admin/blog/articles/${id}/unpublish`, {}, true),
     parseBlogUrl: (data: ParseBlogArticleData) => postJson<ParsedBlogArticle>('/admin/blog/parse-url', data, true),
+    /** Uploads an image file and returns the public url to store in imageUrls / coverImageUrl.
+     *  Content-Type is intentionally NOT set: the browser adds the multipart boundary itself. */
+    uploadImage: async (file: File): Promise<{ url: string }> => {
+      const formData = new FormData();
+      formData.append('file', file);
+      try {
+        const result = await request<{ url: string }>('/admin/upload', { method: 'POST', body: formData }, true);
+        if (!result || typeof result.url !== 'string' || result.url.length === 0) {
+          throw new ApiError(502, 'Сервер не вернул ссылку на загруженное фото');
+        }
+        return result;
+      } catch (err) {
+        if (err instanceof ApiError) throw err;
+        throw new ApiError(0, 'Не удалось связаться с сервером. Проверьте соединение и попробуйте ещё раз.');
+      }
+    },
   },
   texts: {
     getAll: () => fetchJson<Record<string, string>>('/content/texts'),

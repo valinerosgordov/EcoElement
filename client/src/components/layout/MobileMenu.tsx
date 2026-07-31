@@ -16,8 +16,11 @@ const menuItems = [
 /** Мобильное меню — правая шторка с логотипом и ссылками (макет «Меню Mobile»). */
 export function MobileMenu() {
   const { mobileMenuOpen, closeMobileMenu } = useUIStore();
-  const { isAuthenticated } = useAuthStore();
+  const { isAuthenticated, user } = useAuthStore();
   const location = useLocation();
+
+  // Та же проверка роли, что и в CabinetPage
+  const isAdmin = isAuthenticated && user?.role === 'Admin';
 
   useEffect(() => {
     document.body.style.overflow = mobileMenuOpen ? 'hidden' : '';
@@ -73,6 +76,18 @@ export function MobileMenu() {
                   {item.label}
                 </Link>
               ))}
+
+              {isAdmin && (
+                <Link
+                  to="/admin"
+                  onClick={closeMobileMenu}
+                  className={`no-underline py-4 text-[22px] font-medium transition-colors ${
+                    location.pathname.startsWith('/admin') ? 'text-primary' : 'text-muted hover:text-primary'
+                  }`}
+                >
+                  Админ-панель
+                </Link>
+              )}
             </div>
 
             <div className="mt-8 pt-6 border-t border-line flex flex-col gap-3">
