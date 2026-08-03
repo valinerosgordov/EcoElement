@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { useAuthStore } from '../store/useAuthStore';
 import { api, ApiError } from '../services/api';
 import type { Order } from '../types';
+import { SealBadge } from '../components/ui/SealBadge';
 
 const statusLabels: Record<string, string> = {
   Pending: 'Ожидает',
@@ -45,7 +46,7 @@ export function CabinetPage() {
   const { user, isAuthenticated, isLoading, logout, updateProfile } = useAuthStore();
   const [orders, setOrders] = useState<Order[]>([]);
   const [bonuses, setBonuses] = useState<BonusData | null>(null);
-  const [tab, setTab] = useState<'orders' | 'bonuses' | 'profile'>('orders');
+  const [tab, setTab] = useState<'orders' | 'bonuses' | 'profile'>('profile');
   const [profileForm, setProfileForm] = useState<ProfileForm | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -66,23 +67,24 @@ export function CabinetPage() {
             <span className="mx-2">/</span>
             <span className="text-subtle">Личный кабинет</span>
           </nav>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-start animate-pulse" aria-hidden="true">
-            <div className="rounded-xl border border-line bg-white p-8 md:p-10">
-              <div className="mb-6 h-8 w-56 max-w-full rounded-lg bg-surface-tint" />
-              <div className="mb-6 h-16 w-40 rounded-lg bg-surface-tint" />
-              <div className="mb-8 h-4 w-72 max-w-full rounded bg-surface-tint" />
-              <div className="h-12 w-36 rounded-xl bg-surface-tint" />
-            </div>
+          {/* Каркас повторяет раскладку макета: слева приветствие с формой, справа фото */}
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-8 lg:gap-12 items-start animate-pulse" aria-hidden="true">
             <div className="space-y-6">
               <div className="h-14 w-3/4 rounded-lg bg-surface-tint" />
               <div className="h-4 w-44 rounded bg-surface-tint" />
               <div className="flex flex-wrap gap-3">
+                <div className="h-11 w-28 rounded-xl bg-surface-tint" />
                 <div className="h-11 w-32 rounded-xl bg-surface-tint" />
                 <div className="h-11 w-28 rounded-xl bg-surface-tint" />
-                <div className="h-11 w-28 rounded-xl bg-surface-tint" />
               </div>
-              <div className="h-64 rounded-xl bg-surface-tint" />
+              <div className="space-y-4 pt-2">
+                <div className="h-12 rounded-xl bg-surface-tint" />
+                <div className="h-12 rounded-xl bg-surface-tint" />
+                <div className="h-12 rounded-xl bg-surface-tint" />
+                <div className="h-12 rounded-xl bg-surface-tint" />
+              </div>
             </div>
+            <div className="hidden lg:block aspect-[888/633] rounded-[24px] bg-surface-tint" />
           </div>
         </div>
       </main>
@@ -124,25 +126,9 @@ export function CabinetPage() {
           <span className="text-subtle">Личный кабинет</span>
         </nav>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-start">
-          {/* Bonus balance — left column */}
-          <div className="order-2 lg:order-1 card-m p-8 md:p-10">
-            <h2 className="m-0 mb-4 font-display text-[24px] font-semibold text-ink md:text-[32px]">
-              Бонусный баланс
-            </h2>
-            <div className="mb-4 font-display text-[48px] font-semibold leading-none text-ink tabular-nums md:text-[72px]">
-              {(bonuses?.balance ?? 0).toLocaleString('ru-RU')}₽
-            </div>
-            <p className="t-body text-muted mb-8">
-              Можно оплатить до 30% от стоимости заказа.
-            </p>
-            <button type="button" className="btn-m btn-m-primary" onClick={() => setTab('bonuses')}>
-              Подробнее
-            </button>
-          </div>
-
-          {/* Right column: greeting, logout, tabs, content */}
-          <div className="order-1 lg:order-2 min-w-0">
+        {/* Раскладка макета: слева приветствие с формой, справа фотография с печатью */}
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-8 lg:gap-12 items-start">
+          <div className="min-w-0">
             <h1 className="m-0" style={{ fontSize: 'clamp(40px, 3.75vw, 72px)' }}>
               Привет, {user?.firstName}
             </h1>
@@ -163,7 +149,7 @@ export function CabinetPage() {
 
             {/* Tabs */}
             <div className="mt-10 mb-8 flex flex-wrap gap-2">
-              {(['orders', 'bonuses', 'profile'] as const).map((t) => (
+              {(['profile', 'orders', 'bonuses'] as const).map((t) => (
                 <button
                   key={t}
                   onClick={() => setTab(t)}
@@ -232,7 +218,15 @@ export function CabinetPage() {
 
             {/* Bonuses tab */}
             {tab === 'bonuses' && bonuses && (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }}>
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }} className="space-y-3">
+                <div className="card-m p-6 md:p-8">
+                  <h3 className="font-display text-lg font-semibold text-ink m-0">Бонусный баланс</h3>
+                  <div className="mt-3 font-display text-[40px] font-semibold leading-none text-ink tabular-nums md:text-[56px]">
+                    {bonuses.balance.toLocaleString('ru-RU')} ₽
+                  </div>
+                  <p className="t-body text-muted mt-3 m-0">Можно оплатить до 30% от стоимости заказа.</p>
+                </div>
+
                 <div className="card-m p-6 md:p-8">
                   <h3 className="font-display text-lg font-semibold text-ink mb-5">История операций</h3>
                   {bonuses.transactions.length === 0 ? (
@@ -307,6 +301,12 @@ export function CabinetPage() {
                 </form>
               </motion.div>
             )}
+          </div>
+
+          {/* Фотография с печатью — правая колонка макета */}
+          <div className="relative hidden lg:block rounded-[24px] overflow-hidden aspect-[888/633]">
+            <img src="/images/hero-1-crab.jpg" alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" />
+            <SealBadge className="right-5 top-5 h-[104px] w-[104px]" />
           </div>
         </div>
       </div>
