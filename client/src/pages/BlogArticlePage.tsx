@@ -57,6 +57,16 @@ function getVideoEmbedUrl(url: string | null) {
   return null;
 }
 
+function titleDisplayClass(title: string) {
+  // Imported clinical titles run past 150 characters while the Figma frame was
+  // drawn for a short one — step the display size down so a long title stays in
+  // its column instead of swallowing the viewport.
+  const length = title.trim().length;
+  if (length <= 45) return 'text-[32px] leading-[1.0] md:text-[52px] xl:text-[72px]';
+  if (length <= 90) return 'text-[26px] leading-[1.08] md:text-[38px] xl:text-[48px]';
+  return 'text-[23px] leading-[1.15] md:text-[30px] xl:text-[36px]';
+}
+
 export function BlogArticlePage() {
   const { slug } = useParams<{ slug: string }>();
   const [articleState, setArticleState] = useState<{
@@ -135,7 +145,9 @@ export function BlogArticlePage() {
             <span className="mx-2 text-muted">/</span>
             <Link to="/blog" className="text-[#3F4F6A] no-underline hover:text-accent">Блог</Link>
             <span className="mx-2 text-[#3F4F6A]">/</span>
-            <span className="text-subtle">{article.title}</span>
+            <span className="inline-block max-w-full truncate align-bottom text-subtle md:max-w-[52ch]">
+              {article.title}
+            </span>
           </nav>
 
           <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-12">
@@ -150,7 +162,7 @@ export function BlogArticlePage() {
                 </span>
               </div>
 
-              <h1 className="mt-6 font-display text-[32px] font-semibold leading-[1.0] text-ink md:mt-8 md:text-[52px] xl:text-[72px]">
+              <h1 className={`mt-6 font-display font-semibold text-balance break-words text-ink md:mt-8 ${titleDisplayClass(article.title)}`}>
                 {article.title}
               </h1>
 

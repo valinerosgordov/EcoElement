@@ -77,7 +77,7 @@ export function BlogCard({ article }: { article: BlogArticle }) {
             </div>
           </div>
 
-          <h3 className="mt-5 font-display text-[20px] font-semibold leading-tight text-white md:mt-6 md:text-[28px] md:leading-[1.05] xl:text-[32px]">
+          <h3 className="mt-5 line-clamp-3 break-words font-display text-[20px] font-semibold leading-tight text-white md:mt-6 md:text-[26px] md:leading-[1.12] xl:text-[28px]">
             {article.title}
           </h3>
           <p className="mt-3 text-[15px] leading-relaxed text-white/95 line-clamp-3 md:text-[17px]">
