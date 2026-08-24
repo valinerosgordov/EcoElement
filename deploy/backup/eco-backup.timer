@@ -1,0 +1,12 @@
+[Unit]
+Description=EcoElement — nightly backup timer
+
+[Timer]
+# 03:30 server-local time; Persistent catches up a run missed during downtime.
+OnCalendar=*-*-* 03:30:00
+RandomizedDelaySec=10min
+Persistent=true
+Unit=eco-backup.service
+
+[Install]
+WantedBy=timers.target

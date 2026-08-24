@@ -1,0 +1,59 @@
+# EcoElement — nginx site for the public domain. Rendered by enable-https.sh
+# (__DOMAIN__ is substituted); certbot then adds the TLS block, the 80->443
+# redirect and HSTS, and marks the file "managed by Certbot".
+#
+# Traffic path: nginx :80/:443 -> Kestrel 127.0.0.1:5050 (eco-api.service).
+# The API must run with Proxy:Enabled=true so X-Forwarded-Proto is trusted and
+# absolute URLs / cookies are built as https.
+
+upstream eco_api {
+    server 127.0.0.1:5050;
+    keepalive 16;
+}
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name __DOMAIN__ www.__DOMAIN__;
+
+    # Product photos are uploaded through the admin panel (8 MB limit in the API).
+    client_max_body_size 10m;
+
+    # Kestrel serves .js as text/javascript (ASP.NET Core 7+); application/javascript
+    # is kept for anything else that might emit it.
+    gzip on;
+    gzip_vary on;
+    gzip_types text/plain text/css text/javascript application/javascript application/json image/svg+xml;
+    gzip_min_length 1024;
+
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+
+    # Vite emits content-hashed files under /assets — safe to cache for a long time.
+    # index.html is sent by the API with Cache-Control: no-cache (Program.cs), and
+    # /products/*.jpg that deploys overwrite stay on ETag revalidation.
+    location /assets/ {
+        proxy_pass http://eco_api;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        expires 30d;
+        # add_header in a location replaces the server-level set — repeat them.
+        add_header Cache-Control "public, immutable" always;
+        add_header X-Content-Type-Options nosniff always;
+        add_header Referrer-Policy strict-origin-when-cross-origin always;
+    }
+
+    location / {
+        proxy_pass http://eco_api;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+    }
+}
