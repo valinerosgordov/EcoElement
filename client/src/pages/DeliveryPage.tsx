@@ -19,10 +19,13 @@ const methods = [
   { title: 'Dalli', desc: 'Курьерская доставка по Москве, СПб, Московской и Ленинградской областям.', price: 'от 370 ₽' },
 ];
 
+// No acquiring is connected yet and the carriers are not integrated for cash on
+// delivery — an order is a request the manager confirms and collects payment for.
+// Keep this list to what the shop can actually accept; widen it once a provider is live.
 const payments = [
-  { title: 'Банковская карта', desc: 'Visa, Mastercard, Мир — безопасная оплата онлайн' },
-  { title: 'При получении', desc: 'Оплата наличными или картой в пункте выдачи' },
-  { title: 'По счёту', desc: 'Для юридических лиц — оплата по реквизитам' },
+  { title: 'Подтверждение заказа', desc: 'После оформления менеджер связывается с вами, уточняет доставку и присылает реквизиты для оплаты.' },
+  { title: 'Перевод по реквизитам', desc: 'Для частных покупателей — оплата переводом по реквизитам, которые пришлёт менеджер.' },
+  { title: 'По счёту', desc: 'Для юридических лиц — выставляем счёт, оплата безналичным переводом.' },
 ];
 
 export function DeliveryPage() {

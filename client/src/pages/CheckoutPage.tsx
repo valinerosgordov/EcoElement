@@ -380,6 +380,9 @@ export function CheckoutPage() {
               <button type="submit" className="btn-m btn-m-red w-full disabled:opacity-60" disabled={submitting || !agreePdn || !agreeOffer}>
                 {submitting ? 'Оформление…' : `Оформить заказ — ${total.toLocaleString('ru-RU')} ₽`}
               </button>
+              <p className="text-[11px] text-warm-gray text-center leading-snug">
+                Оплата — после подтверждения заказа: менеджер свяжется с вами и пришлёт реквизиты.
+              </p>
             </form>
           </div>
 

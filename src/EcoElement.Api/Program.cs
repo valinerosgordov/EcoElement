@@ -144,7 +144,21 @@ if (app.Environment.IsDevelopment())
 app.UseRequestTimeouts();
 app.UseCors();
 app.UseRateLimiter();
-app.UseStaticFiles();
+
+// index.html references content-hashed /assets/* bundles. Without an explicit
+// Cache-Control the browser applies heuristic freshness (~10% of the file's age)
+// and can keep an index.html that points at bundles a deploy has already deleted
+// — a blank page until a hard refresh. no-cache + ETag = conditional GET, 304.
+var spaFileOptions = new StaticFileOptions
+{
+    OnPrepareResponse = ctx =>
+    {
+        if (ctx.File.Name.Equals("index.html", StringComparison.OrdinalIgnoreCase))
+            ctx.Context.Response.Headers.CacheControl = "no-cache";
+    },
+};
+
+app.UseStaticFiles(spaFileOptions);
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -163,8 +177,8 @@ app.MapAdminBlogEndpoints();
 
 app.MapHealthChecks("/health");
 
-// SPA fallback — serve index.html for client-side routes
-app.MapFallbackToFile("index.html");
+// SPA fallback — serve index.html for client-side routes (same no-cache rule).
+app.MapFallbackToFile("index.html", spaFileOptions);
 
 try
 {
