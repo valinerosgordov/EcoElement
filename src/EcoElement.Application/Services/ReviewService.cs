@@ -12,7 +12,7 @@ public sealed class ReviewService(IReviewRepository repository)
         var reviews = await repository.GetAllAsync(ct);
 
         var dtos = reviews.Select(r => new ReviewDto(
-            r.Id, r.AuthorName, r.Text, r.Rating, r.ProductId, r.IsApproved, r.CreatedAt
+            r.Id, r.AuthorName, r.Text, r.Rating, r.ProductId, r.IsApproved, r.CreatedAt, r.VideoUrl
         )).ToList();
 
         return Result<IReadOnlyList<ReviewDto>>.Success(dtos);
@@ -24,7 +24,7 @@ public sealed class ReviewService(IReviewRepository repository)
         var reviews = await repository.GetApprovedAsync(productId, ct);
 
         var dtos = reviews.Select(r => new ReviewDto(
-            r.Id, r.AuthorName, r.Text, r.Rating, r.ProductId, r.IsApproved, r.CreatedAt
+            r.Id, r.AuthorName, r.Text, r.Rating, r.ProductId, r.IsApproved, r.CreatedAt, r.VideoUrl
         )).ToList();
 
         return Result<IReadOnlyList<ReviewDto>>.Success(dtos);

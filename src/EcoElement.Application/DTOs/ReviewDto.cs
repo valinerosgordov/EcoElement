@@ -7,7 +7,8 @@ public sealed record ReviewDto(
     int Rating,
     int? ProductId,
     bool IsApproved,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    string? VideoUrl = null);
 
 public sealed record CreateReviewDto(
     string AuthorName,

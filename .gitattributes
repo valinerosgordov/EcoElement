@@ -5,3 +5,8 @@ deploy/**       text eol=lf
 *.service       text eol=lf
 *.timer         text eol=lf
 *.template      text eol=lf
+
+# Video reviews migrated from the old site — never touch line endings in binaries.
+*.mp4 binary
+*.jpg binary
+*.png binary

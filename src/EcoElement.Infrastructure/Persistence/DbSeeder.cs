@@ -1,4 +1,5 @@
 using System.Data;
+using System.Text.Json;
 using EcoElement.Application.Common;
 using EcoElement.Domain.Entities;
 using EcoElement.Domain.Enums;
@@ -23,6 +24,7 @@ public static class DbSeeder
         await EnsureBlogArticlesTableAsync(db);
         await SeedBlogArticlesAsync(db);
         await SeedDoctorResourcesAsync(db);
+        await SeedImportedReviewsAsync(db);
         await SeedSiteTextsAsync(db);
 
         // Seed admin user. Password must be configured (Admin:Password) outside Development —
@@ -290,10 +292,12 @@ public static class DbSeeder
                 "ProductId" INTEGER NULL,
                 "UserId" INTEGER NULL,
                 "IsApproved" INTEGER NOT NULL DEFAULT 1,
-                "CreatedAt" TEXT NOT NULL
+                "CreatedAt" TEXT NOT NULL,
+                "VideoUrl" TEXT NULL
             );
             """);
         await EnsureColumnAsync(db, "Reviews", "UserId", "INTEGER NULL");
+        await EnsureColumnAsync(db, "Reviews", "VideoUrl", "TEXT NULL");
         await EnsureColumnAsync(db, "Reviews", "IsApproved", "INTEGER NOT NULL DEFAULT 1");
         await EnsureColumnAsync(db, "Reviews", "CreatedAt", "TEXT NOT NULL DEFAULT '2026-01-01T00:00:00Z'");
 
@@ -368,6 +372,15 @@ public static class DbSeeder
         // Indexes on FK / hot-filter columns — the EF model auto-creates these, but the
         // raw-SQL path (used for DBs bootstrapped before a table joined the model) omits
         // them, leaving GetByUserId / GetApproved / category filters as full scans.
+        // Markers for one-shot data imports: an import that already ran must not
+        // run again, or content the admin deleted would come back on every boot.
+        await db.Database.ExecuteSqlRawAsync("""
+            CREATE TABLE IF NOT EXISTS "ImportMarkers" (
+                "Key" TEXT NOT NULL CONSTRAINT "PK_ImportMarkers" PRIMARY KEY,
+                "AppliedAt" TEXT NOT NULL
+            );
+            """);
+
         await db.Database.ExecuteSqlRawAsync("""CREATE INDEX IF NOT EXISTS "IX_Products_Category" ON "Products" ("Category");""");
         await db.Database.ExecuteSqlRawAsync("""CREATE INDEX IF NOT EXISTS "IX_Reviews_ProductId_IsApproved" ON "Reviews" ("ProductId", "IsApproved");""");
         await db.Database.ExecuteSqlRawAsync("""CREATE INDEX IF NOT EXISTS "IX_Orders_UserId" ON "Orders" ("UserId");""");
@@ -553,6 +566,78 @@ public static class DbSeeder
 
         await db.SaveChangesAsync();
     }
+
+    /// <summary>
+    /// Imports the reviews carried over from the previous WordPress site
+    /// (eco-element10.ru), including the four video reviews.
+    /// Runs exactly once: guarded by a row in ImportMarkers, so reviews the
+    /// admin later deletes are not resurrected on the next restart.
+    /// </summary>
+    private static async Task SeedImportedReviewsAsync(AppDbContext db)
+    {
+        const string marker = "reviews.eco-element10.v1";
+
+        var alreadyApplied = await db.Database
+            .SqlQueryRaw<int>("""SELECT COUNT(*) AS "Value" FROM "ImportMarkers" WHERE "Key" = {0}""", marker)
+            .SingleAsync();
+        if (alreadyApplied > 0)
+            return;
+
+        var assembly = typeof(DbSeeder).Assembly;
+        await using var stream = assembly.GetManifestResourceStream(
+            "EcoElement.Infrastructure.Persistence.Data.imported-reviews.json");
+        if (stream is null)
+            return;
+
+        var imported = await JsonSerializer.DeserializeAsync<List<ImportedReview>>(stream, JsonOptions);
+        if (imported is null or { Count: 0 })
+            return;
+
+        // Existing rows are matched on author + timestamp so a partially applied
+        // import (marker missing, rows present) does not duplicate them.
+        var existing = await db.Reviews
+            .Select(r => new { r.AuthorName, r.CreatedAt })
+            .ToListAsync();
+        var seen = existing
+            .Select(r => $"{r.AuthorName}|{r.CreatedAt:O}")
+            .ToHashSet(StringComparer.Ordinal);
+
+        foreach (var row in imported)
+        {
+            var createdAt = DateTime.SpecifyKind(row.CreatedAt, DateTimeKind.Utc);
+            if (!seen.Add($"{row.AuthorName}|{createdAt:O}"))
+                continue;
+
+            db.Reviews.Add(new Review
+            {
+                AuthorName = row.AuthorName,
+                Text = row.Text,
+                Rating = row.Rating,
+                ProductId = row.ProductId,
+                VideoUrl = row.VideoUrl,
+                IsApproved = true,
+                CreatedAt = createdAt,
+            });
+        }
+
+        await db.SaveChangesAsync();
+        await db.Database.ExecuteSqlRawAsync(
+            """INSERT OR IGNORE INTO "ImportMarkers" ("Key", "AppliedAt") VALUES ({0}, {1})""",
+            marker, DateTime.UtcNow.ToString("O"));
+    }
+
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true,
+    };
+
+    private sealed record ImportedReview(
+        string AuthorName,
+        string Text,
+        int Rating,
+        int? ProductId,
+        DateTime CreatedAt,
+        string? VideoUrl);
 
     private static async Task SeedSiteTextsAsync(AppDbContext db)
     {

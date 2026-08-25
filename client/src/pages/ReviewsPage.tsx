@@ -43,18 +43,34 @@ function StarRating({
 }
 
 function ReviewCard({ review }: { review: Review }) {
+  // Reviews carried over from the previous site were collected without a star
+  // rating (stored as 0) — show no stars rather than an invented score.
+  const hasRating = review.rating >= 1;
+
   return (
     <article className="rounded-xl border border-[#D7E3F2] p-6">
-      <StarRating rating={review.rating} />
-      <h3 className="mt-3 font-display text-[24px] font-semibold leading-tight text-ink md:mt-6">
+      {hasRating && <StarRating rating={review.rating} />}
+      <h3 className={`font-display text-[24px] font-semibold leading-tight text-ink ${hasRating ? 'mt-3 md:mt-6' : ''}`}>
         {review.authorName}
       </h3>
       <p className="mt-2 text-[18px] text-[#3F4F6A]/50 tabular-nums md:mt-3">
         {new Date(review.createdAt).toLocaleDateString('ru-RU')}
       </p>
-      <p className="mt-3 text-[15px] leading-relaxed text-[#3F4F6A] md:mt-6 md:text-[18px]">
-        {review.text}
-      </p>
+      {review.videoUrl && (
+        <video
+          controls
+          preload="metadata"
+          className="mt-3 w-full rounded-xl bg-ink md:mt-6"
+          src={review.videoUrl}
+        >
+          Ваш браузер не поддерживает воспроизведение видео.
+        </video>
+      )}
+      {review.text && (
+        <p className="mt-3 whitespace-pre-line text-[15px] leading-relaxed text-[#3F4F6A] md:mt-6 md:text-[18px]">
+          {review.text}
+        </p>
+      )}
     </article>
   );
 }

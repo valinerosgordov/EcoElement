@@ -97,6 +97,8 @@ export interface Review {
   productId: number | null;
   isApproved?: boolean;
   createdAt: string;
+  /** Video review carried over from the previous site; null for text reviews. */
+  videoUrl?: string | null;
 }
 
 export interface ReviewFormData {
