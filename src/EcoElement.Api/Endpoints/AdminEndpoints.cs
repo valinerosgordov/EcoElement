@@ -149,6 +149,20 @@ public static class AdminEndpoints
             return Results.Ok(users.Select(AuthService.MapToDto));
         });
 
+        // "Подходит каждому" — which products each audience card links to.
+        group.MapGet("/audience", async (AudienceService service, CancellationToken ct) =>
+        {
+            var result = await service.GetAllAsync(ct);
+            return result.Match(Results.Ok, error => Results.Problem(error));
+        });
+
+        group.MapPut("/audience/{key}", async (
+            string key, UpdateAudienceProductsDto dto, AudienceService service, CancellationToken ct) =>
+        {
+            var result = await service.UpdateAsync(key, dto, ct);
+            return result.Match(Results.Ok, Results.BadRequest);
+        });
+
         // Image upload — lets the admin panel pick a photo from disk instead of pasting a URL.
         group.MapPost("/upload", UploadImageAsync)
             // Auth here is a JWT bearer header, not a cookie, so there is no CSRF surface to

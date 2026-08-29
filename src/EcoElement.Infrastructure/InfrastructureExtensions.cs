@@ -27,6 +27,7 @@ public static class InfrastructureExtensions
         services.AddScoped<ISiteTextRepository, SiteTextRepository>();
         services.AddScoped<IBonusRepository, BonusRepository>();
         services.AddScoped<IBlogArticleRepository, BlogArticleRepository>();
+        services.AddScoped<IAudienceRepository, AudienceRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         services.AddScoped<ProductService>();
@@ -38,6 +39,7 @@ public static class InfrastructureExtensions
         services.AddScoped<SiteTextService>();
         services.AddScoped<BonusService>();
         services.AddScoped<BlogArticleService>();
+        services.AddScoped<AudienceService>();
         services.AddSingleton<JwtTokenService>();
 
         // Cap every external HTTP call so one slow provider can't tie up a Kestrel thread

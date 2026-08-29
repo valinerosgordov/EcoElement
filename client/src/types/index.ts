@@ -243,3 +243,16 @@ export interface CartItem {
   product: Product;
   quantity: number;
 }
+
+/** Товар, привязанный к карточке «Подходит каждому». */
+export interface AudienceProduct {
+  id: number;
+  name: string;
+  slug: string;
+}
+
+/** Карточка аудитории с товарами, которые выбрал администратор. */
+export interface AudienceCard {
+  audienceKey: string;
+  products: AudienceProduct[];
+}

@@ -5,6 +5,7 @@ import { Button } from '../components/ui/Button';
 import { useAuthStore } from '../store/useAuthStore';
 import { api, ApiError } from '../services/api';
 import { AdminBlogPanel, ImageUploadField } from './admin/AdminBlogPanel';
+import { AudienceLinksPanel } from './admin/AudienceLinksPanel';
 import { ContentTab } from './admin/ContentTab';
 import type { Dashboard, AdminOrder, Product, Review, User } from '../types';
 import { ProductCategory } from '../types';
@@ -451,16 +452,19 @@ export function AdminPage() {
 
           {/* Content (Site Texts) */}
           {tab === 'content' && (
-            <ContentTab
-              texts={texts}
-              onSaved={(key, value) =>
-                setTexts((prev) =>
-                  prev.some((t) => t.key === key)
-                    ? prev.map((t) => (t.key === key ? { ...t, value } : t))
-                    : [...prev, { key, value }],
-                )
-              }
-            />
+            <>
+              <AudienceLinksPanel />
+              <ContentTab
+                texts={texts}
+                onSaved={(key, value) =>
+                  setTexts((prev) =>
+                    prev.some((t) => t.key === key)
+                      ? prev.map((t) => (t.key === key ? { ...t, value } : t))
+                      : [...prev, { key, value }],
+                  )
+                }
+              />
+            </>
           )}
         </motion.div>
       </div>

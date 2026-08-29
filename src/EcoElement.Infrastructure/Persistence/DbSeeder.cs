@@ -372,6 +372,21 @@ public static class DbSeeder
         // Indexes on FK / hot-filter columns — the EF model auto-creates these, but the
         // raw-SQL path (used for DBs bootstrapped before a table joined the model) omits
         // them, leaving GetByUserId / GetApproved / category filters as full scans.
+        // "Подходит каждому": which products each audience card links to. Seeded
+        // empty on purpose — the admin fills it, and a card with no products
+        // renders exactly as before.
+        await db.Database.ExecuteSqlRawAsync("""
+            CREATE TABLE IF NOT EXISTS "AudienceProducts" (
+                "Id" INTEGER NOT NULL CONSTRAINT "PK_AudienceProducts" PRIMARY KEY AUTOINCREMENT,
+                "AudienceKey" TEXT NOT NULL,
+                "ProductId" INTEGER NOT NULL,
+                "SortOrder" INTEGER NOT NULL DEFAULT 0,
+                CONSTRAINT "FK_AudienceProducts_Products_ProductId" FOREIGN KEY ("ProductId")
+                    REFERENCES "Products" ("Id") ON DELETE CASCADE
+            );
+            """);
+        await db.Database.ExecuteSqlRawAsync("""CREATE UNIQUE INDEX IF NOT EXISTS "IX_AudienceProducts_AudienceKey_ProductId" ON "AudienceProducts" ("AudienceKey", "ProductId");""");
+
         // Markers for one-shot data imports: an import that already ran must not
         // run again, or content the admin deleted would come back on every boot.
         await db.Database.ExecuteSqlRawAsync("""

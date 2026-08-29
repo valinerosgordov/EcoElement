@@ -3,7 +3,7 @@ import type {
   AuthResponse, LoginData, RegisterData, UpdateProfileData, User,
   Order, CreateOrderData, CreateGuestOrderData, AdminOrder, Dashboard,
   DeliveryOption, DeliveryPoint, BlogArticleDetail, BlogArticlePagedResponse,
-  UpsertBlogArticleData, ParsedBlogArticle, ParseBlogArticleData,
+  UpsertBlogArticleData, ParsedBlogArticle, ParseBlogArticleData, AudienceCard,
 } from '../types';
 
 const BASE_URL = '/api';
@@ -168,6 +168,7 @@ export const api = {
   },
   content: {
     getCertificates: () => fetchJson<Certificate[]>('/content/certificates'),
+    getAudience: () => fetchJson<AudienceCard[]>('/content/audience'),
     getPromotions: () => fetchJson<Promotion[]>('/content/promotions'),
   },
   auth: {
@@ -204,6 +205,9 @@ export const api = {
     approveReview: (id: number) => putJson<void>(`/admin/reviews/${id}/approve`, {}, true),
     deleteReview: (id: number) => deleteRequest(`/admin/reviews/${id}`),
     getUsers: () => fetchJson<User[]>('/admin/users', true),
+    getAudience: () => fetchJson<AudienceCard[]>('/admin/audience', true),
+    updateAudience: (key: string, productIds: number[]) =>
+      putJson<AudienceCard>(`/admin/audience/${encodeURIComponent(key)}`, { productIds }, true),
     getTexts: () => fetchJson<{ key: string; value: string; description?: string }[]>('/admin/texts/', true),
     updateText: (key: string, value: string) => putJson<void>(`/admin/texts/${encodeURIComponent(key)}`, { value }, true),
     getBlogArticles: (page = 1, pageSize = 100) =>

@@ -23,6 +23,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<SiteText> SiteTexts => Set<SiteText>();
     public DbSet<BonusTransaction> BonusTransactions => Set<BonusTransaction>();
     public DbSet<BlogArticle> BlogArticles => Set<BlogArticle>();
+    public DbSet<AudienceProduct> AudienceProducts => Set<AudienceProduct>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -151,6 +152,18 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
                   .WithMany()
                   .HasForeignKey(e => e.OrderId)
                   .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<AudienceProduct>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            // One product may sit on several cards, but never twice on the same one.
+            entity.HasIndex(e => new { e.AudienceKey, e.ProductId }).IsUnique();
+            entity.Property(e => e.AudienceKey).IsRequired().HasMaxLength(40);
+            entity.HasOne(e => e.Product)
+                  .WithMany()
+                  .HasForeignKey(e => e.ProductId)
+                  .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<BlogArticle>(entity =>
