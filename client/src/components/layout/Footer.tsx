@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Send, MessageCircle, Instagram } from 'lucide-react';
+import { Send, MessageCircle } from 'lucide-react';
 import { useText } from '../../store/useTextsStore';
 
 const productLinks: [string, string][] = [
@@ -110,7 +110,6 @@ export function Footer() {
               {[
                 { Icon: Send,          href: 'https://t.me/',        label: 'Telegram' },
                 { Icon: MessageCircle, href: 'https://wa.me/',       label: 'WhatsApp' },
-                { Icon: Instagram,     href: 'https://instagram.com/', label: 'Instagram' },
               ].map(({ Icon, href, label }) => (
                 <a
                   key={label}
