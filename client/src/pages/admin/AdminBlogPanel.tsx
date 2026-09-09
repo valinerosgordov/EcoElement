@@ -130,6 +130,14 @@ const categoryLabels: Record<BlogCategoryValue, string> = {
   [BlogArticleCategory.Doctors]: 'Для врачей',
 };
 
+/** Where a saved article shows up on the site; the doctors section splits into tabs. */
+function placementHint(category: BlogCategoryValue, subcategory: string, videoUrl: string): string {
+  if (category !== BlogArticleCategory.Doctors) return `Блог → «${categoryLabels[category]}»`;
+  const sub = subcategory.toLowerCase();
+  const isLecture = Boolean(videoUrl) || sub.includes('лекц') || sub.includes('видео');
+  return `Для врачей → вкладка «${isLecture ? 'Лекции' : 'Исследования'}»`;
+}
+
 interface ImageUploadFieldProps {
   label: string;
   /** Current image url ('' when empty). */
@@ -569,6 +577,11 @@ export function AdminBlogPanel() {
                       <td className="p-3 align-top text-warm-gray">
                         <div>{categoryLabels[article.category]}</div>
                         {article.subcategory && <div className="mt-1 text-xs text-warm-gray/80">{article.subcategory}</div>}
+                        {article.category === BlogArticleCategory.Doctors && (
+                          <div className="mt-1 text-xs text-warm-gray/60">
+                            {placementHint(article.category, article.subcategory ?? '', article.videoUrl ?? '')}
+                          </div>
+                        )}
                       </td>
                       <td className="p-3 align-top">
                         <span className={`rounded-full px-2.5 py-1 text-xs ${article.isPublished ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}`}>
@@ -711,6 +724,9 @@ export function AdminBlogPanel() {
                     <option value={BlogArticleCategory.UsefulMaterials}>Полезные материалы</option>
                     <option value={BlogArticleCategory.Doctors}>Для врачей</option>
                   </select>
+                  <p className="mt-1.5 text-xs text-warm-gray/80">
+                    На сайте появится: {placementHint(form.category, form.subcategory, form.videoUrl)}
+                  </p>
                 </div>
                 <div>
                   <label className={labelCls}>Подкатегория</label>

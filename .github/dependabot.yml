@@ -1,0 +1,9 @@
+version: 2
+updates:
+  # The deploy workflow pins every action to a commit SHA; Dependabot keeps
+  # those pins current so updates arrive as reviewable PRs.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
