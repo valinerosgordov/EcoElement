@@ -3,56 +3,109 @@ name: Deploy to Production
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - name: Deploy via SSH
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Publish backend
+        run: dotnet publish src/EcoElement.Api/EcoElement.Api.csproj -c Release -o publish
+
+      - name: Build frontend
+        working-directory: client
+        run: |
+          npm ci --silent
+          npm run build
+
+      - name: Pack
+        run: |
+          tar czf api.tgz -C publish .
+          tar czf wwwroot.tgz -C client/dist .
+
+      # The server runs the app from /opt/eco/app (publish output, no git
+      # checkout, no SDK on the host) — see deploy/README.md for the layout.
+      - name: Reset incoming dir
         uses: appleboy/ssh-action@v1
         with:
-          # Set the DEPLOY_HOST repo variable to the new server IP/host.
-          host: ${{ vars.DEPLOY_HOST || '72.56.250.141' }}
+          host: ${{ vars.DEPLOY_HOST || '109.68.213.159' }}
+          username: ${{ vars.DEPLOY_USER || 'root' }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: rm -rf /opt/eco/incoming && mkdir -p /opt/eco/incoming
+
+      - name: Upload artifacts
+        uses: appleboy/scp-action@v1
+        with:
+          host: ${{ vars.DEPLOY_HOST || '109.68.213.159' }}
+          username: ${{ vars.DEPLOY_USER || 'root' }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          source: 'api.tgz,wwwroot.tgz'
+          target: /opt/eco/incoming
+
+      - name: Deploy
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ vars.DEPLOY_HOST || '109.68.213.159' }}
           username: ${{ vars.DEPLOY_USER || 'root' }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           script: |
-            # Fail the deploy on the first error instead of silently continuing and
-            # restarting a half-built app.
+            # Fail the deploy on the first error instead of silently continuing
+            # and restarting a half-built app.
             set -euo pipefail
+            cd /opt/eco
 
-            export DOTNET_ROOT=/usr/share/dotnet
-            export PATH=$PATH:$DOTNET_ROOT
+            # Database snapshot right before touching the app.
+            bash /opt/eco/deploy/backup/eco-backup.sh
 
-            cd /opt/EcoElement
-            git pull origin main
+            rm -rf app.new
+            mkdir app.new
+            tar xzf incoming/api.tgz -C app.new
 
-            # Backup production config (missing file is fine on first deploy)
-            cp /opt/EcoElement/publish/appsettings.json /tmp/appsettings.prod.json 2>/dev/null || true
+            # wwwroot is an overlay: built assets are replaced wholesale, but
+            # admin-uploaded images (wwwroot/products) must survive deploys.
+            cp -a app/wwwroot app.new/wwwroot
+            rm -rf app.new/wwwroot/assets
+            tar xzf incoming/wwwroot.tgz -C app.new/wwwroot
 
-            # Build backend
-            dotnet publish src/EcoElement.Api/EcoElement.Api.csproj -c Release -o /opt/EcoElement/publish
+            # Production config stays out of version control.
+            cp -p app/appsettings.json app.new/appsettings.json
+            chown -R eco:eco app.new
 
-            # Restore production config (don't use repo version)
-            cp /tmp/appsettings.prod.json /opt/EcoElement/publish/appsettings.json 2>/dev/null || true
+            systemctl stop eco-api
+            rm -rf app.prev
+            mv app app.prev
+            mv app.new app
+            systemctl start eco-api || true
+            sleep 6
 
-            # Build frontend
-            cd client
-            npm ci --silent
-            npm run build
-
-            # Copy frontend
-            rm -rf /opt/EcoElement/publish/wwwroot/assets
-            cp -r dist/* /opt/EcoElement/publish/wwwroot/
-
-            # Restart API
-            systemctl restart ecoelement
-
-            # Health gate: fail the deploy if the service did not come up (port-agnostic).
-            sleep 5
-            if ! systemctl is-active --quiet ecoelement; then
-              echo "Deploy failed: ecoelement service is not active after restart"
-              journalctl -u ecoelement -n 40 --no-pager || true
+            # Health gate: roll back to the previous build instead of leaving
+            # production down with a red checkmark only.
+            if ! systemctl is-active --quiet eco-api || ! curl -sf -m 10 http://127.0.0.1:5050/health; then
+              echo "Deploy failed — rolling back to the previous build"
+              journalctl -u eco-api -n 40 --no-pager || true
+              rm -rf app.failed
+              mv app app.failed
+              mv app.prev app
+              systemctl start eco-api
+              sleep 3
+              curl -sf -m 10 http://127.0.0.1:5050/health
               exit 1
             fi
 
-            echo "Deploy complete — service active"
+            rm -rf incoming app.failed
+            echo "Deploy complete — service healthy"
