@@ -99,6 +99,8 @@ export interface Review {
   createdAt: string;
   /** Video review carried over from the previous site; null for text reviews. */
   videoUrl?: string | null;
+  /** Case-study photos carried over from the previous site. */
+  imageUrls?: string[] | null;
 }
 
 export interface ReviewFormData {

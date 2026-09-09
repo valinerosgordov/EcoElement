@@ -8,7 +8,8 @@ public sealed record ReviewDto(
     int? ProductId,
     bool IsApproved,
     DateTime CreatedAt,
-    string? VideoUrl = null);
+    string? VideoUrl = null,
+    IReadOnlyList<string>? ImageUrls = null);
 
 public sealed record CreateReviewDto(
     string AuthorName,

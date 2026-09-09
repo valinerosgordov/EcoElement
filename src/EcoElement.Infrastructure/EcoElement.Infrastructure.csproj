@@ -8,6 +8,8 @@
   <ItemGroup>
     <!-- Reviews migrated from the previous WordPress site; seeded on boot. -->
     <EmbeddedResource Include="Persistence\Data\imported-reviews.json" />
+    <!-- Case-study reviews with before/after photos from the same site. -->
+    <EmbeddedResource Include="Persistence\Data\imported-review-photos.json" />
   </ItemGroup>
 
   <ItemGroup>

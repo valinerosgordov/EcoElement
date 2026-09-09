@@ -66,6 +66,15 @@ function ReviewCard({ review }: { review: Review }) {
           Ваш браузер не поддерживает воспроизведение видео.
         </video>
       )}
+      {review.imageUrls?.map((src) => (
+        <img
+          key={src}
+          src={src}
+          alt={`${review.authorName} — результат применения`}
+          loading="lazy"
+          className="mt-3 max-h-[420px] w-full rounded-xl bg-[#F3F7FB] object-contain md:mt-6"
+        />
+      ))}
       {review.text && (
         <p className="mt-3 whitespace-pre-line text-[15px] leading-relaxed text-[#3F4F6A] md:mt-6 md:text-[18px]">
           {review.text}

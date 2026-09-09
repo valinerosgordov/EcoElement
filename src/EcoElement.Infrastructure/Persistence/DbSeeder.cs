@@ -25,6 +25,7 @@ public static class DbSeeder
         await SeedBlogArticlesAsync(db);
         await SeedDoctorResourcesAsync(db);
         await SeedImportedReviewsAsync(db);
+        await SeedImportedReviewPhotosAsync(db);
         await SeedSiteTextsAsync(db);
 
         // Seed admin user. Password must be configured (Admin:Password) outside Development —
@@ -293,11 +294,13 @@ public static class DbSeeder
                 "UserId" INTEGER NULL,
                 "IsApproved" INTEGER NOT NULL DEFAULT 1,
                 "CreatedAt" TEXT NOT NULL,
-                "VideoUrl" TEXT NULL
+                "VideoUrl" TEXT NULL,
+                "ImageUrls" TEXT NULL
             );
             """);
         await EnsureColumnAsync(db, "Reviews", "UserId", "INTEGER NULL");
         await EnsureColumnAsync(db, "Reviews", "VideoUrl", "TEXT NULL");
+        await EnsureColumnAsync(db, "Reviews", "ImageUrls", "TEXT NULL");
         await EnsureColumnAsync(db, "Reviews", "IsApproved", "INTEGER NOT NULL DEFAULT 1");
         await EnsureColumnAsync(db, "Reviews", "CreatedAt", "TEXT NOT NULL DEFAULT '2026-01-01T00:00:00Z'");
 
@@ -646,6 +649,67 @@ public static class DbSeeder
         PropertyNameCaseInsensitive = true,
     };
 
+    /// <summary>
+    /// Ten case-study reviews ("Убедитесь в эффективности" block) that the previous
+    /// site showed with a before/after photo each. Inserted as approved reviews
+    /// carrying ImageUrls; photos ship with the SPA from client/public/reviews/photos.
+    /// </summary>
+    private static async Task SeedImportedReviewPhotosAsync(AppDbContext db)
+    {
+        const string marker = "reviews.eco-element10.photos.v1";
+
+        var alreadyApplied = await db.Database
+            .SqlQueryRaw<int>("""SELECT COUNT(*) AS "Value" FROM "ImportMarkers" WHERE "Key" = {0}""", marker)
+            .SingleAsync();
+        if (alreadyApplied > 0)
+            return;
+
+        var assembly = typeof(DbSeeder).Assembly;
+        await using var stream = assembly.GetManifestResourceStream(
+            "EcoElement.Infrastructure.Persistence.Data.imported-review-photos.json");
+        if (stream is null)
+            return;
+
+        var imported = await JsonSerializer.DeserializeAsync<List<ImportedReviewPhoto>>(stream, JsonOptions);
+        if (imported is null or { Count: 0 })
+            return;
+
+        // Same duplicate guard as the text import: author + UTC timestamp.
+        var seen = (await db.Reviews
+            .Select(r => new { r.AuthorName, r.CreatedAt })
+            .ToListAsync())
+            .Select(r => $"{r.AuthorName}|{r.CreatedAt:O}")
+            .ToHashSet(StringComparer.Ordinal);
+
+        var productIdsBySlug = await db.Products
+            .ToDictionaryAsync(p => p.Slug, p => (int?)p.Id);
+
+        foreach (var row in imported)
+        {
+            var createdAt = DateTime.SpecifyKind(row.CreatedAt, DateTimeKind.Utc);
+            if (!seen.Add($"{row.AuthorName}|{createdAt:O}"))
+                continue;
+
+            db.Reviews.Add(new Review
+            {
+                AuthorName = row.AuthorName,
+                Text = row.Text,
+                Rating = 0,
+                ProductId = row.ProductSlug is not null && productIdsBySlug.TryGetValue(row.ProductSlug, out var pid)
+                    ? pid
+                    : null,
+                ImageUrls = row.ImageUrls,
+                IsApproved = true,
+                CreatedAt = createdAt,
+            });
+        }
+
+        await db.SaveChangesAsync();
+        await db.Database.ExecuteSqlRawAsync(
+            """INSERT OR IGNORE INTO "ImportMarkers" ("Key", "AppliedAt") VALUES ({0}, {1})""",
+            marker, DateTime.UtcNow.ToString("O"));
+    }
+
     private sealed record ImportedReview(
         string AuthorName,
         string Text,
@@ -653,6 +717,13 @@ public static class DbSeeder
         int? ProductId,
         DateTime CreatedAt,
         string? VideoUrl);
+
+    private sealed record ImportedReviewPhoto(
+        string AuthorName,
+        string Text,
+        DateTime CreatedAt,
+        string? ProductSlug,
+        List<string> ImageUrls);
 
     private static async Task SeedSiteTextsAsync(AppDbContext db)
     {
