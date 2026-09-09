@@ -15,9 +15,11 @@ builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
 builder.Logging.AddDebug();
 
-// Observability
-var otlpEndpoint = builder.Configuration["Observability:OtlpEndpoint"] ?? "http://72.56.9.91:4317";
-builder.AddObservability("eco-element", otlpEndpoint);
+// Observability: telemetry ships only when the endpoint is configured. No fallback —
+// the former central collector host is decommissioned and must not receive data.
+var otlpEndpoint = builder.Configuration["Observability:OtlpEndpoint"];
+if (!string.IsNullOrWhiteSpace(otlpEndpoint))
+    builder.AddObservability("eco-element", otlpEndpoint);
 
 var connectionString = builder.Configuration.GetConnectionString("Default")
     ?? "Data Source=ecoelement.db";
