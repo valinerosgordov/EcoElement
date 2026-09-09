@@ -23,9 +23,11 @@ public sealed class AudienceService(IAudienceRepository repository)
             .GroupBy(l => l.AudienceKey, StringComparer.Ordinal)
             .ToDictionary(
                 g => g.Key,
-                g => (IReadOnlyList<AudienceProductDto>)[.. g
+                g => (IReadOnlyList<ProductListDto>)[.. g
                     .OrderBy(l => l.SortOrder)
-                    .Select(l => new AudienceProductDto(l.ProductId, l.Product!.Name, l.Product!.Slug))],
+                    .Select(l => new ProductListDto(
+                        l.Product!.Id, l.Product.Name, l.Product.Slug, l.Product.ShortDescription,
+                        l.Product.Category, l.Product.ImageUrls, l.Product.Price, l.Product.IsAvailable))],
                 StringComparer.Ordinal);
 
         var cards = AudienceKeys.All
