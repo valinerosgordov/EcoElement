@@ -1,13 +1,23 @@
 import { useState, useRef, useEffect } from 'react';
 import { Navigate, useNavigate, Link } from 'react-router-dom';
-import { Button } from '../components/ui/Button';
 import { AddressInput } from '../components/ui/AddressInput';
 import { useAuthStore } from '../store/useAuthStore';
 import { useCartStore } from '../store/useCartStore';
-import { api } from '../services/api';
+import { api, ApiError } from '../services/api';
 import type { DeliveryOption, DeliveryPoint } from '../types';
 
-type DeliveryMethod = 'cdek' | 'boxberry' | 'yandex' | 'pickup';
+type DeliveryMethod = 'cdek' | 'yandex' | 'dalli' | 'pickup';
+
+const PROVIDER_BY_METHOD: Record<Exclude<DeliveryMethod, 'pickup'>, string> = {
+  cdek: 'СДЭК',
+  yandex: 'Яндекс',
+  dalli: 'Dalli',
+};
+
+function pickOptionForMethod(options: DeliveryOption[], method: DeliveryMethod): DeliveryOption | null {
+  if (method === 'pickup') return null;
+  return options.find(o => o.provider === PROVIDER_BY_METHOD[method]) ?? null;
+}
 
 export function CheckoutPage() {
   const navigate = useNavigate();
@@ -27,6 +37,9 @@ export function CheckoutPage() {
   const [pickupPoints, setPickupPoints] = useState<DeliveryPoint[]>([]);
   const [selectedPoint, setSelectedPoint] = useState<DeliveryPoint | null>(null);
   const [loadingDelivery, setLoadingDelivery] = useState(false);
+  const [deliveryError, setDeliveryError] = useState(false);
+  const [agreePdn, setAgreePdn] = useState(false);
+  const [agreeOffer, setAgreeOffer] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [bonusBalance, setBonusBalance] = useState(0);
@@ -55,39 +68,38 @@ export function CheckoutPage() {
     debounceRef.current = setTimeout(async () => {
       if (cancelled) return;
       setLoadingDelivery(true);
-      try {
-        const [options, cdekPts, bbPts] = await Promise.all([
-          api.delivery.calculate(form.city),
-          api.delivery.getCdekPoints(form.city),
-          api.delivery.getBoxberryPoints(form.city),
-        ]);
-        if (cancelled) return;
-        setDeliveryOptions(options);
-        setPickupPoints([...cdekPts, ...bbPts]);
-        setSelectedOption(options[0] || null);
-      } catch {
-        if (cancelled) return;
-        setDeliveryOptions([]);
-        setPickupPoints([]);
-      }
-      if (!cancelled) setLoadingDelivery(false);
+      setDeliveryError(false);
+      // allSettled: a failing points provider must not wipe successfully
+      // calculated delivery options (and vice versa).
+      const [optionsRes, cdekRes] = await Promise.allSettled([
+        api.delivery.calculate(form.city),
+        api.delivery.getCdekPoints(form.city),
+      ]);
+      if (cancelled) return;
+      const options = optionsRes.status === 'fulfilled' ? optionsRes.value : [];
+      const cdekPts = cdekRes.status === 'fulfilled' ? cdekRes.value : [];
+      setDeliveryOptions(options);
+      setPickupPoints(cdekPts);
+      // Preselect the option matching the currently active delivery method,
+      // not just options[0] (which could belong to a different provider).
+      setSelectedOption(pickOptionForMethod(options, deliveryMethod));
+      setDeliveryError(options.length === 0);
+      setLoadingDelivery(false);
     }, 800);
 
     return () => {
       cancelled = true;
       if (debounceRef.current !== null) clearTimeout(debounceRef.current);
     };
+    // deliveryMethod is intentionally read but not a trigger: the method-change
+    // effect below re-selects when the method changes without a new city fetch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form.city]);
 
   // Reset selected option when changing delivery method
   useEffect(() => {
-    setSelectedOption(null);
     setSelectedPoint(null);
-    if (deliveryMethod !== 'pickup' && deliveryOptions.length > 0) {
-      const provider = deliveryMethod === 'cdek' ? 'СДЭК' : deliveryMethod === 'yandex' ? 'Яндекс' : 'Boxberry';
-      const first = deliveryOptions.find(o => o.provider === provider);
-      if (first) setSelectedOption(first);
-    }
+    setSelectedOption(pickOptionForMethod(deliveryOptions, deliveryMethod));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [deliveryMethod]);
 
@@ -113,6 +125,11 @@ export function CheckoutPage() {
       return;
     }
 
+    if (!agreePdn || !agreeOffer) {
+      setError('Подтвердите согласие на обработку персональных данных и условия оферты');
+      return;
+    }
+
     setSubmitting(true);
 
     const address = deliveryMethod === 'pickup' && selectedPoint
@@ -135,6 +152,9 @@ export function CheckoutPage() {
           phone: form.phone,
           comment: [deliveryInfo, form.comment].filter(Boolean).join('\n'),
           bonusToSpend: bonusToSpend > 0 ? bonusToSpend : undefined,
+          deliveryCost,
+          agreePersonalData: agreePdn,
+          agreeOffer,
           items: orderItems,
         });
       } else {
@@ -144,6 +164,9 @@ export function CheckoutPage() {
           email: form.email || undefined,
           shippingAddress: address,
           comment: [deliveryInfo, form.comment].filter(Boolean).join('\n'),
+          deliveryCost,
+          agreePersonalData: agreePdn,
+          agreeOffer,
           items: orderItems,
         });
       }
@@ -154,34 +177,44 @@ export function CheckoutPage() {
         replace: true,
         state: { orderId: createdOrder.id, total: createdOrder.totalAmount },
       });
-    } catch {
-      setError('Ошибка при оформлении заказа');
+    } catch (err) {
+      // Surface the real reason (insufficient bonuses, unavailable product, missing
+      // consent, etc.) instead of a generic message.
+      setError(err instanceof ApiError ? err.message : 'Ошибка при оформлении заказа');
     } finally {
       setSubmitting(false);
     }
   };
 
-  const inputClass = "w-full px-4 py-2.5 rounded-[12px] border border-border bg-white text-charcoal text-[14px] placeholder:text-warm-gray/40 focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none transition-all";
+  const inputClass = "field-m";
 
   return (
-    <main className="min-h-screen pt-28 pb-16 bg-light-gray">
-      <div className="max-w-5xl mx-auto px-6">
-        <h1 className="text-2xl font-bold text-charcoal mb-6">Оформление заказа</h1>
+    <main className="min-h-screen bg-surface-soft pt-8 pb-16 lg:pt-12">
+      <div className="shell">
+        <nav className="t-body text-muted">
+          <Link to="/" className="no-underline text-muted hover:text-primary">Главная</Link>
+          <span className="mx-2">/</span>
+          <Link to="/cart" className="no-underline text-muted hover:text-primary">Корзина</Link>
+          <span className="mx-2">/</span>
+          <span className="text-subtle">Оформление заказа</span>
+        </nav>
 
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-          <div className="lg:col-span-3 space-y-5">
+        <h1 className="mt-8 mb-10 m-0" style={{ fontSize: 'clamp(30px, 3.6vw, 72px)' }}>Оформление заказа</h1>
+
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.1fr] gap-8 lg:gap-12 items-start">
+          <div className="order-2 lg:order-1 space-y-5">
             <form onSubmit={handleSubmit} className="space-y-5">
               {error && <div className="bg-red-50 text-danger text-[13px] px-4 py-3 rounded-[12px]">{error}</div>}
 
               {/* Contact info */}
-              <div className="bg-white rounded-[20px] border border-border p-6">
-                <h2 className="text-[15px] font-semibold text-charcoal mb-4">Контактные данные</h2>
+              <div className="card-m p-6">
+                <h2 className="t-h3 mb-6">Контактные данные</h2>
                 {!isAuthenticated && (
                   <p className="text-[13px] text-warm-gray mb-3">
                     Есть аккаунт? <Link to="/login" className="text-primary font-medium">Войти</Link>
                   </p>
                 )}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3">
                   <div>
                     <label className="block text-[12px] font-semibold text-charcoal mb-1">Имя *</label>
                     <input type="text" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={inputClass} placeholder="Ваше имя" />
@@ -200,8 +233,8 @@ export function CheckoutPage() {
               </div>
 
               {/* Delivery */}
-              <div className="bg-white rounded-[20px] border border-border p-6">
-                <h2 className="text-[15px] font-semibold text-charcoal mb-4">Доставка</h2>
+              <div className="card-m p-6">
+                <h2 className="t-h3 mb-6">Доставка</h2>
 
                 <div className="mb-4">
                   <label className="block text-[12px] font-semibold text-charcoal mb-1">Город *</label>
@@ -212,13 +245,13 @@ export function CheckoutPage() {
                 <div className="flex gap-2 mb-4">
                   {([
                     { key: 'cdek' as const, label: 'СДЭК' },
-                    { key: 'boxberry' as const, label: 'Boxberry' },
                     { key: 'yandex' as const, label: 'Яндекс' },
+                    { key: 'dalli' as const, label: 'Dalli' },
                     { key: 'pickup' as const, label: 'Пункт выдачи' },
                   ]).map((m) => (
                     <button key={m.key} type="button" onClick={() => setDeliveryMethod(m.key)}
-                      className={`px-4 py-2 text-[13px] font-medium rounded-[12px] transition-colors ${
-                        deliveryMethod === m.key ? 'bg-primary text-white' : 'bg-light-gray text-charcoal hover:bg-border'
+                      className={`px-5 py-3 text-[15px] rounded-[12px] transition-colors ${
+                        deliveryMethod === m.key ? 'bg-primary text-white' : 'bg-white text-muted hover:text-primary border border-line'
                       }`}
                     >
                       {m.label}
@@ -228,11 +261,17 @@ export function CheckoutPage() {
 
                 {loadingDelivery && <p className="text-[13px] text-warm-gray py-2">Расчёт стоимости...</p>}
 
+                {!loadingDelivery && deliveryError && deliveryMethod !== 'pickup' && (
+                  <p className="text-[13px] text-red-600 py-2">
+                    Не удалось рассчитать доставку для этого города. Проверьте название города или выберите самовывоз.
+                  </p>
+                )}
+
                 {/* Delivery options */}
                 {deliveryMethod !== 'pickup' && deliveryOptions.length > 0 && (
                   <div className="space-y-2 mb-4">
                     {deliveryOptions
-                      .filter(o => deliveryMethod === 'cdek' ? o.provider === 'СДЭК' : deliveryMethod === 'yandex' ? o.provider === 'Яндекс' : o.provider === 'Boxberry')
+                      .filter(o => o.provider === PROVIDER_BY_METHOD[deliveryMethod])
                       .map((opt, i) => (
                       <label key={i} className={`flex items-center justify-between p-3 rounded-[12px] border cursor-pointer transition-colors ${
                         selectedOption === opt ? 'border-primary bg-primary/5' : 'border-border hover:border-border-dark'
@@ -314,22 +353,43 @@ export function CheckoutPage() {
               )}
 
               {/* Comment */}
-              <div className="bg-white rounded-[20px] border border-border p-6">
+              <div className="card-m p-6">
                 <label className="block text-[12px] font-semibold text-charcoal mb-1">Комментарий</label>
                 <textarea rows={2} value={form.comment} onChange={(e) => setForm({ ...form, comment: e.target.value })}
                   className={`${inputClass} resize-none`} placeholder="Пожелания к заказу" />
               </div>
 
-              <Button type="submit" className="w-full" size="lg" disabled={submitting}>
-                {submitting ? 'Оформление...' : `Оформить заказ — ${total.toLocaleString('ru-RU')} ₽`}
-              </Button>
+              {/* Consent — required to place an order */}
+              <div className="space-y-2.5">
+                <label className="flex items-start gap-2.5 cursor-pointer">
+                  <input type="checkbox" checked={agreePdn} onChange={(e) => setAgreePdn(e.target.checked)} className="accent-accent mt-0.5 w-4 h-4 shrink-0" />
+                  <span className="text-[12px] text-warm-gray leading-snug">
+                    Я соглашаюсь на обработку персональных данных и с условиями{' '}
+                    <Link to="/legal/privacy" target="_blank" className="text-primary hover:underline">политики конфиденциальности</Link>
+                  </span>
+                </label>
+                <label className="flex items-start gap-2.5 cursor-pointer">
+                  <input type="checkbox" checked={agreeOffer} onChange={(e) => setAgreeOffer(e.target.checked)} className="accent-accent mt-0.5 w-4 h-4 shrink-0" />
+                  <span className="text-[12px] text-warm-gray leading-snug">
+                    Я принимаю условия{' '}
+                    <Link to="/legal/offer" target="_blank" className="text-primary hover:underline">оферты</Link>
+                  </span>
+                </label>
+              </div>
+
+              <button type="submit" className="btn-m btn-m-red w-full disabled:opacity-60" disabled={submitting || !agreePdn || !agreeOffer}>
+                {submitting ? 'Оформление…' : `Оформить заказ — ${total.toLocaleString('ru-RU')} ₽`}
+              </button>
+              <p className="text-[11px] text-warm-gray text-center leading-snug">
+                Оплата — после подтверждения заказа: менеджер свяжется с вами и пришлёт реквизиты.
+              </p>
             </form>
           </div>
 
           {/* Summary */}
-          <div className="lg:col-span-2">
-            <div className="bg-white rounded-[20px] border border-border p-5 sticky top-28">
-              <h2 className="text-[14px] font-bold text-charcoal mb-3">Ваш заказ</h2>
+          <div className="order-1 lg:order-none">
+            <div className="card-m p-6 lg:sticky lg:top-28">
+              <h2 className="t-h3 mb-5">Ваш заказ</h2>
               <div className="space-y-2 mb-3">
                 {items.map((item) => (
                   <div key={item.product.id} className="flex justify-between text-[13px]">

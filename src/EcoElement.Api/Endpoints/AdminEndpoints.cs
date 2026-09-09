@@ -3,11 +3,28 @@ using EcoElement.Application.Services;
 using EcoElement.Domain.Entities;
 using EcoElement.Domain.Enums;
 using EcoElement.Domain.Interfaces;
+using Microsoft.AspNetCore.Mvc;
 
 namespace EcoElement.Api.Endpoints;
 
 public static class AdminEndpoints
 {
+    /// <summary>Hard cap on the stored image itself.</summary>
+    private const long MaxImageBytes = 8 * 1024 * 1024;
+
+    /// <summary>
+    /// Kestrel body cap for the upload endpoint. Deliberately a little above
+    /// <see cref="MaxImageBytes"/> so a slightly oversized file still reaches the handler and
+    /// gets a readable Russian 400 instead of an opaque 413; the multipart envelope (boundary,
+    /// part headers) also lives inside this budget. Grossly oversized bodies are cut off by the server.
+    /// </summary>
+    private const long MaxUploadRequestBytes = MaxImageBytes + (256 * 1024);
+
+    /// <summary>Web-root subfolder that already hosts the product photos shipped with the SPA.</summary>
+    private const string UploadFolder = "products";
+
+    private const int MaxSlugLength = 40;
+
     public static void MapAdminEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/admin")
@@ -56,6 +73,8 @@ public static class AdminEndpoints
                 ShortDescription = dto.ShortDescription,
                 Description = dto.Description,
                 Category = dto.Category,
+                ActionDescription = dto.ActionDescription,
+                Indications = dto.Indications,
                 Ingredients = dto.Ingredients,
                 UsageInstructions = dto.UsageInstructions,
                 ImageUrls = dto.ImageUrls ?? [],
@@ -79,6 +98,8 @@ public static class AdminEndpoints
             product.ShortDescription = dto.ShortDescription;
             product.Description = dto.Description;
             product.Category = dto.Category;
+            product.ActionDescription = dto.ActionDescription;
+            product.Indications = dto.Indications;
             product.Ingredients = dto.Ingredients;
             product.UsageInstructions = dto.UsageInstructions;
             product.ImageUrls = dto.ImageUrls ?? [];
@@ -127,5 +148,176 @@ public static class AdminEndpoints
             var users = await repo.GetAllAsync(ct);
             return Results.Ok(users.Select(AuthService.MapToDto));
         });
+
+        // "Подходит каждому" — which products each audience card links to.
+        group.MapGet("/audience", async (AudienceService service, CancellationToken ct) =>
+        {
+            var result = await service.GetAllAsync(ct);
+            return result.Match(Results.Ok, error => Results.Problem(error));
+        });
+
+        group.MapPut("/audience/{key}", async (
+            string key, UpdateAudienceProductsDto dto, AudienceService service, CancellationToken ct) =>
+        {
+            var result = await service.UpdateAsync(key, dto, ct);
+            return result.Match(Results.Ok, Results.BadRequest);
+        });
+
+        // Image upload — lets the admin panel pick a photo from disk instead of pasting a URL.
+        group.MapPost("/upload", UploadImageAsync)
+            // Auth here is a JWT bearer header, not a cookie, so there is no CSRF surface to
+            // protect; without this the form-binding antiforgery metadata would demand a token.
+            .DisableAntiforgery()
+            .WithMetadata(new RequestSizeLimitAttribute(MaxUploadRequestBytes));
+    }
+
+    /// <summary>
+    /// Stores an uploaded product photo under <c>wwwroot/products</c> and returns its public URL.
+    /// The stored name is always generated here — the client-supplied name is only a slug hint,
+    /// never a path — so a crafted filename cannot escape the target folder.
+    /// </summary>
+    private static async Task<IResult> UploadImageAsync(
+        IFormFile? file,
+        IWebHostEnvironment env,
+        CancellationToken ct)
+    {
+        if (file is null)
+            return Results.BadRequest(new { error = "Файл не получен. Выберите изображение и повторите загрузку." });
+
+        if (file.Length <= 0)
+            return Results.BadRequest(new { error = "Файл пустой. Выберите другое изображение." });
+
+        if (file.Length > MaxImageBytes)
+        {
+            var actualMb = file.Length / (1024d * 1024d);
+            return Results.BadRequest(new { error = $"Файл слишком большой — {actualMb:0.#} МБ. Максимальный размер: 8 МБ." });
+        }
+
+        var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
+        if (!IsAllowedExtension(extension))
+            return Results.BadRequest(new { error = "Неподдерживаемый формат файла. Загрузите изображение JPG, PNG или WEBP." });
+
+        if (!IsAllowedContentType(file.ContentType))
+            return Results.BadRequest(new { error = "Неподдерживаемый тип файла. Загрузите изображение JPG, PNG или WEBP." });
+
+        // Extension and Content-Type both come from the client, so verify the actual bytes too:
+        // a renamed non-image would otherwise land in the web root under an image name.
+        if (!await HasMatchingImageSignatureAsync(file, extension, ct))
+            return Results.BadRequest(new { error = "Файл не является изображением JPG, PNG или WEBP. Проверьте файл и попробуйте снова." });
+
+        // WebRootPath is null until wwwroot exists (fresh checkout, before the SPA is built).
+        var webRoot = string.IsNullOrWhiteSpace(env.WebRootPath)
+            ? Path.Combine(env.ContentRootPath, "wwwroot")
+            : env.WebRootPath;
+
+        var targetDirectory = Path.GetFullPath(Path.Combine(webRoot, UploadFolder));
+        Directory.CreateDirectory(targetDirectory);
+
+        var fileName = $"{BuildSlug(Path.GetFileNameWithoutExtension(file.FileName))}-{Guid.NewGuid().ToString("N")[..8]}{extension}";
+        var fullPath = Path.GetFullPath(Path.Combine(targetDirectory, fileName));
+
+        // Defence in depth: the name is generated above, but assert it still resolves inside the folder.
+        if (!fullPath.StartsWith(targetDirectory + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+            return Results.BadRequest(new { error = "Недопустимое имя файла." });
+
+        try
+        {
+            await using var target = new FileStream(
+                fullPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, bufferSize: 81920, useAsync: true);
+            await file.CopyToAsync(target, ct);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            TryDeletePartialFile(fullPath);
+            return Results.BadRequest(new { error = "Не удалось сохранить файл на сервере. Попробуйте ещё раз." });
+        }
+        catch (OperationCanceledException)
+        {
+            TryDeletePartialFile(fullPath);
+            throw;
+        }
+
+        return Results.Ok(new { url = $"/{UploadFolder}/{fileName}" });
+    }
+
+    private static bool IsAllowedExtension(string extension) =>
+        extension is ".jpg" or ".jpeg" or ".png" or ".webp";
+
+    private static bool IsAllowedContentType(string? contentType) =>
+        contentType is not null
+        && (contentType.Equals("image/jpeg", StringComparison.OrdinalIgnoreCase)
+            || contentType.Equals("image/jpg", StringComparison.OrdinalIgnoreCase)
+            || contentType.Equals("image/pjpeg", StringComparison.OrdinalIgnoreCase)
+            || contentType.Equals("image/png", StringComparison.OrdinalIgnoreCase)
+            || contentType.Equals("image/webp", StringComparison.OrdinalIgnoreCase));
+
+    private static async Task<bool> HasMatchingImageSignatureAsync(IFormFile file, string extension, CancellationToken ct)
+    {
+        var header = new byte[12];
+        int read;
+
+        // Own read stream — CopyToAsync opens its own afterwards, so no rewind is needed.
+        await using (var source = file.OpenReadStream())
+            read = await source.ReadAtLeastAsync(header, header.Length, throwOnEndOfStream: false, ct);
+
+        return MatchesSignature(header.AsSpan(0, read), extension);
+    }
+
+    /// <summary>The 8 bytes every PNG file starts with. Compiles to a data-section blob, not an array.</summary>
+    private static ReadOnlySpan<byte> PngSignature => [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+
+    private static bool MatchesSignature(ReadOnlySpan<byte> header, string extension) => extension switch
+    {
+        ".jpg" or ".jpeg" => header.Length >= 3 && header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF,
+        ".png" => header.Length >= 8 && header[..8].SequenceEqual(PngSignature),
+        ".webp" => header.Length >= 12 && header[..4].SequenceEqual("RIFF"u8) && header[8..12].SequenceEqual("WEBP"u8),
+        _ => false,
+    };
+
+    /// <summary>
+    /// Reduces an arbitrary upload name to lowercase latin letters, digits and single dashes.
+    /// Non-latin names (Cyrillic photo names are the norm here) simply collapse to "image" —
+    /// uniqueness comes from the suffix appended by the caller, not from this slug.
+    /// </summary>
+    private static string BuildSlug(string rawName)
+    {
+        Span<char> buffer = stackalloc char[MaxSlugLength];
+        var length = 0;
+        var lastWasDash = false;
+
+        foreach (var ch in rawName)
+        {
+            if (length == MaxSlugLength)
+                break;
+
+            var normalized = char.ToLowerInvariant(ch);
+            if (normalized is (>= 'a' and <= 'z') or (>= '0' and <= '9'))
+            {
+                buffer[length++] = normalized;
+                lastWasDash = false;
+            }
+            else if (length > 0 && !lastWasDash)
+            {
+                buffer[length++] = '-';
+                lastWasDash = true;
+            }
+        }
+
+        while (length > 0 && buffer[length - 1] == '-')
+            length--;
+
+        return length == 0 ? "image" : new string(buffer[..length]);
+    }
+
+    private static void TryDeletePartialFile(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Best-effort cleanup — the original failure is what gets reported.
+        }
     }
 }

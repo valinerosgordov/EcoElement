@@ -11,17 +11,22 @@ jobs:
       - name: Deploy via SSH
         uses: appleboy/ssh-action@v1
         with:
-          host: 72.56.250.141
-          username: root
+          # Set the DEPLOY_HOST repo variable to the new server IP/host.
+          host: ${{ vars.DEPLOY_HOST || '72.56.250.141' }}
+          username: ${{ vars.DEPLOY_USER || 'root' }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           script: |
+            # Fail the deploy on the first error instead of silently continuing and
+            # restarting a half-built app.
+            set -euo pipefail
+
             export DOTNET_ROOT=/usr/share/dotnet
             export PATH=$PATH:$DOTNET_ROOT
 
             cd /opt/EcoElement
             git pull origin main
 
-            # Backup production config
+            # Backup production config (missing file is fine on first deploy)
             cp /opt/EcoElement/publish/appsettings.json /tmp/appsettings.prod.json 2>/dev/null || true
 
             # Build backend
@@ -42,4 +47,12 @@ jobs:
             # Restart API
             systemctl restart ecoelement
 
-            echo "Deploy complete"
+            # Health gate: fail the deploy if the service did not come up (port-agnostic).
+            sleep 5
+            if ! systemctl is-active --quiet ecoelement; then
+              echo "Deploy failed: ecoelement service is not active after restart"
+              journalctl -u ecoelement -n 40 --no-pager || true
+              exit 1
+            fi
+
+            echo "Deploy complete — service active"

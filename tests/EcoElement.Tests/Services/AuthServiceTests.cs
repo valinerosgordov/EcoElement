@@ -17,7 +17,7 @@ public sealed class AuthServiceTests
     public async Task RegisterAsync_EmailAlreadyExists_ReturnsFailure()
     {
         _userRepo.ExistsAsync("test@test.com", Arg.Any<CancellationToken>()).Returns(true);
-        var result = await _sut.RegisterAsync(new() { Email = "test@test.com", Password = "pass", FirstName = "Ivan" });
+        var result = await _sut.RegisterAsync(new() { Email = "test@test.com", Password = "password123", FirstName = "Ivan" });
         result.IsSuccess.Should().BeFalse();
         result.Error.Should().NotBeNullOrWhiteSpace();
     }
@@ -28,7 +28,7 @@ public sealed class AuthServiceTests
         _userRepo.ExistsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(false);
         _userRepo.AddAsync(Arg.Any<User>(), Arg.Any<CancellationToken>()).Returns(ci => ci.Arg<User>());
 
-        var result = await _sut.RegisterAsync(new() { Email = " Ivan@Test.COM ", Password = "pass", FirstName = "Ivan" });
+        var result = await _sut.RegisterAsync(new() { Email = " Ivan@Test.COM ", Password = "password123", FirstName = "Ivan" });
 
         result.IsSuccess.Should().BeTrue();
         result.Value!.Email.Should().Be("ivan@test.com");
@@ -42,9 +42,32 @@ public sealed class AuthServiceTests
         User? captured = null;
         _userRepo.AddAsync(Arg.Do<User>(u => captured = u), Arg.Any<CancellationToken>()).Returns(ci => ci.Arg<User>());
 
-        await _sut.RegisterAsync(new() { Email = "UPPER@TEST.COM", Password = "pass", FirstName = "Ivan" });
+        await _sut.RegisterAsync(new() { Email = "UPPER@TEST.COM", Password = "password123", FirstName = "Ivan" });
 
         captured!.Email.Should().Be("upper@test.com");
+    }
+
+    [Theory]
+    [InlineData("short")]        // < 8 chars
+    [InlineData("")]
+    public async Task RegisterAsync_WeakPassword_ReturnsFailure(string password)
+    {
+        _userRepo.ExistsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(false);
+        var result = await _sut.RegisterAsync(new() { Email = "ok@test.com", Password = password, FirstName = "Ivan" });
+        result.IsSuccess.Should().BeFalse();
+        await _userRepo.DidNotReceive().AddAsync(Arg.Any<User>(), Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData("not-an-email")]
+    [InlineData("missing@domain")]
+    [InlineData("")]
+    public async Task RegisterAsync_InvalidEmail_ReturnsFailure(string email)
+    {
+        _userRepo.ExistsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(false);
+        var result = await _sut.RegisterAsync(new() { Email = email, Password = "password123", FirstName = "Ivan" });
+        result.IsSuccess.Should().BeFalse();
+        await _userRepo.DidNotReceive().AddAsync(Arg.Any<User>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]

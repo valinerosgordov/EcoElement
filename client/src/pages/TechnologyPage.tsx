@@ -37,7 +37,7 @@ export function TechnologyPage() {
 
       {/* ── Hero ── */}
       <section style={{ background: BG, paddingTop: 'clamp(80px,14vw,144px)', paddingBottom: 'clamp(48px,8vw,80px)' }}>
-        <div className="max-w-7xl mx-auto px-6 lg:px-12 text-center">
+        <div className="shell text-center">
           <AnimatedReveal>
             <span style={{ display: 'inline-block', color: ACC, fontSize: 11, fontWeight: 700, letterSpacing: '0.4em', textTransform: 'uppercase', marginBottom: 16 }}>
               Наука и технологии
@@ -105,7 +105,7 @@ export function TechnologyPage() {
 
       {/* ── Advantages ── */}
       <section style={{ padding: 'clamp(48px,8vw,96px) 0', background: 'rgba(255,255,255,0.5)' }}>
-        <div className="max-w-7xl mx-auto px-6 lg:px-12">
+        <div className="shell">
           <AnimatedReveal>
             <div style={{ textAlign: 'center', marginBottom: 'clamp(32px,5vw,56px)' }}>
               <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.4em', textTransform: 'uppercase', color: ACC }}>Преимущества</span>
@@ -144,7 +144,7 @@ export function TechnologyPage() {
 
       {/* ── For doctors ── */}
       <section style={{ padding: 'clamp(48px,8vw,96px) 0' }}>
-        <div className="max-w-7xl mx-auto px-6 lg:px-12">
+        <div className="shell">
           <AnimatedReveal>
             <div style={{ textAlign: 'center', marginBottom: 'clamp(32px,5vw,56px)' }}>
               <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.4em', textTransform: 'uppercase', color: ACC }}>Для специалистов</span>

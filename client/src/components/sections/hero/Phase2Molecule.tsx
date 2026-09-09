@@ -79,6 +79,7 @@ function PolymerChain() {
             cy={v.y}
             r="2.4"
             fill="currentColor"
+            initial={{ r: 2.4, opacity: 0.55 }}
             animate={{ r: [2.4, 4, 2.4], opacity: [0.55, 1, 0.55] }}
             transition={{
               duration: 2.4,

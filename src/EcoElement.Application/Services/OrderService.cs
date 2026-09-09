@@ -10,7 +10,8 @@ public sealed class OrderService(
     IOrderRepository orderRepository,
     IProductRepository productRepository,
     IUserRepository userRepository,
-    BonusService bonusService)
+    BonusService bonusService,
+    IUnitOfWork unitOfWork)
 {
     public async Task<Result<OrderDto>> CreateAsync(int userId, CreateOrderDto dto, CancellationToken ct = default)
     {
@@ -23,12 +24,18 @@ public sealed class OrderService(
         if (dto.Items.Count > 50)
             return Result<OrderDto>.Failure("Слишком много позиций в заказе");
 
+        if (!dto.AgreePersonalData || !dto.AgreeOffer)
+            return Result<OrderDto>.Failure("Необходимо согласие на обработку персональных данных и принятие оферты");
+
         var order = new Order
         {
             UserId = userId,
             ShippingAddress = dto.ShippingAddress,
             Phone = dto.Phone,
             Comment = dto.Comment,
+            AgreePersonalData = dto.AgreePersonalData,
+            AgreeOffer = dto.AgreeOffer,
+            ConsentGivenAt = DateTime.UtcNow,
         };
 
         decimal subtotal = 0;
@@ -55,27 +62,39 @@ public sealed class OrderService(
             });
         }
 
-        // Apply bonus deduction
-        decimal bonusUsed = 0;
-        if (dto.BonusToSpend > 0)
+        var deliveryCost = Math.Max(0, dto.DeliveryCost);
+
+        // Order creation, bonus spend and bonus earn must be atomic: a failure in any
+        // step must not leave the user's balance debited without a persisted order
+        // (previously the spend ran first with a hardcoded orderId=0, which both
+        // violated the BonusTransactions FK and burned bonuses on any later failure).
+        return await unitOfWork.ExecuteInTransactionAsync(async token =>
         {
-            var spendResult = await bonusService.SpendAsync(userId, dto.BonusToSpend, 0, subtotal, ct);
-            if (!spendResult.IsSuccess)
-                return Result<OrderDto>.Failure(spendResult.Error ?? "Ошибка списания бонусов");
-            bonusUsed = dto.BonusToSpend;
-        }
+            order.DeliveryCost = deliveryCost;
+            order.TotalAmount = subtotal + deliveryCost;
+            var created = await orderRepository.AddAsync(order, token);
 
-        order.TotalAmount = subtotal - bonusUsed;
-        order.BonusUsed = bonusUsed;
+            decimal bonusUsed = 0;
+            if (dto.BonusToSpend > 0)
+            {
+                // Bonus spend is capped at a share of the goods subtotal (not delivery).
+                var spendResult = await bonusService.SpendAsync(userId, dto.BonusToSpend, created.Id, subtotal, token);
+                if (!spendResult.IsSuccess)
+                    return Result<OrderDto>.Failure(spendResult.Error ?? "Ошибка списания бонусов");
 
-        var created = await orderRepository.AddAsync(order, ct);
+                bonusUsed = dto.BonusToSpend;
+                created.BonusUsed = bonusUsed;
+                created.TotalAmount = subtotal + deliveryCost - bonusUsed;
+            }
 
-        // Earn bonuses on order creation (5% of paid amount)
-        await bonusService.EarnAsync(userId, created.Id, order.TotalAmount, ct);
-        created.BonusEarned = Math.Round(order.TotalAmount * BonusService.EarnRate, 2);
-        await orderRepository.UpdateAsync(created, ct);
+            // Earn bonuses on the goods actually paid for — delivery cost excluded.
+            var goodsPaid = subtotal - bonusUsed;
+            await bonusService.EarnAsync(userId, created.Id, goodsPaid, token);
+            created.BonusEarned = Math.Round(goodsPaid * BonusService.EarnRate, 2);
+            await orderRepository.UpdateAsync(created, token);
 
-        return Result<OrderDto>.Success(MapToDto(created, productMap));
+            return Result<OrderDto>.Success(MapToDto(created, productMap));
+        }, ct);
     }
 
     public async Task<Result<OrderDto>> CreateGuestAsync(CreateGuestOrderDto dto, CancellationToken ct = default)
@@ -89,6 +108,9 @@ public sealed class OrderService(
         if (dto.Items.Count > 50)
             return Result<OrderDto>.Failure("Слишком много позиций в заказе");
 
+        if (!dto.AgreePersonalData || !dto.AgreeOffer)
+            return Result<OrderDto>.Failure("Необходимо согласие на обработку персональных данных и принятие оферты");
+
         var order = new Order
         {
             UserId = null,
@@ -97,6 +119,9 @@ public sealed class OrderService(
             Comment = dto.Comment,
             GuestName = dto.Name,
             GuestEmail = dto.Email,
+            AgreePersonalData = dto.AgreePersonalData,
+            AgreeOffer = dto.AgreeOffer,
+            ConsentGivenAt = DateTime.UtcNow,
         };
 
         decimal total = 0;
@@ -123,7 +148,9 @@ public sealed class OrderService(
             });
         }
 
-        order.TotalAmount = total;
+        var deliveryCost = Math.Max(0, dto.DeliveryCost);
+        order.DeliveryCost = deliveryCost;
+        order.TotalAmount = total + deliveryCost;
 
         var created = await orderRepository.AddAsync(order, ct);
         return Result<OrderDto>.Success(MapToDto(created, productMap));
@@ -150,7 +177,7 @@ public sealed class OrderService(
 
         var dtos = new List<AdminOrderDto>(orders.Count);
         foreach (var order in orders)
-            dtos.Add(await MapToAdminDto(order, productMap, ct));
+            dtos.Add(MapToAdminDto(order, productMap));
 
         return Result<List<AdminOrderDto>>.Success(dtos);
     }
@@ -167,7 +194,7 @@ public sealed class OrderService(
 
         var products = await productRepository.GetAllIncludingUnavailableAsync(ct);
         var productMap = products.ToDictionary(p => p.Id);
-        return Result<AdminOrderDto>.Success(await MapToAdminDto(order, productMap, ct));
+        return Result<AdminOrderDto>.Success(MapToAdminDto(order, productMap));
     }
 
     public async Task<Result<DashboardDto>> GetDashboardAsync(CancellationToken ct = default)
@@ -182,7 +209,7 @@ public sealed class OrderService(
 
         var recentDtos = new List<AdminOrderDto>();
         foreach (var order in recentOrders.Take(10))
-            recentDtos.Add(await MapToAdminDto(order, productMap, ct));
+            recentDtos.Add(MapToAdminDto(order, productMap));
 
         return Result<DashboardDto>.Success(new DashboardDto
         {
@@ -217,6 +244,7 @@ public sealed class OrderService(
             Id = order.Id,
             Status = order.Status.ToString(),
             TotalAmount = order.TotalAmount,
+            DeliveryCost = order.DeliveryCost,
             ShippingAddress = order.ShippingAddress,
             Phone = order.Phone,
             Comment = order.Comment,
@@ -225,12 +253,12 @@ public sealed class OrderService(
         };
     }
 
-    private async Task<AdminOrderDto> MapToAdminDto(Order order, IReadOnlyDictionary<int, Product> productMap, CancellationToken ct)
+    // order.User is already eager-loaded by the repository (.Include(o => o.User)), so use it
+    // directly instead of a per-order round-trip (was an N+1 over an already-paid Include).
+    private static AdminOrderDto MapToAdminDto(Order order, IReadOnlyDictionary<int, Product> productMap)
     {
         var dto = MapToDto(order, productMap);
-        User? user = order.UserId.HasValue
-            ? await userRepository.GetByIdAsync(order.UserId.Value, ct)
-            : null;
+        User? user = order.User;
 
         var customerName = user is not null
             ? $"{user.FirstName} {user.LastName}".Trim()

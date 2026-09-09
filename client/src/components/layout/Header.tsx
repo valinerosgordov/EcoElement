@@ -1,26 +1,31 @@
-﻿import { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { UserRound } from 'lucide-react';
 import { useUIStore } from '../../store/useUIStore';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useCartStore } from '../../store/useCartStore';
+import { useText } from '../../store/useTextsStore';
 
 const navItems = [
   { label: 'Продукты',   href: '/products' },
   { label: 'Блог',       href: '/blog' },
-  { label: 'Для врачей',     href: '/doctors' },
-  { label: 'Технология', href: '/technology' },
+  { label: 'Для врачей', href: '/doctors' },
   { label: 'Отзывы',     href: '/reviews' },
   { label: 'Доставка',   href: '/delivery' },
 ];
 
+/** Шапка-плашка по макету: 1896×72, r24, фон #FAFBFF, поля страницы 12px. */
 export function Header() {
   const [scrolled, setScrolled] = useState(false);
   const { toggleMobileMenu, mobileMenuOpen } = useUIStore();
   const { isAuthenticated, user } = useAuthStore();
   const cartItems  = useCartStore((s) => s.totalItems);
-  const toggleCart = useCartStore((s) => s.toggleCart);
   const location   = useLocation();
+  const t          = useText();
+
+  // Та же проверка роли, что и в CabinetPage
+  const isAdmin = isAuthenticated && user?.role === 'Admin';
 
   useEffect(() => {
     const handle = () => setScrolled(window.scrollY > 12);
@@ -29,45 +34,36 @@ export function Header() {
   }, []);
 
   return (
-    <motion.header
-      initial={{ y: -60, opacity: 0 }}
-      animate={{ y: 0,   opacity: 1 }}
-      transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-        scrolled ? 'glass' : 'bg-transparent border-b border-transparent'
-      }`}
-    >
-      <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
-        <div className="flex items-center justify-between h-16 lg:h-20">
+    <div className="sticky top-3 z-50 shell">
+      <motion.header
+        initial={{ y: -40, opacity: 0 }}
+        animate={{ y: 0,   opacity: 1 }}
+        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+        className="rounded-[24px] bg-surface-soft/95 backdrop-blur-xl transition-shadow duration-300"
+        style={{ boxShadow: scrolled ? '0 18px 40px -28px rgba(46,60,86,.45)' : 'none' }}
+      >
+        <div className="flex items-center h-[56px] lg:h-[72px] pl-4 pr-3 lg:pl-5 lg:pr-[18px]">
 
-          {/* Logo */}
-          <Link to="/" className="flex items-center gap-3 no-underline group" aria-label="EcoElement">
-            <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 22, fontWeight: 900, letterSpacing: '0.12em', color: '#E8B4BC', lineHeight: 1, textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: 6 }}>
-              ECO-ELEMENT
-                          <span style={{ fontSize: 16, color: '#E8B4BC' }}>♥</span>
-            </div>
+          {/* Логотип + слоган */}
+          <Link to="/" className="flex items-center no-underline shrink-0" aria-label="EcoElement">
+            <img src="/images/logo-wordmark.svg" alt="ECO-ELEMENT" className="h-[16px] sm:h-[22px] lg:h-[27px] w-auto" />
           </Link>
+          <span className="hidden xl:block h-9 w-px bg-line-strong mx-6" />
+          <span className="hidden xl:block font-display font-medium text-[15px] leading-[1.25] text-subtle max-w-[180px] whitespace-pre-line">
+            {t('header.slogan')}
+          </span>
 
-          {/* Desktop nav */}
-          <nav className="hidden lg:flex items-center gap-1">
+          {/* Навигация — прижата вправо, как в макете */}
+          <nav className="hidden lg:flex items-center gap-6 ml-auto mr-8">
             {navItems.map((item) => {
               const active = location.pathname.startsWith(item.href);
               return (
                 <Link
                   key={item.label}
                   to={item.href}
-                  className="nav-link no-underline"
-                  style={{
-                    fontSize: 10,
-                    fontWeight: 900,
-                    letterSpacing: '0.3em',
-                    textTransform: 'uppercase',
-                    padding: '8px 18px',
-                    borderLeft: '1px solid var(--color-line-strong)',
-                    color: active ? 'var(--color-accent-dark)' : 'var(--color-muted)',
-                    opacity: active ? 1 : 0.7,
-                    transition: 'color .2s, opacity .2s',
-                  }}
+                  className={`no-underline text-[17px] xl:text-[20px] font-medium transition-colors ${
+                    active ? 'text-primary' : 'text-muted hover:text-primary'
+                  }`}
                 >
                   {item.label}
                 </Link>
@@ -75,88 +71,62 @@ export function Header() {
             })}
           </nav>
 
-          {/* Right cluster */}
-          <div className="flex items-center gap-2">
-            {/* Session indicator — desktop only */}
-            <div className="hidden xl:flex flex-col items-end mr-3">
-              <div style={{ fontSize: 8, fontFamily: 'monospace', opacity: .25, textTransform: 'uppercase', letterSpacing: '0.2em' }}>
-                Global_Protocol
-              </div>
-              <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--color-accent-dark)' }}>
-                ACTIVE_SESSION: 4.0.1
-              </div>
-            </div>
-
-            {/* Auth */}
-            {isAuthenticated ? (
-              <Link
-                to="/cabinet"
-                className="hidden sm:flex w-9 h-9 items-center justify-center rounded-full no-underline header-icon-btn"
-                title={user?.firstName}
-              >
-                <svg className="w-[17px] h-[17px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.4}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                </svg>
-              </Link>
-            ) : (
-              <Link
-                to="/login"
-                className="hidden sm:inline-flex no-underline"
-                style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.2em', fontWeight: 900, padding: '8px 16px', color: 'var(--color-muted)', transition: 'color .2s' }}
-              >
-                Войти
-              </Link>
+          {/* Иконки */}
+          <div className="flex items-center gap-2 lg:gap-3 ml-auto lg:ml-0">
+            {/* Быстрый вход в админку — только для роли Admin, только на десктопе
+                (на мобильных пункт есть в MobileMenu, чтобы не переполнять шапку на 375px).
+                Обёртка span — .btn-m лежит в @layer utilities и перебивает `hidden`. */}
+            {isAdmin && (
+              <span className="hidden lg:block">
+                <Link to="/admin" className="btn-m btn-m-primary btn-m-sm no-underline whitespace-nowrap" title="Админ-панель">
+                  Админка
+                </Link>
+              </span>
             )}
 
-            {/* Cart */}
-            <button
-              onClick={toggleCart}
-              className="btn-dark"
-              style={{
-                padding: '10px 22px',
-                borderRadius: 40,
-                fontSize: 10,
-                letterSpacing: '0.28em',
-                textTransform: 'uppercase',
-                position: 'relative',
-                boxShadow: '0 8px 28px rgba(255,127,109,.15)',
-              }}
+            <Link
+              to="/cart"
+              className="relative w-9 h-9 flex items-center justify-center no-underline text-primary hover:text-primary-dark transition-colors"
               aria-label="Корзина"
             >
-              КОРЗИНА ({cartItems})
+              <svg className="w-[26px] h-[26px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.6}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M6 7h12l1.2 13.2A1.8 1.8 0 0 1 17.4 22H6.6a1.8 1.8 0 0 1-1.8-1.8L6 7z" />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9 9V6a3 3 0 0 1 6 0v3" />
+              </svg>
               {cartItems > 0 && (
                 <span
-                  className="animate-pulse-glow"
-                  style={{
-                    position: 'absolute', top: -3, right: -3,
-                    width: 14, height: 14, background: 'var(--color-coral)',
-                    borderRadius: '50%', fontSize: 8,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    color: '#fff',
-                  }}
+                  className="absolute -bottom-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full text-white text-[12px] font-medium flex items-center justify-center"
+                  style={{ background: '#5B6DFF' }}
                 >
-                  !
+                  {cartItems}
                 </span>
               )}
-            </button>
+            </Link>
 
-            {/* Mobile hamburger */}
-            <button
-              onClick={toggleMobileMenu}
-              className="lg:hidden w-9 h-9 rounded-full flex items-center justify-center ml-1"
-              style={{ color: 'var(--color-ink)' }}
-              aria-label="Menu"
+            <Link
+              to={isAuthenticated ? '/cabinet' : '/login'}
+              className="flex w-9 h-9 items-center justify-center rounded-full no-underline text-primary hover:text-primary-dark transition-colors"
+              title={isAuthenticated ? (user?.firstName ?? 'Личный кабинет') : 'Войти'}
+              aria-label={isAuthenticated ? 'Личный кабинет' : 'Войти'}
             >
-              <div className="w-4 h-3 flex flex-col justify-between">
-                <motion.span animate={mobileMenuOpen ? { rotate: 45, y: 5 } : { rotate: 0, y: 0 }}  className="block h-px w-full bg-current rounded-full origin-center" />
-                <motion.span animate={mobileMenuOpen ? { opacity: 0 }         : { opacity: 1 }}       className="block h-px w-3/4 bg-current rounded-full" />
-                <motion.span animate={mobileMenuOpen ? { rotate: -45, y: -5 } : { rotate: 0, y: 0 }} className="block h-px w-full bg-current rounded-full origin-center" />
-              </div>
-            </button>
+              <UserRound className="w-[26px] h-[26px]" strokeWidth={1.7} />
+            </Link>
+
+            {/* Кнопка «Меню» — мобильная версия (в макете это синяя плашка) */}
+            <span className="lg:hidden">
+              <button
+                onClick={toggleMobileMenu}
+                className="btn-m btn-m-primary btn-m-sm"
+                aria-label="Меню"
+                aria-expanded={mobileMenuOpen}
+              >
+                {mobileMenuOpen ? 'Закрыть' : 'Меню'}
+              </button>
+            </span>
           </div>
 
         </div>
-      </div>
-    </motion.header>
+      </motion.header>
+    </div>
   );
 }

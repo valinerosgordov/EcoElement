@@ -1,15 +1,13 @@
-﻿import { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { SectionHeading } from '../ui/SectionHeading';
-import { ProductCard } from '../ui/ProductCard';
-import { StaggerContainer } from '../shared/StaggerContainer';
-import { staggerItem } from '../shared/staggerVariants';
-import { Button } from '../ui/Button';
 import type { Product } from '../../types';
 import { api } from '../../services/api';
+import { ProductCardV2 } from '../product/ProductCardV2';
+import { useText } from '../../store/useTextsStore';
 
+/** «Наши продукты» — четыре карточки и кнопка «Весь каталог» по центру (макет). */
 export function ProductsSection() {
+  const t = useText();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -21,26 +19,30 @@ export function ProductsSection() {
   }, []);
 
   return (
-    <section className="py-16 md:py-24 bg-cream">
-      <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
-        <SectionHeading
-          label="Продукция"
-          title="Наши продукты"
-          description="Каждый продукт — результат многолетних клинических исследований и врачебной практики"
-        />
+    <section className="shell mt-14 lg:mt-24">
+      <div className="px-1 lg:px-3">
+        <span className="chip chip-ink">{t('home.products.chip')}</span>
+        <h2 className="mt-4 lg:mt-6 m-0" style={{ fontSize: 'clamp(32px, 3.8vw, 72px)' }}>
+          {t('home.products.title')}
+        </h2>
+        <p className="t-body mt-5 max-w-[537px]">
+          {t('home.products.description')}
+        </p>
 
-        {loading && <p className="text-warm-gray text-center py-10">Загрузка...</p>}
+        {loading && <p className="py-16 text-center text-muted">Загрузка…</p>}
 
-        <StaggerContainer className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
-          {products.slice(0, 3).map((product) => (
-            <motion.div key={product.id} variants={staggerItem}>
-              <ProductCard product={product} />
-            </motion.div>
-          ))}
-        </StaggerContainer>
+        {!loading && products.length > 0 && (
+          <div className="mt-10 lg:mt-14 grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
+            {products.slice(0, 4).map((product) => (
+              <ProductCardV2 key={product.id} product={product} />
+            ))}
+          </div>
+        )}
 
-        <div className="text-center">
-          <Link to="/products"><Button variant="outline" size="lg">Весь каталог</Button></Link>
+        <div className="mt-12 lg:mt-16 flex justify-center">
+          <Link to="/products" className="btn-m btn-m-outline">
+            {t('home.products.cta')}
+          </Link>
         </div>
       </div>
     </section>

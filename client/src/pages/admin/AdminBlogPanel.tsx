@@ -1,16 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ChangeEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Code2,
   Eye,
   FileText,
   Globe2,
+  ImagePlus,
   Loader2,
   Pencil,
   Plus,
   Save,
   Sparkles,
   Trash2,
+  Upload,
   Video,
   Wand2,
   X,
@@ -126,6 +129,118 @@ const categoryLabels: Record<BlogCategoryValue, string> = {
   [BlogArticleCategory.UsefulMaterials]: 'Полезные материалы',
   [BlogArticleCategory.Doctors]: 'Для врачей',
 };
+
+interface ImageUploadFieldProps {
+  label: string;
+  /** Current image url ('' when empty). */
+  value: string;
+  onChange: (url: string) => void;
+  hint?: string;
+  urlPlaceholder?: string;
+}
+
+/** Shared picture field for the admin panel: upload a file from the computer,
+ *  with the manual url input kept as a secondary fallback.
+ *  Reused by the product form in AdminPage. */
+export function ImageUploadField({
+  label,
+  value,
+  onChange,
+  hint = 'Выберите файл на компьютере или телефоне — JPG, PNG или WEBP, до 8 МБ.',
+  urlPlaceholder = '/products/photo.jpg или https://...',
+}: ImageUploadFieldProps) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const openPicker = () => fileInputRef.current?.click();
+
+  const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const input = event.target;
+    const file = input.files?.[0];
+    // Reset the input so picking the very same file again still fires onChange.
+    input.value = '';
+    if (!file) return;
+
+    setUploading(true);
+    setError(null);
+    try {
+      const { url } = await api.admin.uploadImage(file);
+      onChange(url);
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : 'Не удалось загрузить фото. Попробуйте ещё раз.');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  return (
+    <div>
+      <span className={labelCls}>{label}</span>
+      <div className="flex items-start gap-4">
+        <button
+          type="button"
+          onClick={openPicker}
+          disabled={uploading}
+          title="Выбрать фото на компьютере"
+          className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-dashed border-sage/40 bg-white transition-colors hover:border-forest disabled:cursor-not-allowed"
+        >
+          {uploading ? (
+            <Loader2 size={20} className="animate-spin text-warm-gray" />
+          ) : value ? (
+            <img src={value} alt="" className="h-full w-full object-contain p-1.5" />
+          ) : (
+            <span className="flex flex-col items-center gap-1 text-warm-gray">
+              <ImagePlus size={20} />
+              <span className="text-[11px]">Нет фото</span>
+            </span>
+          )}
+        </button>
+
+        <div className="min-w-0 flex-1 space-y-2">
+          <div className="flex flex-wrap items-center gap-3">
+            <Button size="sm" variant="outline" type="button" onClick={openPicker} disabled={uploading}>
+              {uploading ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} />}
+              {uploading ? 'Загрузка…' : 'Загрузить фото'}
+            </Button>
+            {value && !uploading && (
+              <button
+                type="button"
+                onClick={() => { onChange(''); setError(null); }}
+                className="text-xs text-warm-gray underline hover:text-charcoal"
+              >
+                Убрать фото
+              </button>
+            )}
+          </div>
+
+          <p className="text-xs text-warm-gray">{hint}</p>
+          {error && <p className="text-xs font-medium text-red-500">{error}</p>}
+
+          <div className="pt-1">
+            <span className="mb-1 block text-[11px] text-warm-gray">или вставьте ссылку на фото</span>
+            <input
+              value={value}
+              onChange={(event) => onChange(event.target.value)}
+              placeholder={urlPlaceholder}
+              className="w-full rounded-lg border border-sage/30 bg-offwhite px-3 py-1.5 text-xs focus:border-forest focus:outline-none"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* accept повторяет allow-list сервера (jpg/png/webp) — иначе пользователь
+          выберет GIF/SVG и получит 400 вместо того, чтобы не увидеть файл в диалоге. */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        className="hidden"
+        onChange={handleFileChange}
+      />
+    </div>
+  );
+}
 
 function toForm(article: BlogArticle & { contentHtml?: string | null }): BlogFormState {
   return {
@@ -609,10 +724,13 @@ export function AdminBlogPanel() {
             </div>
 
             <div className="space-y-4">
-              <div>
-                <label className={labelCls}>Обложка</label>
-                <input value={form.coverImageUrl} onChange={(event) => setForm({ ...form, coverImageUrl: event.target.value })} placeholder="/products/chaga.jpg или https://..." className={inputCls} />
-              </div>
+              <ImageUploadField
+                label="Обложка статьи"
+                value={form.coverImageUrl}
+                onChange={(url) => setForm({ ...form, coverImageUrl: url })}
+                hint="Картинка в списке статей и вверху страницы. Выберите файл на компьютере."
+                urlPlaceholder="/products/chaga.jpg или https://..."
+              />
               <div>
                 <label className={labelCls}>Видео URL</label>
                 <input value={form.videoUrl} onChange={(event) => setForm({ ...form, videoUrl: event.target.value })} placeholder="YouTube/Rutube/VK embed или ссылка на источник" className={inputCls} />

@@ -20,7 +20,7 @@ public static class ReviewEndpoints
             var result = await service.CreateAsync(dto, ct);
             return result.Match(
                 review => Results.Created($"/api/reviews/{review.Id}", review),
-                error => Results.Problem(error));
-        });
+                error => Results.Problem(detail: error, statusCode: StatusCodes.Status400BadRequest));
+        }).RequireRateLimiting("public-write");
     }
 }

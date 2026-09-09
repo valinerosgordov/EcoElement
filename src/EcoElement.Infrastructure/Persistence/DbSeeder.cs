@@ -1,10 +1,12 @@
 using System.Data;
-using System.Security.Cryptography;
-using System.Text;
+using System.Text.Json;
+using EcoElement.Application.Common;
 using EcoElement.Domain.Entities;
 using EcoElement.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace EcoElement.Infrastructure.Persistence;
 
@@ -14,22 +16,34 @@ public static class DbSeeder
     {
         using var scope = services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var configuration = scope.ServiceProvider.GetRequiredService<IConfiguration>();
+        var environment = scope.ServiceProvider.GetRequiredService<IHostEnvironment>();
 
         await db.Database.EnsureCreatedAsync();
         await EnsureOperationalSchemaAsync(db);
         await EnsureBlogArticlesTableAsync(db);
         await SeedBlogArticlesAsync(db);
         await SeedDoctorResourcesAsync(db);
+        await SeedImportedReviewsAsync(db);
         await SeedSiteTextsAsync(db);
 
-        // Seed admin user
+        // Seed admin user. Password must be configured (Admin:Password) outside Development —
+        // never fall back to a weak default that would create a trivially-guessable admin.
         if (!await db.Users.AnyAsync())
         {
-            var adminHash = Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes("admin123")));
+            var adminEmail = configuration["Admin:Email"] ?? "admin@ecoelement.ru";
+            var adminPassword = configuration["Admin:Password"];
+            if (string.IsNullOrWhiteSpace(adminPassword))
+            {
+                if (!environment.IsDevelopment())
+                    throw new InvalidOperationException(
+                        "Admin:Password is not configured — refusing to seed a default-password admin outside Development.");
+                adminPassword = "admin123";
+            }
             db.Users.Add(new User
             {
-                Email = "admin@ecoelement.ru",
-                PasswordHash = adminHash,
+                Email = adminEmail,
+                PasswordHash = PasswordHasher.Hash(adminPassword),
                 FirstName = "Администратор",
                 Role = UserRole.Admin,
             });
@@ -47,6 +61,8 @@ public static class DbSeeder
                 ShortDescription = "Большая упаковка натурального энтеросорбента на основе хитозана. Выводит токсины и поддерживает регенерацию органов ЖКТ.",
                 Description = "Энтеросорбент-регенерант в большой упаковке 600 мл — оптимальный объём для длительных курсов детоксикации, снижения веса или поддержки при хронической интоксикации. Натуральные амино-сахара низкой и высокой молекулярной массы обволакивают слизистую желудка, нормализуют кислотность и связывают вредные вещества по всему ЖКТ. При ферментативном распаде образуется глюкозамин — строительный материал для восстановления тканей и органов. Безопасен для беременных и детей с 1 года.",
                 Category = ProductCategory.Health,
+                ActionDescription = "Хитозан и амино-сахары обволакивают слизистую желудочно-кишечного тракта, связывают и выводят экзо- и эндотоксины, соли тяжёлых металлов и продукты метаболизма, не нарушая полезную микрофлору. При ферментативном распаде образуется глюкозамин — строительный материал для восстановления тканей.",
+                Indications = "• острая и хроническая интоксикация;\n• острая кишечная инфекция;\n• пищевая и лекарственная аллергия;\n• заболевания печени и почек;\n• профилактика при неблагоприятной экологии.",
                 Ingredients = "Питьевая вода, хитозан (гликозаминогликаны), карбонат кальция, карбонат магния, пектин, бета-глюкан, растительные пищевые волокна, фруктовые органические кислоты",
                 UsageInstructions = "Концентрат разводят в тёплой воде. Для детокса и иммунитета — 15–20 мл дважды в день курсом 30 дней. При хронической интоксикации — 20 мл 3 раза в день 2 месяца и более.",
                 ImageUrls = new List<string> { "/products/sorbent-600.jpg" },
@@ -276,12 +292,18 @@ public static class DbSeeder
                 "ProductId" INTEGER NULL,
                 "UserId" INTEGER NULL,
                 "IsApproved" INTEGER NOT NULL DEFAULT 1,
-                "CreatedAt" TEXT NOT NULL
+                "CreatedAt" TEXT NOT NULL,
+                "VideoUrl" TEXT NULL
             );
             """);
         await EnsureColumnAsync(db, "Reviews", "UserId", "INTEGER NULL");
+        await EnsureColumnAsync(db, "Reviews", "VideoUrl", "TEXT NULL");
         await EnsureColumnAsync(db, "Reviews", "IsApproved", "INTEGER NOT NULL DEFAULT 1");
         await EnsureColumnAsync(db, "Reviews", "CreatedAt", "TEXT NOT NULL DEFAULT '2026-01-01T00:00:00Z'");
+
+        // Products is EF EnsureCreated-managed; add v2 detail columns for existing DBs.
+        await EnsureColumnAsync(db, "Products", "ActionDescription", "TEXT NULL");
+        await EnsureColumnAsync(db, "Products", "Indications", "TEXT NULL");
 
         await db.Database.ExecuteSqlRawAsync("""
             CREATE TABLE IF NOT EXISTS "SiteTexts" (
@@ -300,6 +322,7 @@ public static class DbSeeder
                 "UserId" INTEGER NULL,
                 "Status" INTEGER NOT NULL DEFAULT 0,
                 "TotalAmount" decimal(10,2) NOT NULL DEFAULT 0,
+                "DeliveryCost" decimal(10,2) NOT NULL DEFAULT 0,
                 "ShippingAddress" TEXT NULL,
                 "Phone" TEXT NULL,
                 "Comment" TEXT NULL,
@@ -307,6 +330,9 @@ public static class DbSeeder
                 "GuestEmail" TEXT NULL,
                 "BonusUsed" decimal(10,2) NOT NULL DEFAULT 0,
                 "BonusEarned" decimal(10,2) NOT NULL DEFAULT 0,
+                "AgreePersonalData" INTEGER NOT NULL DEFAULT 0,
+                "AgreeOffer" INTEGER NOT NULL DEFAULT 0,
+                "ConsentGivenAt" TEXT NULL,
                 "CreatedAt" TEXT NOT NULL,
                 "UpdatedAt" TEXT NULL
             );
@@ -315,6 +341,10 @@ public static class DbSeeder
         await EnsureColumnAsync(db, "Orders", "GuestEmail", "TEXT NULL");
         await EnsureColumnAsync(db, "Orders", "BonusUsed", "decimal(10,2) NOT NULL DEFAULT 0");
         await EnsureColumnAsync(db, "Orders", "BonusEarned", "decimal(10,2) NOT NULL DEFAULT 0");
+        await EnsureColumnAsync(db, "Orders", "DeliveryCost", "decimal(10,2) NOT NULL DEFAULT 0");
+        await EnsureColumnAsync(db, "Orders", "AgreePersonalData", "INTEGER NOT NULL DEFAULT 0");
+        await EnsureColumnAsync(db, "Orders", "AgreeOffer", "INTEGER NOT NULL DEFAULT 0");
+        await EnsureColumnAsync(db, "Orders", "ConsentGivenAt", "TEXT NULL");
         await EnsureColumnAsync(db, "Orders", "UpdatedAt", "TEXT NULL");
 
         await db.Database.ExecuteSqlRawAsync("""
@@ -322,9 +352,6 @@ public static class DbSeeder
                 "Id" INTEGER NOT NULL CONSTRAINT "PK_OrderItems" PRIMARY KEY AUTOINCREMENT,
                 "OrderId" INTEGER NOT NULL,
                 "ProductId" INTEGER NOT NULL,
-                "ProductName" TEXT NOT NULL,
-                "ProductSlug" TEXT NULL,
-                "ProductImage" TEXT NULL,
                 "Quantity" INTEGER NOT NULL,
                 "UnitPrice" decimal(10,2) NOT NULL
             );
@@ -341,6 +368,40 @@ public static class DbSeeder
                 "CreatedAt" TEXT NOT NULL
             );
             """);
+
+        // Indexes on FK / hot-filter columns — the EF model auto-creates these, but the
+        // raw-SQL path (used for DBs bootstrapped before a table joined the model) omits
+        // them, leaving GetByUserId / GetApproved / category filters as full scans.
+        // "Подходит каждому": which products each audience card links to. Seeded
+        // empty on purpose — the admin fills it, and a card with no products
+        // renders exactly as before.
+        await db.Database.ExecuteSqlRawAsync("""
+            CREATE TABLE IF NOT EXISTS "AudienceProducts" (
+                "Id" INTEGER NOT NULL CONSTRAINT "PK_AudienceProducts" PRIMARY KEY AUTOINCREMENT,
+                "AudienceKey" TEXT NOT NULL,
+                "ProductId" INTEGER NOT NULL,
+                "SortOrder" INTEGER NOT NULL DEFAULT 0,
+                CONSTRAINT "FK_AudienceProducts_Products_ProductId" FOREIGN KEY ("ProductId")
+                    REFERENCES "Products" ("Id") ON DELETE CASCADE
+            );
+            """);
+        await db.Database.ExecuteSqlRawAsync("""CREATE UNIQUE INDEX IF NOT EXISTS "IX_AudienceProducts_AudienceKey_ProductId" ON "AudienceProducts" ("AudienceKey", "ProductId");""");
+
+        // Markers for one-shot data imports: an import that already ran must not
+        // run again, or content the admin deleted would come back on every boot.
+        await db.Database.ExecuteSqlRawAsync("""
+            CREATE TABLE IF NOT EXISTS "ImportMarkers" (
+                "Key" TEXT NOT NULL CONSTRAINT "PK_ImportMarkers" PRIMARY KEY,
+                "AppliedAt" TEXT NOT NULL
+            );
+            """);
+
+        await db.Database.ExecuteSqlRawAsync("""CREATE INDEX IF NOT EXISTS "IX_Products_Category" ON "Products" ("Category");""");
+        await db.Database.ExecuteSqlRawAsync("""CREATE INDEX IF NOT EXISTS "IX_Reviews_ProductId_IsApproved" ON "Reviews" ("ProductId", "IsApproved");""");
+        await db.Database.ExecuteSqlRawAsync("""CREATE INDEX IF NOT EXISTS "IX_Orders_UserId" ON "Orders" ("UserId");""");
+        await db.Database.ExecuteSqlRawAsync("""CREATE INDEX IF NOT EXISTS "IX_Orders_Status" ON "Orders" ("Status");""");
+        await db.Database.ExecuteSqlRawAsync("""CREATE INDEX IF NOT EXISTS "IX_OrderItems_OrderId" ON "OrderItems" ("OrderId");""");
+        await db.Database.ExecuteSqlRawAsync("""CREATE INDEX IF NOT EXISTS "IX_BonusTransactions_UserId" ON "BonusTransactions" ("UserId");""");
     }
 
     private static async Task EnsureColumnAsync(AppDbContext db, string table, string column, string definition)
@@ -520,6 +581,78 @@ public static class DbSeeder
 
         await db.SaveChangesAsync();
     }
+
+    /// <summary>
+    /// Imports the reviews carried over from the previous WordPress site
+    /// (eco-element10.ru), including the four video reviews.
+    /// Runs exactly once: guarded by a row in ImportMarkers, so reviews the
+    /// admin later deletes are not resurrected on the next restart.
+    /// </summary>
+    private static async Task SeedImportedReviewsAsync(AppDbContext db)
+    {
+        const string marker = "reviews.eco-element10.v1";
+
+        var alreadyApplied = await db.Database
+            .SqlQueryRaw<int>("""SELECT COUNT(*) AS "Value" FROM "ImportMarkers" WHERE "Key" = {0}""", marker)
+            .SingleAsync();
+        if (alreadyApplied > 0)
+            return;
+
+        var assembly = typeof(DbSeeder).Assembly;
+        await using var stream = assembly.GetManifestResourceStream(
+            "EcoElement.Infrastructure.Persistence.Data.imported-reviews.json");
+        if (stream is null)
+            return;
+
+        var imported = await JsonSerializer.DeserializeAsync<List<ImportedReview>>(stream, JsonOptions);
+        if (imported is null or { Count: 0 })
+            return;
+
+        // Existing rows are matched on author + timestamp so a partially applied
+        // import (marker missing, rows present) does not duplicate them.
+        var existing = await db.Reviews
+            .Select(r => new { r.AuthorName, r.CreatedAt })
+            .ToListAsync();
+        var seen = existing
+            .Select(r => $"{r.AuthorName}|{r.CreatedAt:O}")
+            .ToHashSet(StringComparer.Ordinal);
+
+        foreach (var row in imported)
+        {
+            var createdAt = DateTime.SpecifyKind(row.CreatedAt, DateTimeKind.Utc);
+            if (!seen.Add($"{row.AuthorName}|{createdAt:O}"))
+                continue;
+
+            db.Reviews.Add(new Review
+            {
+                AuthorName = row.AuthorName,
+                Text = row.Text,
+                Rating = row.Rating,
+                ProductId = row.ProductId,
+                VideoUrl = row.VideoUrl,
+                IsApproved = true,
+                CreatedAt = createdAt,
+            });
+        }
+
+        await db.SaveChangesAsync();
+        await db.Database.ExecuteSqlRawAsync(
+            """INSERT OR IGNORE INTO "ImportMarkers" ("Key", "AppliedAt") VALUES ({0}, {1})""",
+            marker, DateTime.UtcNow.ToString("O"));
+    }
+
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true,
+    };
+
+    private sealed record ImportedReview(
+        string AuthorName,
+        string Text,
+        int Rating,
+        int? ProductId,
+        DateTime CreatedAt,
+        string? VideoUrl);
 
     private static async Task SeedSiteTextsAsync(AppDbContext db)
     {

@@ -9,6 +9,7 @@ public sealed class Order
     public User? User { get; set; }
     public OrderStatus Status { get; set; } = OrderStatus.Pending;
     public decimal TotalAmount { get; set; }
+    public decimal DeliveryCost { get; set; }
     public string? ShippingAddress { get; set; }
     public string? Phone { get; set; }
     public string? Comment { get; set; }
@@ -16,6 +17,9 @@ public sealed class Order
     public string? GuestEmail { get; set; }
     public decimal BonusUsed { get; set; }
     public decimal BonusEarned { get; set; }
+    public bool AgreePersonalData { get; set; }
+    public bool AgreeOffer { get; set; }
+    public DateTime? ConsentGivenAt { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? UpdatedAt { get; set; }
 

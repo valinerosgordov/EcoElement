@@ -1,3 +1,4 @@
+using EcoElement.Application.Common;
 using EcoElement.Application.Services;
 using EcoElement.Domain.Interfaces;
 using EcoElement.Infrastructure.Auth;
@@ -15,7 +16,7 @@ public static class InfrastructureExtensions
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, string connectionString)
     {
         services.AddDbContext<AppDbContext>(options =>
-            options.UseSqlite(connectionString));
+            options.UseSqlite(connectionString).AddInterceptors(new SqlitePragmaInterceptor()));
 
         services.AddScoped<IProductRepository, ProductRepository>();
         services.AddScoped<IReviewRepository, ReviewRepository>();
@@ -26,6 +27,8 @@ public static class InfrastructureExtensions
         services.AddScoped<ISiteTextRepository, SiteTextRepository>();
         services.AddScoped<IBonusRepository, BonusRepository>();
         services.AddScoped<IBlogArticleRepository, BlogArticleRepository>();
+        services.AddScoped<IAudienceRepository, AudienceRepository>();
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         services.AddScoped<ProductService>();
         services.AddScoped<ReviewService>();
@@ -36,11 +39,23 @@ public static class InfrastructureExtensions
         services.AddScoped<SiteTextService>();
         services.AddScoped<BonusService>();
         services.AddScoped<BlogArticleService>();
+        services.AddScoped<AudienceService>();
         services.AddSingleton<JwtTokenService>();
-        services.AddHttpClient<CdekService>();
-        services.AddHttpClient<BoxberryService>();
-        services.AddHttpClient<YandexDeliveryService>();
-        services.AddHttpClient<BlogArticleParser>();
+
+        // Cap every external HTTP call so one slow provider can't tie up a Kestrel thread
+        // (default HttpClient.Timeout is 100s). Delivery endpoints apply their own budget too.
+        static void ShortTimeout(HttpClient c) => c.Timeout = TimeSpan.FromSeconds(8);
+        services.AddHttpClient<CdekService>(ShortTimeout);
+        services.AddHttpClient<BoxberryService>(ShortTimeout);
+        services.AddHttpClient<YandexDeliveryService>(ShortTimeout);
+        services.AddScoped<DalliService>();
+        // Blog import fetches attacker-influenced (admin-supplied) URLs — bound time + body
+        // size and disable auto-redirect so a redirect can't bypass the SSRF host check.
+        services.AddHttpClient<BlogArticleParser>(c =>
+        {
+            c.Timeout = TimeSpan.FromSeconds(10);
+            c.MaxResponseContentBufferSize = 5 * 1024 * 1024;
+        }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 
         return services;
     }

@@ -1,103 +1,87 @@
-import { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { ProductCard } from '../components/ui/ProductCard';
-import { StaggerContainer } from '../components/shared/StaggerContainer';
-import { staggerItem } from '../components/shared/staggerVariants';
+import { useState, useEffect, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import type { Product } from '../types';
 import { ProductCategory } from '../types';
 import { api } from '../services/api';
+import { ProductCardV2 } from '../components/product/ProductCardV2';
 
-const tabs = [
-  { label: 'Все', value: null },
-  { label: 'Здоровье', value: ProductCategory.Health },
-  { label: 'Красота', value: ProductCategory.Beauty },
+/** Фильтры каталога — как в макете. Группы собираются по slug/категории товара. */
+const groups: { label: string; match: (p: Product) => boolean }[] = [
+  { label: 'Все',              match: () => true },
+  { label: 'Энтеросорбенты',   match: (p) => p.slug.startsWith('sorbent') },
+  { label: 'Гели и спреи',     match: (p) => p.slug === 'gel-balzam' || p.slug === 'angirin' },
+  { label: 'Косметика',        match: (p) => p.category === ProductCategory.Beauty },
+  { label: 'Здоровое питание', match: (p) => p.slug.startsWith('pastila') || p.slug === 'chaga' },
 ];
 
 export function ProductsPage() {
-  const [activeCategory, setActiveCategory] = useState<ProductCategory | null>(null);
-  const [catalogState, setCatalogState] = useState<{
-    category: ProductCategory | null;
-    products: Product[];
-    error: boolean;
-  }>({ category: null, products: [], error: false });
+  const [active, setActive] = useState(0);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
 
   useEffect(() => {
     let cancelled = false;
-    api.products.getAll(activeCategory ?? undefined)
-      .then((items) => {
-        if (!cancelled) setCatalogState({ category: activeCategory, products: items, error: false });
-      })
-      .catch(() => {
-        if (!cancelled) setCatalogState({ category: activeCategory, products: [], error: true });
-      });
+    api.products.getAll()
+      .then((items) => { if (!cancelled) { setProducts(items); setState('ready'); } })
+      .catch(() => { if (!cancelled) setState('error'); });
+    return () => { cancelled = true; };
+  }, []);
 
-    return () => {
-      cancelled = true;
-    };
-  }, [activeCategory]);
-
-  const loading = catalogState.category !== activeCategory;
-  const products = loading ? [] : catalogState.products;
+  const visible = useMemo(() => products.filter(groups[active].match), [products, active]);
 
   return (
-    <main className="min-h-screen bg-bg">
-      {/* Page hero · light */}
-      <section className="pt-32 pb-12 md:pt-40 md:pb-16 border-b border-line">
-        <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
-          <div className="flex items-center gap-3 mb-4">
-            <span className="text-[11px] font-medium tracking-[0.18em] uppercase text-mint-deep">
-              Каталог
-            </span>
-            <span className="h-px w-10 bg-line-strong" />
-          </div>
-          <h1 className="font-display text-4xl md:text-5xl lg:text-6xl font-bold text-ink leading-[1.05] tracking-tight max-w-3xl">
-            Наша продукция
+    <main className="bg-surface-soft pb-20">
+      <div className="shell pt-8 lg:pt-12">
+        <nav className="t-body">
+          <Link to="/" className="no-underline text-muted hover:text-primary">Главная</Link>
+          <span className="mx-2 text-muted">/</span>
+          <span className="text-subtle">Каталог</span>
+        </nav>
+
+        <div className="mt-10 lg:mt-14">
+          <span className="chip chip-ink">Каталог</span>
+          <h1 className="mt-4 lg:mt-6 m-0" style={{ fontSize: 'clamp(32px, 3.8vw, 72px)' }}>
+            Наши продукты
           </h1>
-          <p className="text-muted text-[16px] mt-5 max-w-xl leading-relaxed">
+          <p className="t-body text-muted mt-5 max-w-[809px]">
             Хитозановые формулы с трансдермальной доставкой активных веществ.
           </p>
         </div>
-      </section>
 
-      {/* Content */}
-      <section className="py-16 md:py-20">
-        <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
-          {/* Tabs */}
-          <div className="flex justify-center gap-2 mb-12">
-            {tabs.map((tab) => (
-              <button
-                key={tab.label}
-                onClick={() => setActiveCategory(tab.value)}
-                className={`relative px-5 py-2.5 text-[12px] font-medium uppercase tracking-[0.12em] rounded-full transition-all duration-200 ${
-                  activeCategory === tab.value
-                    ? 'bg-ink text-white border border-ink'
-                    : 'bg-transparent text-muted border border-line-strong hover:text-ink hover:border-ink'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+        <div className="mt-8 lg:mt-12 flex flex-wrap gap-3">
+          {groups.map((g, i) => (
+            <button
+              key={g.label}
+              type="button"
+              onClick={() => setActive(i)}
+              className={`btn-m h-12 text-[16px] lg:text-[18px] ${
+                i === active ? 'btn-m-primary' : 'bg-white text-muted hover:text-primary'
+              }`}
+              style={i === active ? undefined : { boxShadow: 'inset 0 0 0 1px rgba(46,60,86,.12)' }}
+            >
+              {g.label}
+            </button>
+          ))}
+        </div>
 
-          {loading ? (
-            <div className="text-center py-20 text-muted text-[14px]">Загрузка...</div>
-          ) : (
-            <StaggerContainer className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {products.map((product) => (
-                <motion.div key={product.id} variants={staggerItem}>
-                  <ProductCard product={product} />
-                </motion.div>
+        <div className="mt-10 lg:mt-14">
+          {state === 'loading' && <p className="py-24 text-center t-body text-muted">Загрузка…</p>}
+
+          {state === 'ready' && visible.length > 0 && (
+            <div className="grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {visible.map((product) => (
+                <ProductCardV2 key={product.id} product={product} />
               ))}
-            </StaggerContainer>
+            </div>
           )}
 
-          {!loading && products.length === 0 && (
-            <div className="text-center py-20 text-muted text-[14px]">
-              {catalogState.error ? 'Не удалось загрузить товары' : 'Товары не найдены'}
+          {state !== 'loading' && visible.length === 0 && (
+            <div className="rounded-[24px] border border-line bg-white py-24 text-center t-body text-muted">
+              {state === 'error' ? 'Не удалось загрузить товары' : 'Товары не найдены'}
             </div>
           )}
         </div>
-      </section>
+      </div>
     </main>
   );
 }

@@ -1,99 +1,103 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { AnimatedReveal } from '../shared/AnimatedReveal';
-import { Button } from '../ui/Button';
+import { api, ApiError } from '../../services/api';
+import { useText } from '../../store/useTextsStore';
 
+/** field-m + light variant on the mobile gradient card; `!` beats .field-m (same utilities layer, later in cascade). */
+const fieldCls =
+  'field-m max-lg:bg-white/15! max-lg:border-white/25! max-lg:text-white! max-lg:placeholder:text-white/60!';
+
+/** «Не знаете, какой продукт выбрать?» — текст слева, форма заявки справа (макет). */
 export function ConsultationSection() {
-  const [form, setForm] = useState({ name: '', phone: '' });
+  const t = useText();
+  const [form, setForm] = useState({ name: '', phone: '', message: '' });
+  const [consent, setConsent] = useState(false);
+  const [offer, setOffer] = useState(false);
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    setError('');
     try {
-      await fetch('/api/inquiries', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, message: 'Запрос на консультацию' }),
+      await api.inquiries.submit({
+        name: form.name,
+        phone: form.phone,
+        message: form.message || 'Запрос на консультацию',
       });
       setSent(true);
-    } catch { /* */ }
-    setLoading(false);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Не удалось отправить заявку. Попробуйте позже.');
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const inputCls = "w-full px-4 py-3 rounded-md border border-line-strong bg-surface text-ink text-[14px] placeholder:text-subtle focus:border-mint-deep focus:ring-2 focus:ring-mint-deep/20 outline-none transition-all";
-
   return (
-    <section className="py-16 md:py-24 bg-surface-soft relative overflow-hidden">
-      <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 relative">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-          <AnimatedReveal>
-            <span className="pill-outline">
-              <span className="w-1 h-1 rounded-full bg-mint-deep" />
-              Бесплатная консультация
-            </span>
-            <h2 className="font-display text-3xl md:text-4xl lg:text-5xl font-bold text-ink leading-[1.05] tracking-tight mt-6 mb-5">
-              Не знаете, какой<br />
-              <span className="text-mint-deep">продукт выбрать?</span>
+    <section className="shell mt-14 lg:mt-24">
+      {/* Мобиле — градиентная карточка (mobile-фрейм); на lg+ светлый вариант без заливки */}
+      <div className="relative rounded-[12px] overflow-hidden lg:rounded-none lg:overflow-visible">
+        <div className="grad-card absolute inset-0 lg:hidden" aria-hidden="true" />
+
+        <div className="relative grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 p-6 lg:p-0 lg:px-3 text-white lg:text-ink">
+          {/* Текст */}
+          <div>
+            <span className="chip text-white/75 lg:text-subtle">{t('home.consultation.chip')}</span>
+            <h2 className="mt-4 lg:mt-6 m-0 text-white lg:text-ink" style={{ fontSize: 'clamp(32px, 3.8vw, 72px)' }}>
+              Не знаете, какой<br />продукт выбрать?
             </h2>
-            <p className="text-muted text-[15px] leading-relaxed mb-8 max-w-md">
+            <p className="t-body mt-6 max-w-[640px] text-white lg:text-muted">
               Наши специалисты помогут подобрать оптимальный курс с учётом ваших индивидуальных потребностей.
             </p>
+          </div>
 
-            <div className="flex items-center gap-4">
-              <div className="flex -space-x-2">
-                {['НХ', 'АВ', 'СК'].map((initials, i) => (
-                  <div key={i} className="w-10 h-10 rounded-full bg-mint-deep border-2 border-surface-soft flex items-center justify-center text-white text-[11px] font-medium">
-                    {initials}
-                  </div>
-                ))}
-              </div>
-              <div>
-                <p className="text-ink text-[13px] font-medium">Команда специалистов</p>
-                <p className="text-muted text-[12px]">Врачи и учёные</p>
-              </div>
-            </div>
-          </AnimatedReveal>
+          {/* Форма */}
+          <div>
+            <h3 className="t-h3 m-0 text-white lg:text-ink">{t('home.consultation.formTitle')}</h3>
+            <p className="t-body mt-3 text-white lg:text-muted">{t('home.consultation.formSubtitle')}</p>
 
-          <AnimatedReveal delay={0.15}>
-            <div className="bg-surface rounded-2xl p-8 border border-line">
-              {sent ? (
-                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-center py-6">
-                  <div className="w-12 h-12 rounded-full bg-mint-deep/10 mx-auto mb-4 flex items-center justify-center">
-                    <svg className="w-6 h-6 text-mint-deep" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                    </svg>
-                  </div>
-                  <h3 className="font-display text-xl font-semibold text-ink mb-2">Заявка отправлена</h3>
-                  <p className="text-muted text-[14px]">Мы перезвоним вам в ближайшее время.</p>
-                </motion.div>
-              ) : (
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  <div className="mb-6">
-                    <h3 className="font-display text-xl font-semibold text-ink mb-1">Получить консультацию</h3>
-                    <p className="text-muted text-[13px]">Оставьте заявку — мы перезвоним</p>
-                  </div>
-                  <input
-                    type="text" required placeholder="Ваше имя" value={form.name}
-                    onChange={e => setForm({...form, name: e.target.value})}
-                    className={inputCls}
-                  />
-                  <input
-                    type="tel" required placeholder="+7 (999) 123-45-67" value={form.phone}
-                    onChange={e => setForm({...form, phone: e.target.value})}
-                    className={`${inputCls} tabular-nums`}
-                  />
-                  <Button type="submit" variant="primary" size="lg" arrow className="w-full" disabled={loading}>
-                    {loading ? 'Отправка...' : 'Получить консультацию'}
-                  </Button>
-                  <p className="text-subtle text-[11px] text-center">
-                    Нажимая кнопку, вы соглашаетесь с политикой конфиденциальности
-                  </p>
-                </form>
-              )}
-            </div>
-          </AnimatedReveal>
+            {sent ? (
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-8 card-m p-8">
+                <h4 className="t-h4 m-0">{t('home.consultation.successTitle')}</h4>
+                <p className="t-body mt-3">{t('home.consultation.successText')}</p>
+              </motion.div>
+            ) : (
+              <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-3">
+                <input
+                  type="text" required placeholder="Ваше имя" value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  className={fieldCls}
+                />
+                <input
+                  type="tel" required placeholder="+7 (999) 999-99-99" value={form.phone}
+                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                  className={`${fieldCls} tabular-nums`}
+                />
+                <input
+                  type="text" placeholder="Ваш вопрос" value={form.message}
+                  onChange={(e) => setForm({ ...form, message: e.target.value })}
+                  className={fieldCls}
+                />
+
+                <label className="flex gap-3 t-body-sm mt-3 cursor-pointer">
+                  <input type="checkbox" required checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5" />
+                  <span>Я соглашаюсь на обработку персональных данных и с условиями политики конфиденциальности</span>
+                </label>
+                <label className="flex gap-3 t-body-sm cursor-pointer">
+                  <input type="checkbox" required checked={offer} onChange={(e) => setOffer(e.target.checked)} className="mt-0.5" />
+                  <span>Я принимаю условия оферты</span>
+                </label>
+
+                {error && <p className="text-accent max-lg:text-white text-[14px] m-0">{error}</p>}
+
+                <button type="submit" className="btn-m btn-m-primary w-full mt-3" disabled={loading}>
+                  {loading ? 'Отправка…' : 'Получить консультацию'}
+                </button>
+              </form>
+            )}
+          </div>
         </div>
       </div>
     </section>

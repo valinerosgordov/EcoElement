@@ -19,5 +19,12 @@ public static class ContentEndpoints
             var result = await service.GetActivePromotionsAsync(ct);
             return result.Match(Results.Ok, error => Results.Problem(error));
         });
+
+        // Products attached to the "Подходит каждому" cards on the home page.
+        group.MapGet("/audience", async (AudienceService service, CancellationToken ct) =>
+        {
+            var result = await service.GetAllAsync(ct);
+            return result.Match(Results.Ok, error => Results.Problem(error));
+        });
     }
 }

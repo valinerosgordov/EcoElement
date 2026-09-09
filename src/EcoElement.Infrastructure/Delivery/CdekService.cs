@@ -7,11 +7,16 @@ namespace EcoElement.Infrastructure.Delivery;
 
 public sealed class CdekService
 {
+    // The typed HttpClient registers this service as transient, so the OAuth token is
+    // cached statically (shared across instances) with single-flight to avoid a token
+    // fetch on every request and a thundering herd under concurrent checkout.
+    private static string? _token;
+    private static DateTime _tokenExpiry;
+    private static readonly SemaphoreSlim TokenLock = new(1, 1);
+
     private readonly HttpClient _http;
     private readonly string _clientId;
     private readonly string _clientSecret;
-    private string? _token;
-    private DateTime _tokenExpiry;
 
     public CdekService(HttpClient http, IConfiguration config)
     {
@@ -22,20 +27,33 @@ public sealed class CdekService
 
     private async Task EnsureTokenAsync(CancellationToken ct)
     {
-        if (_token is not null && _tokenExpiry > DateTime.UtcNow.AddMinutes(-5))
+        // Refresh 5 minutes BEFORE expiry (not 5 minutes after — the old condition let an
+        // already-expired token through).
+        if (_token is not null && _tokenExpiry > DateTime.UtcNow.AddMinutes(5))
             return;
 
-        var form = new FormUrlEncodedContent([
-            new("grant_type", "client_credentials"),
-            new("client_id", _clientId),
-            new("client_secret", _clientSecret),
-        ]);
+        await TokenLock.WaitAsync(ct);
+        try
+        {
+            if (_token is not null && _tokenExpiry > DateTime.UtcNow.AddMinutes(5))
+                return;
 
-        var resp = await _http.PostAsync("https://api.cdek.ru/v2/oauth/token", form, ct);
-        resp.EnsureSuccessStatusCode();
-        var json = await resp.Content.ReadFromJsonAsync<JsonElement>(ct);
-        _token = json.GetProperty("access_token").GetString();
-        _tokenExpiry = DateTime.UtcNow.AddSeconds(json.GetProperty("expires_in").GetInt32());
+            var form = new FormUrlEncodedContent([
+                new("grant_type", "client_credentials"),
+                new("client_id", _clientId),
+                new("client_secret", _clientSecret),
+            ]);
+
+            var resp = await _http.PostAsync("https://api.cdek.ru/v2/oauth/token", form, ct);
+            resp.EnsureSuccessStatusCode();
+            var json = await resp.Content.ReadFromJsonAsync<JsonElement>(ct);
+            _token = json.GetProperty("access_token").GetString();
+            _tokenExpiry = DateTime.UtcNow.AddSeconds(json.GetProperty("expires_in").GetInt32());
+        }
+        finally
+        {
+            TokenLock.Release();
+        }
     }
 
     public async Task<List<DeliveryOptionDto>> CalculateAsync(string cityName, decimal weightKg, CancellationToken ct = default)

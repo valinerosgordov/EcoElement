@@ -1,48 +1,42 @@
-using System.Text.RegularExpressions;
+using GanssSanitizer = Ganss.Xss.HtmlSanitizer;
 
 namespace EcoElement.Application.Common;
 
-public static partial class HtmlSanitizer
+/// <summary>
+/// Sanitizes untrusted / imported HTML before it is stored and rendered via
+/// dangerouslySetInnerHTML. Backed by AngleSharp (Ganss.Xss.HtmlSanitizer) — a real
+/// DOM-based sanitizer — instead of regex, which was defeated by slash-obfuscated
+/// tags such as &lt;img/src=x/onerror=...&gt; (stored XSS).
+/// </summary>
+public static class HtmlSanitizer
 {
-    private static readonly HashSet<string> AllowedTags = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly string[] AllowedTags =
+        ["p", "h2", "h3", "h4", "ul", "ol", "li", "blockquote", "strong", "em", "b", "i", "br"];
+
+    private static readonly GanssSanitizer Sanitizer = CreateSanitizer();
+
+    private static GanssSanitizer CreateSanitizer()
     {
-        "p", "h2", "h3", "h4", "ul", "ol", "li", "blockquote", "strong", "em", "b", "i", "br",
-    };
-
-    [GeneratedRegex(@"<!--.*?-->", RegexOptions.Singleline)]
-    private static partial Regex CommentsRegex();
-
-    [GeneratedRegex(@"<script\b[^<]*(?:(?!</script>)<[^<]*)*</script>", RegexOptions.Singleline | RegexOptions.IgnoreCase)]
-    private static partial Regex ScriptRegex();
-
-    [GeneratedRegex(@"<style\b[^<]*(?:(?!</style>)<[^<]*)*</style>", RegexOptions.Singleline | RegexOptions.IgnoreCase)]
-    private static partial Regex StyleRegex();
-
-    [GeneratedRegex(@"</?([a-zA-Z0-9]+)(?:\s[^>]*)?>", RegexOptions.IgnoreCase)]
-    private static partial Regex TagRegex();
+        // Start from an empty allow-list and permit only the formatting tags the blog
+        // needs — no attributes, no CSS, no URI schemes, so no event handlers,
+        // javascript:/data: URIs, styles or scripts can survive.
+        var sanitizer = new GanssSanitizer();
+        sanitizer.AllowedTags.Clear();
+        foreach (var tag in AllowedTags)
+            sanitizer.AllowedTags.Add(tag);
+        sanitizer.AllowedAttributes.Clear();
+        sanitizer.AllowedCssProperties.Clear();
+        sanitizer.AllowedSchemes.Clear();
+        sanitizer.AllowedAtRules.Clear();
+        return sanitizer;
+    }
 
     public static string? Sanitize(string? html)
     {
         if (string.IsNullOrWhiteSpace(html))
             return null;
 
-        var cleaned = CommentsRegex().Replace(html, "");
-        cleaned = ScriptRegex().Replace(cleaned, "");
-        cleaned = StyleRegex().Replace(cleaned, "");
-
-        cleaned = TagRegex().Replace(cleaned, match =>
-        {
-            var tag = match.Groups[1].Value;
-            if (!AllowedTags.Contains(tag))
-                return "";
-
-            return match.Value.StartsWith("</", StringComparison.Ordinal)
-                ? $"</{tag.ToLowerInvariant()}>"
-                : tag.Equals("br", StringComparison.OrdinalIgnoreCase)
-                    ? "<br>"
-                    : $"<{tag.ToLowerInvariant()}>";
-        });
-
-        return cleaned.Trim();
+        var cleaned = Sanitizer.Sanitize(html).Trim();
+        return cleaned.Length == 0 ? null : cleaned;
     }
 }

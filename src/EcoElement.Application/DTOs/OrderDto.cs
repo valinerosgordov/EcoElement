@@ -7,6 +7,7 @@ public sealed record OrderDto
     public int Id { get; init; }
     public required string Status { get; init; }
     public decimal TotalAmount { get; init; }
+    public decimal DeliveryCost { get; init; }
     public string? ShippingAddress { get; init; }
     public string? Phone { get; init; }
     public string? Comment { get; init; }
@@ -30,6 +31,9 @@ public sealed record CreateOrderDto
     public required string Phone { get; init; }
     public string? Comment { get; init; }
     public decimal BonusToSpend { get; init; }
+    public decimal DeliveryCost { get; init; }
+    public bool AgreePersonalData { get; init; }
+    public bool AgreeOffer { get; init; }
     public required List<CreateOrderItemDto> Items { get; init; }
 }
 
@@ -40,6 +44,9 @@ public sealed record CreateGuestOrderDto
     public string? Email { get; init; }
     public required string ShippingAddress { get; init; }
     public string? Comment { get; init; }
+    public decimal DeliveryCost { get; init; }
+    public bool AgreePersonalData { get; init; }
+    public bool AgreeOffer { get; init; }
     public required List<CreateOrderItemDto> Items { get; init; }
 }
 

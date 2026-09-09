@@ -1,0 +1,7 @@
+<Project>
+  <!-- Lock transitive NuGet versions (packages.lock.json committed) so restores are
+       reproducible and resistant to dependency-confusion / silent version drift. -->
+  <PropertyGroup>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+</Project>

@@ -1,57 +1,57 @@
-﻿@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;700&family=Outfit:wght@300;400;500;700;900&display=swap');
+﻿@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;700&display=swap');
 @import "tailwindcss";
 
 @theme {
-  /* ── Biotech · pale blue · sci-fi precision ── */
+  /* ── EcoElement brand v3 · значения сняты с макета дизайнера (.fig) ── */
 
   /* Surfaces */
-  --color-bg:           #FFFFFF;
+  --color-bg:           #FAFBFF;
   --color-surface:      #FFFFFF;
-  --color-surface-soft: #F5F8FF;
-  --color-surface-tint: #EBF0FA;
+  --color-surface-soft: #FAFBFF;
+  --color-surface-tint: #E9F0FA;
 
   /* Text */
-  --color-ink:    #0D1F3C;
-  --color-muted:  #3A5278;
-  --color-subtle: #6A87AE;
+  --color-ink:    #2E3C56;   /* заголовки */
+  --color-muted:  #3F4F6A;   /* основной текст макета */
+  --color-subtle: #6B7C95;
 
-  /* Brand accent · steel blue */
-  --color-accent:       #ADC9D6;
-  --color-accent-deep:  #7AAAB8;
-  --color-accent-dark:  #4D8599;
+  /* Brand · red (logo, prices, primary CTA) */
+  --color-accent:       #A10000;
+  --color-accent-deep:  #8F0000;
+  --color-accent-dark:  #8F0000;
 
-  /* Coral · CTA warm pop */
-  --color-coral:        #E8B4BC;
-  --color-coral-deep:   #D4909A;
+  /* Secondary · interactive blue (links, tabs, selected states) */
+  --color-coral:        #5F7BFF;
+  --color-coral-deep:   #4F6AE0;
 
   /* Lines / hairline borders */
-  --color-line:          rgba(44, 62, 80, 0.08);
-  --color-line-strong:   rgba(44, 62, 80, 0.16);
-  --color-line-strongest:rgba(44, 62, 80, 0.40);
+  --color-line:          rgba(46, 60, 86, 0.10);
+  --color-line-strong:   rgba(46, 60, 86, 0.18);
+  --color-line-strongest:rgba(46, 60, 86, 0.42);
 
   /* Semantic */
-  --color-success: #3D7A6D;
+  --color-success: #2F8F6B;
   --color-warning: #C97D3F;
-  --color-danger:  #B94545;
+  --color-danger:  #B00000;
 
-  /* ── Legacy aliases for soft migration ── */
-  --color-primary:       #ADC9D6;
-  --color-primary-light: #C8DDE8;
-  --color-primary-dark:  #7AAAB8;
-  --color-mint:          #ADC9D6;
-  --color-mint-deep:     #4D8599;
-  --color-mint-darker:   #2C3E50;
-  --color-border:        rgba(44, 62, 80, 0.08);
-  --color-border-dark:   rgba(44, 62, 80, 0.16);
-  --color-charcoal:      #0D1F3C;
-  --color-warm:          #E8B4BC;
-  --color-gold:          #E8B4BC;
+  /* ── Interactive-blue family (was "mint") ── */
+  --color-primary:       #5F7BFF;
+  --color-primary-light: #A9BBFF;
+  --color-primary-dark:  #4F6AE0;
+  --color-mint:          #5F7BFF;
+  --color-mint-deep:     #4F6AE0;
+  --color-mint-darker:   #2E3C56;
+  --color-border:        rgba(46, 60, 86, 0.10);
+  --color-border-dark:   rgba(46, 60, 86, 0.18);
+  --color-charcoal:      #2E3C56;
+  --color-warm:          #B00000;
+  --color-gold:          #B00000;
 
-  /* Fonts */
-  --font-display: 'Space Grotesk', 'Inter Tight', system-ui, sans-serif;
-  --font-heading:  'Space Grotesk', system-ui, sans-serif;
-  --font-body:     'Outfit', system-ui, sans-serif;
-  --font-mono:     'Courier New', monospace;
+  /* Fonts · Manrope headings, Inter body */
+  --font-display: 'Manrope', 'Inter', system-ui, sans-serif;
+  --font-heading:  'Manrope', 'Inter', system-ui, sans-serif;
+  --font-body:     'Inter', system-ui, sans-serif;
+  --font-mono:     'Roboto Mono', 'Courier New', monospace;
 
   /* Shadows */
   --shadow-card:     0 0 0 1px rgba(44, 62, 80, 0.06);
@@ -59,19 +59,24 @@
   --shadow-elevated: 0 40px 100px -20px rgba(44, 62, 80, 0.14);
 
 
-  /* ── Legacy palette aliases (from old TW v3 design — keep for compat) ── */
-  --color-warm-gray:    #3A5278;   /* = muted */
-  --color-sage:         #4D8599;   /* = accent-dark */
-  --color-sage-dark:    #2C3E50;   /* = ink */
-  --color-forest:       #0D1F3C;   /* = ink */
-  --color-forest-dark:  #091526;
-  --color-deep-green:   #4D8599;
-  --color-offwhite:     #F5F8FF;   /* = surface-soft */
-  --color-cream:        #F5F8FF;   /* = surface-soft */
+  /* ── Legacy palette aliases (remapped to brand v2) ── */
+  --color-warm-gray:    #5B5B5B;   /* = muted */
+  --color-sage:         #4F6AE0;   /* = interactive blue */
+  --color-sage-dark:    #2E3C56;   /* = ink */
+  --color-forest:       #2E3C56;   /* = ink */
+  --color-forest-dark:  #1C2740;
+  --color-deep-green:   #4F6AE0;
+  --color-offwhite:     #FAFBFF;   /* = surface-soft */
+  --color-cream:        #FAFBFF;   /* = surface-soft */
   --color-light-gray:   #FFFFFF;   /* = bg */
-  --color-accent-light: #C8DDE8;   /* = primary-light */
-  --color-gradient-green: #4D8599;
+  --color-accent-light: #A9BBFF;   /* = primary-light (blue) */
+  --color-gradient-green: #4F6AE0;
   --color-base:         #FFFFFF;
+
+  /* ── Макет: сетка и радиусы ── */
+  --spacing-shell: 12px;      /* внешние поля страницы (1920 → блок 1896) */
+  --radius-block: 24px;       /* большие блок-секции */
+  --radius-ctl:   12px;       /* кнопки, карточки, поля */
 
   /* Animations */
   --animate-fade-in:  fade-in 0.6s cubic-bezier(.22,1,.36,1) both;
@@ -122,11 +127,11 @@
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-display);
     color: var(--color-ink);
-    font-weight: 300;
-    line-height: 1.0;
-    letter-spacing: -0.03em;
+    font-weight: 600;          /* макет: Manrope SemiBold */
+    line-height: 0.9;
+    letter-spacing: 0;
   }
-  p { line-height: 1.75; color: var(--color-muted); }
+  p { line-height: 1.35; color: var(--color-muted); }
   a {
     color: var(--color-ink);
     text-decoration: none;
@@ -147,6 +152,127 @@
 
 /* ── Utilities ── */
 @layer utilities {
+
+  /* ══ Макет v3 · примитивы ══════════════════════════════════════════
+     Все размеры сняты с .fig: страница 1920, поля 12, блок 1896,
+     внутренний паддинг 48, радиусы 24 (блок) / 12 (контрол) / 999 (чип). */
+
+  .shell {
+    max-width: 1920px;
+    margin-inline: auto;
+    padding-inline: 12px;
+  }
+
+  /* Большая блок-секция со скруглением и обрезкой содержимого */
+  .block-card {
+    border-radius: var(--radius-block);
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Внутренние отступы блока: 48px на десктопе, меньше на мобиле */
+  .block-pad { padding: clamp(20px, 3vw, 48px); }
+
+  /* Градиенты макета */
+  .grad-hero {
+    background: linear-gradient(97deg, #78A6E0 0%, #7DB9E8 48%, #9C92E8 100%);
+  }
+  .grad-deep {
+    background: linear-gradient(90deg, rgba(40,90,180,.80) 0%, rgba(110,100,220,.95) 100%);
+  }
+  .grad-deep-diag {
+    background: linear-gradient(155deg, rgba(110,100,220,.90) 0%, rgba(40,90,180,.70) 100%);
+  }
+  .grad-card {
+    background: linear-gradient(135deg, #78A6E0 0%, #7DB9E8 40%, #9C92E8 100%);
+  }
+
+  /* Типографика макета */
+  .t-hero    { font-family: var(--font-display); font-weight: 600; line-height: .9;
+               font-size: clamp(38px, 5vw, 96px); letter-spacing: 0; }
+  .t-hero-sub{ font-family: var(--font-display); font-weight: 600; line-height: .9;
+               font-size: clamp(26px, 3.1vw, 60px); letter-spacing: 0; }
+  .t-h2      { font-family: var(--font-display); font-weight: 600; line-height: .9;
+               font-size: clamp(30px, 2.5vw, 48px); letter-spacing: 0; }
+  .t-h3      { font-family: var(--font-display); font-weight: 600; line-height: 1;
+               font-size: clamp(22px, 1.7vw, 32px); letter-spacing: 0; }
+  .t-h4      { font-family: var(--font-display); font-weight: 600; line-height: 1;
+               font-size: clamp(18px, 1.25vw, 24px); letter-spacing: 0; }
+  .t-num     { font-family: var(--font-display); font-weight: 400; line-height: .9;
+               font-size: clamp(30px, 2.5vw, 48px); }
+  /* цвет не задаём — наследуется от контейнера (на градиенте текст белый) */
+  .t-body    { font-family: var(--font-body); font-size: clamp(15px, 1.05vw, 18px);
+               line-height: 1.35; }
+  .t-body-lg { font-family: var(--font-body); font-size: clamp(16px, 1.25vw, 24px);
+               line-height: 1.35; }
+  .t-body-sm { font-family: var(--font-body); font-size: clamp(13px, .9vw, 15px);
+               line-height: 1.35; }
+
+  /* Чип-метка секции (обводка, pill) */
+  .chip {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 16px; border-radius: 999px;
+    border: 1px solid currentColor;
+    font-family: var(--font-body); font-size: 14px; line-height: 1;
+    white-space: nowrap;
+  }
+  .chip-ink   { color: var(--color-subtle); }
+  .chip-light { color: rgba(255,255,255,.75); }
+
+  /* Кнопки макета */
+  .btn-m {
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    border-radius: var(--radius-ctl);
+    padding: 12px 24px;
+    font-family: var(--font-body); font-weight: 400;
+    font-size: clamp(15px, 1.1vw, 22px); line-height: 1.35;
+    border: none; cursor: pointer; text-decoration: none;
+    transition: background .25s, color .25s, border-color .25s, transform .15s;
+  }
+  .btn-m:active { transform: scale(.985); }
+  .btn-m-primary { background: var(--color-primary); color: #fff; }
+  .btn-m-primary:hover { background: var(--color-primary-dark); color: #fff; }
+  .btn-m-red     { background: var(--color-accent); color: #fff; }
+  .btn-m-red:hover { background: var(--color-accent-deep); color: #fff; }
+  .btn-m-outline {
+    background: transparent; color: var(--color-primary);
+    box-shadow: inset 0 0 0 1px var(--color-primary);
+  }
+  .btn-m-outline:hover { background: rgba(95,123,255,.08); color: var(--color-primary); }
+  .btn-m-white   { background: #fff; color: var(--color-ink); }
+  .btn-m-white:hover { background: #fff; color: var(--color-primary); }
+  .btn-m-sm { padding: 9px 18px; font-size: 15px; }
+
+  /* Карточка на светлом фоне (товар, отзыв, статья) */
+  .card-m {
+    background: #fff;
+    border: 1px solid rgba(46,60,86,.10);
+    border-radius: var(--radius-ctl);
+    transition: border-color .25s, box-shadow .25s, transform .25s;
+  }
+  .card-m:hover {
+    border-color: rgba(95,123,255,.45);
+    box-shadow: 0 18px 40px -24px rgba(46,60,86,.35);
+  }
+
+  /* Поле формы на светлом / на градиенте */
+  .field-m {
+    width: 100%;
+    border-radius: var(--radius-ctl);
+    border: 1px solid rgba(46,60,86,.14);
+    background: #fff;
+    padding: 14px 18px;
+    font-size: 16px; line-height: 1.35;
+    color: var(--color-ink);
+  }
+  .field-m::placeholder { color: var(--color-subtle); }
+  .field-m-light {
+    border-color: rgba(255,255,255,.45);
+    background: rgba(255,255,255,.10);
+    color: #fff;
+  }
+  .field-m-light::placeholder { color: rgba(255,255,255,.7); }
+
 
   /* ── Grid dot background ── */
   .grid-bg {
@@ -260,6 +386,23 @@
     font-size: 1.25rem;
     line-height: 1.45;
   }
+
+  /* ── Article content · v2 (text on #FAFBFF, no card) ── */
+  .article-content-v2 p,
+  .article-content-v2 li {
+    color: #3F4F6A;
+    font-size: 17px;
+    line-height: 1.5;
+  }
+  .article-content-v2 h2,
+  .article-content-v2 h3,
+  .article-content-v2 h4 {
+    color: #3F4F6A;
+    font-weight: 600;
+  }
+  .article-content-v2 h2 { font-size: 2rem; }
+  .article-content-v2 h3 { font-size: 1.6rem; }
+  .article-content-v2 blockquote { border-left-color: var(--color-coral); }
 
   /* ── Card styles ── */
   .card-biotech {
@@ -429,10 +572,6 @@
   .contact-item:hover .contact-icon { background: var(--color-coral) !important; color: #fff !important; }
   .contact-icon { transition: background .3s, color .3s; }
 
-  /* ── ControlBar ── */
-  .ctrl-item { transition: opacity .25s, color .25s; cursor: pointer; }
-  .ctrl-item:hover { opacity: 1 !important; }
-
   /* ── Link underline hover ── */
   .link-hover-underline { position: relative; }
   .link-hover-underline::after {
@@ -561,15 +700,9 @@
   .animate-hud-ring, .animate-marquee { animation: none; }
 }
 
-/* ── Mobile bottom bar offset ── */
+/* ── Safe-area на мобилке ── */
 @media (max-width: 1023px) {
-  body {
-    padding-bottom: env(safe-area-inset-bottom, 0px);
-  }
-  main, .page-content {
-    padding-bottom: 80px;
-  }
-  /* PageTransition.tsx обеспечивает pb-20 на мобилке */
+  body { padding-bottom: env(safe-area-inset-bottom, 0px); }
 }
 
 /* ── Typography mobile scale ── */
@@ -578,6 +711,10 @@
   .font-display { letter-spacing: -0.025em; }
 }
 
-/* ── Prevent overflow ── */
-img, video, canvas { max-width: 100%; height: auto; }
+/* ── Prevent overflow ──
+   ВАЖНО: держать внутри @layer base — нелейерное правило переопределяло бы
+   все tailwind-классы высоты (h-*) на картинках (unlayered CSS > @layer utilities). */
+@layer base {
+  img, video, canvas { max-width: 100%; height: auto; }
+}
 .overflow-x-hidden { overflow-x: hidden; }

@@ -1,0 +1,14 @@
+[Unit]
+Description=EcoElement — SQLite + uploads backup
+Documentation=file:///opt/eco/deploy/README.md
+# The API keeps running during the backup (online-backup API), so no Requires/After
+# on eco-api.service — a backup must also work while the site is down for repair.
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/eco-backup.env
+ExecStart=/usr/local/bin/eco-backup
+Nice=10
+IOSchedulingClass=idle
+PrivateTmp=true
+NoNewPrivileges=true

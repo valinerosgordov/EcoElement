@@ -1,6 +1,6 @@
 ﻿import { Routes, Route, useLocation } from 'react-router-dom';
 import { AnimatePresence, MotionConfig } from 'framer-motion';
-import { useEffect } from 'react';
+import { useEffect, lazy, Suspense } from 'react';
 import { ReactLenis } from 'lenis/react';
 import { Header } from './components/layout/Header';
 import { Footer } from './components/layout/Footer';
@@ -19,12 +19,16 @@ import { ReviewsPage } from './pages/ReviewsPage';
 import { DeliveryPage } from './pages/DeliveryPage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
-import { CabinetPage } from './pages/CabinetPage';
-import { CheckoutPage } from './pages/CheckoutPage';
 import { OrderSuccessPage } from './pages/OrderSuccessPage';
-import { AdminPage } from './pages/AdminPage';
+import { CartPage } from './pages/CartPage';
+import { LegalPage } from './pages/LegalPage';
 import { NotFoundPage } from './pages/NotFoundPage';
-import { ControlBar } from './components/layout/ControlBar';
+
+// Heavy / rarely-first-hit routes are code-split so the homepage bundle stays small
+// (the Admin panel + checkout + cabinet no longer ship in the initial chunk).
+const CheckoutPage = lazy(() => import('./pages/CheckoutPage').then(m => ({ default: m.CheckoutPage })));
+const CabinetPage = lazy(() => import('./pages/CabinetPage').then(m => ({ default: m.CabinetPage })));
+const AdminPage = lazy(() => import('./pages/AdminPage').then(m => ({ default: m.AdminPage })));
 import { useAuthStore } from './store/useAuthStore';
 import { useTextsStore } from './store/useTextsStore';
 
@@ -42,7 +46,6 @@ export default function App() {
   useEffect(() => { loadUser(); loadTexts(); }, [loadUser, loadTexts]);
 
   const isAdmin = location.pathname.startsWith('/admin');
-  const hideControlBar = ['/admin', '/checkout', '/cabinet', '/order-success', '/login', '/register'].some(p => location.pathname.startsWith(p));
 
   return (
     <MotionConfig reducedMotion="never">
@@ -54,6 +57,7 @@ export default function App() {
         <CartSidebar />
         <AnimatePresence mode="wait">
           <PageTransition key={location.pathname}>
+            <Suspense fallback={<div className="min-h-screen" />}>
             <Routes location={location}>
               <Route path="/" element={<HomePage />} />
               <Route path="/products" element={<ProductsPage />} />
@@ -67,15 +71,17 @@ export default function App() {
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
               <Route path="/cabinet" element={<CabinetPage />} />
+              <Route path="/cart" element={<CartPage />} />
               <Route path="/checkout" element={<CheckoutPage />} />
               <Route path="/order-success" element={<OrderSuccessPage />} />
               <Route path="/admin" element={<AdminPage />} />
+              <Route path="/legal/:doc" element={<LegalPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
+            </Suspense>
             {!isAdmin && <Footer />}
           </PageTransition>
         </AnimatePresence>
-        {!hideControlBar && <ControlBar />}
       </ReactLenis>
     </MotionConfig>
   );

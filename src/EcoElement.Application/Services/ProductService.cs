@@ -29,8 +29,9 @@ public sealed class ProductService(IProductRepository repository)
 
         var dto = new ProductDto(
             product.Id, product.Name, product.Slug, product.ShortDescription,
-            product.Description, product.Category, product.Ingredients,
-            product.UsageInstructions, product.ImageUrls, product.Price, product.IsAvailable
+            product.Description, product.Category, product.ActionDescription,
+            product.Indications, product.Ingredients, product.UsageInstructions,
+            product.ImageUrls, product.Price, product.IsAvailable
         );
 
         return Result<ProductDto>.Success(dto);

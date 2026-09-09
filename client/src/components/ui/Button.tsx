@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 interface Props {
-  variant?: 'primary' | 'secondary' | 'outline' | 'ghost';
+  variant?: 'primary' | 'secondary' | 'dark' | 'outline' | 'ghost';
   size?: 'sm' | 'md' | 'lg';
   children: ReactNode;
   className?: string;
@@ -12,8 +12,10 @@ interface Props {
 }
 
 const variants = {
-  primary: 'bg-ink text-white border border-ink hover:bg-mint-darker hover:border-mint-darker',
-  secondary: 'bg-mint-deep text-white border border-mint-deep hover:bg-ink hover:border-ink',
+  // primary = red brand CTA; secondary = interactive blue; dark = navy pill (ex-primary)
+  primary: 'bg-accent text-white border border-accent hover:bg-accent-deep hover:border-accent-deep',
+  secondary: 'bg-mint-deep text-white border border-mint-deep hover:bg-mint-darker hover:border-mint-darker',
+  dark: 'bg-ink text-white border border-ink hover:bg-mint-darker hover:border-mint-darker',
   outline: 'bg-transparent text-ink border border-line-strongest hover:border-ink hover:bg-ink/5',
   ghost: 'bg-transparent text-ink border border-transparent hover:bg-ink/5',
 };

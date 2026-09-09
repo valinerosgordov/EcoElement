@@ -16,6 +16,7 @@ public sealed class OrderRepository(AppDbContext db) : IOrderRepository
 
     public Task<List<Order>> GetByUserIdAsync(int userId, CancellationToken ct = default) =>
         db.Orders
+            .AsNoTracking()
             .Include(o => o.Items)
             .Where(o => o.UserId == userId)
             .OrderByDescending(o => o.CreatedAt)
@@ -24,6 +25,7 @@ public sealed class OrderRepository(AppDbContext db) : IOrderRepository
     public Task<List<Order>> GetAllAsync(OrderStatus? status = null, CancellationToken ct = default)
     {
         var query = db.Orders
+            .AsNoTracking()
             .Include(o => o.Items)
             .Include(o => o.User)
             .AsQueryable();

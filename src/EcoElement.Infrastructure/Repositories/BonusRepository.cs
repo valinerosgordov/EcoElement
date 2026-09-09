@@ -9,6 +9,7 @@ public sealed class BonusRepository(AppDbContext db) : IBonusRepository
 {
     public Task<List<BonusTransaction>> GetByUserAsync(int userId, int limit = 50, CancellationToken ct = default) =>
         db.BonusTransactions
+            .AsNoTracking()
             .Where(t => t.UserId == userId)
             .OrderByDescending(t => t.CreatedAt)
             .Take(limit)

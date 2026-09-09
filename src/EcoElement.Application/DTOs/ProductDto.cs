@@ -9,6 +9,8 @@ public sealed record ProductDto(
     string? ShortDescription,
     string Description,
     ProductCategory Category,
+    string? ActionDescription,
+    string? Indications,
     string? Ingredients,
     string? UsageInstructions,
     List<string> ImageUrls,

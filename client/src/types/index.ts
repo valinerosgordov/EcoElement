@@ -5,6 +5,8 @@ export interface Product {
   shortDescription: string;
   description: string;
   category: ProductCategory;
+  actionDescription?: string | null;
+  indications?: string | null;
   ingredients: string;
   usageInstructions: string;
   imageUrls: string[];
@@ -95,6 +97,8 @@ export interface Review {
   productId: number | null;
   isApproved?: boolean;
   createdAt: string;
+  /** Video review carried over from the previous site; null for text reviews. */
+  videoUrl?: string | null;
 }
 
 export interface ReviewFormData {
@@ -185,6 +189,9 @@ export interface CreateOrderData {
   phone: string;
   comment?: string;
   bonusToSpend?: number;
+  deliveryCost?: number;
+  agreePersonalData?: boolean;
+  agreeOffer?: boolean;
   items: { productId: number; quantity: number }[];
 }
 
@@ -194,6 +201,9 @@ export interface CreateGuestOrderData {
   email?: string;
   shippingAddress: string;
   comment?: string;
+  deliveryCost?: number;
+  agreePersonalData?: boolean;
+  agreeOffer?: boolean;
   items: { productId: number; quantity: number }[];
 }
 
@@ -232,4 +242,10 @@ export interface DeliveryPoint {
 export interface CartItem {
   product: Product;
   quantity: number;
+}
+
+/** Карточка аудитории «Подходит каждому» с товарами, которые выбрал администратор. */
+export interface AudienceCard {
+  audienceKey: string;
+  products: Product[];
 }

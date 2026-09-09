@@ -72,9 +72,11 @@ public sealed class YandexDeliveryService
                 });
             }
         }
-        catch
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            // Yandex API may not be available or return unexpected format
+            // Rethrow so the endpoint's SafeCalculateAsync logs this provider's failure
+            // instead of silently returning zero options (which hid a broken integration).
+            throw new HttpRequestException($"Yandex delivery calculation failed: {ex.Message}", ex);
         }
 
         return results;

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import type { Product } from '../../types';
@@ -9,6 +10,7 @@ interface Props { product: Product; }
 export function ProductCard({ product }: Props) {
   const addItem = useCartStore((s) => s.addItem);
   const isHealth = product.category === ProductCategory.Health;
+  const [imageFailed, setImageFailed] = useState(false);
 
   return (
     <motion.div
@@ -18,10 +20,11 @@ export function ProductCard({ product }: Props) {
     >
       <Link to={`/products/${product.slug}`} className="block no-underline">
         <div className="aspect-square bg-surface-soft overflow-hidden relative">
-          {product.imageUrls[0] ? (
+          {product.imageUrls[0] && !imageFailed ? (
             <img
               src={product.imageUrls[0]}
               alt={product.name}
+              onError={() => setImageFailed(true)}
               className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
               loading="lazy"
             />

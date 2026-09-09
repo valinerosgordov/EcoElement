@@ -1,6 +1,6 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { Activity, ShoppingBag } from 'lucide-react';
+import { Activity, Minus, Plus, ShoppingBag, X } from 'lucide-react';
 import { useCartStore } from '../../store/useCartStore';
 
 export function CartSidebar() {
@@ -16,49 +16,38 @@ export function CartSidebar() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={closeCart}
-            style={{ position: 'fixed', inset: 0, background: 'rgba(235,245,249,.65)', backdropFilter: 'blur(10px)', zIndex: 50 }}
+            className="fixed inset-0 z-50 bg-[rgba(46,60,86,.35)] backdrop-blur-sm"
           />
           <motion.div
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 26, stiffness: 200 }}
-            style={{
-              position: 'fixed', right: 0, top: 0,
-              height: '100%', width: '100%', maxWidth: 460,
-              background: '#fff',
-              boxShadow: '-40px 0 120px rgba(44,62,80,.08)',
-              zIndex: 50,
-              display: 'flex', flexDirection: 'column',
-            }}
+            className="fixed right-0 top-0 z-50 flex h-full w-full max-w-[460px] flex-col bg-white shadow-[-40px_0_120px_rgba(44,62,80,.08)]"
           >
             {/* Header */}
-            <div style={{ padding: '32px 36px', borderBottom: '1px solid var(--color-line)', display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+            <div className="flex items-start justify-between border-b border-line px-6 py-6 sm:px-8">
               <div>
-                <div style={{ fontSize: 9, fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.35em', color: 'var(--color-accent-dark)', marginBottom: 6 }}>
-                  Cart_Module
-                </div>
-                <h2 className="font-display" style={{ fontSize: 34, fontWeight: 300, letterSpacing: '-0.02em' }}>
+                <span className="chip chip-ink mb-3">Корзина</span>
+                <h2 className="font-display text-[32px] font-semibold leading-none text-ink sm:text-[36px]">
                   Ваш заказ
                 </h2>
               </div>
               <button
                 onClick={closeCart}
-                style={{ padding: '10px 14px', borderRadius: 14, border: 'none', background: 'var(--color-bg)', cursor: 'pointer', color: 'var(--color-muted)', transition: 'color .2s' }}
+                className="rounded-xl bg-surface-soft p-2.5 text-muted transition-colors hover:text-ink"
                 aria-label="Закрыть"
               >
-                <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                </svg>
+                <X size={18} />
               </button>
             </div>
 
             {/* Items */}
-            <div style={{ flex: 1, overflowY: 'auto', padding: '24px 36px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-6 py-6 sm:px-8">
               {items.length === 0 ? (
-                <div style={{ padding: '60px 0', textAlign: 'center' }}>
-                  <ShoppingBag size={52} style={{ opacity: .1, display: 'block', margin: '0 auto 16px' }} />
-                  <p style={{ opacity: .4, fontWeight: 300, fontSize: 14 }}>
+                <div className="py-16 text-center">
+                  <ShoppingBag size={52} className="mx-auto mb-4 block opacity-10" />
+                  <p className="t-body text-subtle">
                     Корзина пуста. Выберите нужный продукт в каталоге.
                   </p>
                 </div>
@@ -68,45 +57,43 @@ export function CartSidebar() {
                     key={cartItem.product.id}
                     initial={{ opacity: 0, y: 16 }}
                     animate={{ opacity: 1, y: 0 }}
-                    style={{
-                      display: 'flex', gap: 16, alignItems: 'center',
-                      padding: '18px 20px',
-                      border: '1px solid var(--color-line-strong)',
-                      borderRadius: 36,
-                      transition: 'border-color .2s',
-                    }}
+                    className="flex items-center gap-4 rounded-xl border border-line p-3 sm:p-4"
                   >
-                    <div style={{ width: 48, height: 48, borderRadius: 18, background: 'var(--color-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-accent-dark)', flexShrink: 0 }}>
+                    <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface-soft text-subtle sm:h-20 sm:w-20">
                       {cartItem.product.imageUrls?.[0]
-                        ? <img src={cartItem.product.imageUrls[0]} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 18 }} />
-                        : <Activity size={20} />
+                        ? <img src={cartItem.product.imageUrls[0]} alt="" className="h-full w-full rounded-xl object-cover" />
+                        : <Activity size={22} />
                       }
                     </div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div className="font-display" style={{ fontSize: 14, fontWeight: 500, lineHeight: 1.3 }}>{cartItem.product.name}</div>
-                      <div style={{ fontSize: 9, textTransform: 'uppercase', opacity: .28, letterSpacing: '0.2em', marginTop: 2, fontFamily: 'monospace' }}>
-                        {cartItem.product.slug ?? 'ECO-REF'}
+                    <div className="min-w-0 flex-1">
+                      <div className="t-body font-medium leading-tight text-ink">{cartItem.product.name}</div>
+                      <div className="mt-1.5 text-[15px] font-medium text-accent">
+                        {((cartItem.product.price ?? 0) * cartItem.quantity).toLocaleString('ru-RU')} ₽
                       </div>
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <button onClick={() => updateQuantity(cartItem.product.id, cartItem.quantity - 1)}
-                        style={{ width: 28, height: 28, borderRadius: 10, border: '1px solid var(--color-line-strong)', background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, transition: 'border-color .2s' }}
-                      >−</button>
-                      <span style={{ fontSize: 13, fontWeight: 700, width: 22, textAlign: 'center' }}>{cartItem.quantity}</span>
-                      <button onClick={() => updateQuantity(cartItem.product.id, cartItem.quantity + 1)}
-                        style={{ width: 28, height: 28, borderRadius: 10, border: '1px solid var(--color-line-strong)', background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, transition: 'border-color .2s' }}
-                      >+</button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => updateQuantity(cartItem.product.id, cartItem.quantity - 1)}
+                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-line-strong text-ink transition-colors hover:border-primary hover:text-primary"
+                        aria-label="Уменьшить количество"
+                      >
+                        <Minus size={14} />
+                      </button>
+                      <span className="w-6 text-center text-[15px] font-semibold text-ink">{cartItem.quantity}</span>
+                      <button
+                        onClick={() => updateQuantity(cartItem.product.id, cartItem.quantity + 1)}
+                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-line-strong text-ink transition-colors hover:border-primary hover:text-primary"
+                        aria-label="Увеличить количество"
+                      >
+                        <Plus size={14} />
+                      </button>
                     </div>
-                    <div style={{ fontFamily: 'monospace', fontWeight: 700, fontSize: 14, minWidth: 72, textAlign: 'right' }}>
-                      {((cartItem.product.price ?? 0) * cartItem.quantity).toLocaleString('ru-RU')} ₽
-                    </div>
-                    <button onClick={() => removeItem(cartItem.product.id)}
-                      style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--color-subtle)', padding: 4, transition: 'color .2s' }}
+                    <button
+                      onClick={() => removeItem(cartItem.product.id)}
+                      className="p-1 text-subtle transition-colors hover:text-accent"
                       aria-label="Удалить"
                     >
-                      <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                      </svg>
+                      <X size={16} />
                     </button>
                   </motion.div>
                 ))
@@ -115,22 +102,22 @@ export function CartSidebar() {
 
             {/* Footer */}
             {items.length > 0 && (
-              <div style={{ padding: '24px 36px', borderTop: '1px solid var(--color-line)', display: 'flex', flexDirection: 'column', gap: 18 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
-                  <span style={{ fontSize: 9, fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.3em', opacity: .35 }}>Total_Order</span>
-                  <span className="font-mono" style={{ fontSize: 38, fontWeight: 700, letterSpacing: '-0.04em', lineHeight: 1 }}>
+              <div className="flex flex-col gap-4 border-t border-line px-6 py-6 sm:px-8">
+                <div className="flex items-end justify-between">
+                  <span className="t-body text-muted">Итого:</span>
+                  <span className="font-display text-[28px] font-semibold leading-none text-ink sm:text-[32px]">
                     {totalPrice.toLocaleString('ru-RU')} ₽
                   </span>
                 </div>
                 <button
                   onClick={() => { closeCart(); navigate('/checkout'); }}
-                  className="btn-dark"
-                  style={{ width: '100%', padding: '18px', borderRadius: 36, fontSize: 11, letterSpacing: '0.4em', textTransform: 'uppercase', boxShadow: '0 16px 50px rgba(44,62,80,.18)' }}
+                  className="btn-m btn-m-red w-full"
                 >
-                  Перейти к оформлению
+                  Оформить заказ
                 </button>
-                <button onClick={clearCart}
-                  style={{ background: 'transparent', border: 'none', cursor: 'pointer', fontSize: 11, opacity: .35, transition: 'color .2s', color: 'var(--color-ink)' }}
+                <button
+                  onClick={clearCart}
+                  className="self-center text-[13px] text-subtle transition-colors hover:text-ink"
                 >
                   Очистить корзину
                 </button>
