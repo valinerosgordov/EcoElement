@@ -16,7 +16,8 @@ function formatDate(value: string | null) {
 }
 
 function isLecture(article: BlogArticle) {
-  return Boolean(article.videoUrl) || (article.subcategory ?? '').toLowerCase().includes('лекц');
+  const sub = (article.subcategory ?? '').toLowerCase();
+  return Boolean(article.videoUrl) || sub.includes('лекц') || sub.includes('видео');
 }
 
 function isPatent(article: BlogArticle) {
@@ -211,6 +212,13 @@ export function DoctorsPage() {
   }, [state.articles]);
 
   const lectureTotalPages = Math.max(1, Math.ceil(lectures.length / LECTURES_PAGE_SIZE));
+
+  // With no lectures published, the default «Лекции» tab reads as "nothing gets
+  // published here" — open the tab that actually has content instead.
+  const activeTab: DoctorsTab =
+    tab === 'lectures' && lectures.length === 0 && research.length + patents.length > 0
+      ? 'research'
+      : tab;
   const pagedLectures = useMemo(
     () => lectures.slice((lecturePage - 1) * LECTURES_PAGE_SIZE, lecturePage * LECTURES_PAGE_SIZE),
     [lectures, lecturePage],
@@ -255,9 +263,10 @@ export function DoctorsPage() {
                 key={item.key}
                 type="button"
                 onClick={() => setTab(item.key)}
-                className={`btn-m h-12 text-[16px] lg:text-[18px] ${
-                  tab === item.key ? 'btn-m-primary' : 'border border-line bg-white text-muted hover:text-primary'
-                }`}
+                  className={`btn-m h-12 text-[16px] lg:text-[18px] ${
+                    activeTab === item.key ? 'btn-m-primary' : 'border border-line bg-white text-muted hover:text-primary'
+                  }`}
+                  aria-current={activeTab === item.key ? 'true' : undefined}
               >
                 {item.label}
               </button>
@@ -276,7 +285,7 @@ export function DoctorsPage() {
             </div>
           )}
 
-          {!state.loading && !state.error && tab === 'lectures' && (
+          {!state.loading && !state.error && activeTab === 'lectures' && (
             lectures.length > 0 ? (
               <>
                 <div ref={lecturesTopRef} className="scroll-mt-24 space-y-6">
@@ -311,7 +320,7 @@ export function DoctorsPage() {
             )
           )}
 
-          {!state.loading && !state.error && tab === 'research' && (
+          {!state.loading && !state.error && activeTab === 'research' && (
             <>
               <h2 className="font-display text-[26px] font-semibold text-ink md:text-[32px]">
                 Наши исследования
