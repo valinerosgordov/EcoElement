@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { User, LoginData, RegisterData, UpdateProfileData } from '../types';
-import { api } from '../services/api';
+import { api, ApiError, AUTH_SESSION_EXPIRED_EVENT, clearAuthSession } from '../services/api.ts';
 
 interface AuthState {
   user: User | null;
@@ -14,50 +14,68 @@ interface AuthState {
   updateProfile: (data: UpdateProfileData) => Promise<void>;
 }
 
-export const useAuthStore = create<AuthState>((set) => ({
-  user: null,
-  isLoading: true,
-  isAuthenticated: false,
+export const useAuthStore = create<AuthState>((set) => {
+  // Token rotation keeps the same session; login/logout invalidate pending profile loads.
+  let sessionRevision = 0;
 
-  login: async (data) => {
-    const response = await api.auth.login(data);
-    localStorage.setItem('accessToken', response.accessToken);
-    localStorage.setItem('refreshToken', response.refreshToken);
-    set({ user: response.user, isAuthenticated: true });
-  },
+  // Requests outside the store (checkout, cabinet and admin) also expire sessions.
+  function onSessionExpired(): void {
+    sessionRevision += 1;
+    set({ user: null, isAuthenticated: false, isLoading: false });
+  }
 
-  register: async (data) => {
-    const response = await api.auth.register(data);
-    localStorage.setItem('accessToken', response.accessToken);
-    localStorage.setItem('refreshToken', response.refreshToken);
-    set({ user: response.user, isAuthenticated: true });
-  },
+  window.addEventListener(AUTH_SESSION_EXPIRED_EVENT, onSessionExpired);
+  if (import.meta.hot) {
+    import.meta.hot.dispose(() => window.removeEventListener(AUTH_SESSION_EXPIRED_EVENT, onSessionExpired));
+  }
 
-  logout: () => {
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('refreshToken');
-    set({ user: null, isAuthenticated: false });
-  },
+  return {
+    user: null,
+    isLoading: true,
+    isAuthenticated: false,
 
-  loadUser: async () => {
-    const token = localStorage.getItem('accessToken');
-    if (!token) {
-      set({ isLoading: false });
-      return;
-    }
+    login: async (data) => {
+      const response = await api.auth.login(data);
+      sessionRevision += 1;
+      localStorage.setItem('accessToken', response.accessToken);
+      localStorage.setItem('refreshToken', response.refreshToken);
+      set({ user: response.user, isAuthenticated: true, isLoading: false });
+    },
 
-    try {
-      const user = await api.auth.getProfile();
-      set({ user, isAuthenticated: true, isLoading: false });
-    } catch {
-      localStorage.removeItem('accessToken');
-      localStorage.removeItem('refreshToken');
-      set({ user: null, isAuthenticated: false, isLoading: false });
-    }
-  },
+    register: async (data) => {
+      const response = await api.auth.register(data);
+      sessionRevision += 1;
+      localStorage.setItem('accessToken', response.accessToken);
+      localStorage.setItem('refreshToken', response.refreshToken);
+      set({ user: response.user, isAuthenticated: true, isLoading: false });
+    },
 
-  updateProfile: async (data) => {
-    const user = await api.auth.updateProfile(data);
-    set({ user });
-  },
-}));
+    logout: () => {
+      clearAuthSession();
+    },
+
+    loadUser: async () => {
+      const token = localStorage.getItem('accessToken');
+      if (!token) {
+        onSessionExpired();
+        return;
+      }
+
+      const revision = sessionRevision;
+      try {
+        const user = await api.auth.getProfile();
+        if (revision !== sessionRevision) return;
+        set({ user, isAuthenticated: true, isLoading: false });
+      } catch (error) {
+        if (revision !== sessionRevision) return;
+        if (error instanceof ApiError && error.status === 404) clearAuthSession();
+        set({ isLoading: false });
+      }
+    },
+
+    updateProfile: async (data) => {
+      const user = await api.auth.updateProfile(data);
+      set({ user });
+    },
+  };
+});

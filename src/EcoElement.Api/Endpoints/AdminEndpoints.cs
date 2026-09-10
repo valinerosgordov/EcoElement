@@ -113,11 +113,13 @@ public static class AdminEndpoints
 
         group.MapDelete("/products/{id:int}", async (int id, IProductRepository repo, CancellationToken ct) =>
         {
-            var product = await repo.GetByIdAsync(id, ct);
-            if (product is null)
+            var result = await repo.DeleteAsync(id, ct);
+            if (result == ProductDeletionResult.NotFound)
                 return Results.NotFound(new { error = "Продукт не найден" });
 
-            await repo.DeleteAsync(id, ct);
+            if (result == ProductDeletionResult.HasOrders)
+                return Results.Conflict(new { error = "Товар нельзя удалить: он есть в заказах. Чтобы убрать его из каталога, отключите доступность в настройках товара." });
+
             return Results.NoContent();
         });
 

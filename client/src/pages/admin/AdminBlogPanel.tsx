@@ -21,7 +21,7 @@ import {
 import { Button } from '../../components/ui/Button';
 import { api } from '../../services/api';
 import { BlogArticleCategory } from '../../types';
-import type { BlogArticle, BlogArticleCategory as BlogCategoryValue, UpsertBlogArticleData } from '../../types';
+import type { BlogArticle, BlogArticleDetail, BlogArticleCategory as BlogCategoryValue, UpsertBlogArticleData } from '../../types';
 
 interface BlogFormState {
   id?: number;
@@ -250,7 +250,7 @@ export function ImageUploadField({
   );
 }
 
-function toForm(article: BlogArticle & { contentHtml?: string | null }): BlogFormState {
+function toForm(article: BlogArticleDetail): BlogFormState {
   return {
     id: article.id,
     title: article.title,
@@ -448,7 +448,7 @@ export function AdminBlogPanel() {
       const detail = await api.admin.getBlogArticle(article.id);
       openEditor(toForm(detail), `Редактирование: ${article.title}`);
     } catch {
-      openEditor(toForm(article), 'Открыта карточка из списка. Полный текст не загрузился, но основные поля можно поправить.');
+      setFeedback('Не удалось загрузить полный текст статьи. Нажмите «Редактировать» ещё раз, чтобы повторить загрузку.');
     }
   };
 

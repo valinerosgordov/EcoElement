@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.Http.Json;
 using System.Text.Json;
 using EcoElement.Application.DTOs;
@@ -19,10 +20,13 @@ public sealed class YandexDeliveryService
     public async Task<List<DeliveryOptionDto>> CalculateAsync(string cityName, decimal weightKg, CancellationToken ct = default)
     {
         var results = new List<DeliveryOptionDto>();
+        var coordinates = GetCityCoordinates(cityName);
+        if (coordinates is null)
+            return results;
 
         try
         {
-            var request = new HttpRequestMessage(HttpMethod.Post, "https://b2b.taxi.yandex.net/b2b/cargo/integration/v2/check-price")
+            using var request = new HttpRequestMessage(HttpMethod.Post, "https://b2b.taxi.yandex.net/b2b/cargo/integration/v2/check-price")
             {
                 Content = JsonContent.Create(new
                 {
@@ -44,7 +48,7 @@ public sealed class YandexDeliveryService
                         },
                         new
                         {
-                            coordinates = GetCityCoordinates(cityName),
+                            coordinates,
                             fullname = cityName,
                         }
                     },
@@ -54,20 +58,18 @@ public sealed class YandexDeliveryService
             request.Headers.Add("Authorization", $"Bearer {_token}");
             request.Headers.Add("Accept-Language", "ru");
 
-            var resp = await _http.SendAsync(request, ct);
+            using var resp = await _http.SendAsync(request, ct);
             if (!resp.IsSuccessStatusCode) return results;
 
             var json = await resp.Content.ReadFromJsonAsync<JsonElement>(ct);
 
-            if (json.TryGetProperty("price", out var price))
+            if (TryGetPrice(json, out var price))
             {
                 results.Add(new DeliveryOptionDto
                 {
                     Provider = "Яндекс",
                     Name = "Яндекс Доставка",
-                    Price = price.TryGetProperty("total_price", out var tp)
-                        ? decimal.TryParse(tp.GetString(), out var p) ? p : 0
-                        : 0,
+                    Price = price,
                     DeliveryDays = "1-3 дн.",
                 });
             }
@@ -82,8 +84,30 @@ public sealed class YandexDeliveryService
         return results;
     }
 
-    private static float[] GetCityCoordinates(string city)
+    private static bool TryGetPrice(JsonElement response, out decimal price)
     {
+        price = 0;
+        if (response.ValueKind != JsonValueKind.Object
+            || !response.TryGetProperty("price", out var details)
+            || details.ValueKind != JsonValueKind.Object
+            || !details.TryGetProperty("total_price", out var total))
+            return false;
+
+        var parsed = total.ValueKind switch
+        {
+            JsonValueKind.String => decimal.TryParse(total.GetString(), NumberStyles.Float, CultureInfo.InvariantCulture, out price),
+            JsonValueKind.Number => total.TryGetDecimal(out price),
+            _ => false,
+        };
+
+        return parsed && price > 0;
+    }
+
+    private static float[]? GetCityCoordinates(string city)
+    {
+        if (string.IsNullOrWhiteSpace(city))
+            return null;
+
         // Common Russian cities — lon, lat
         var cities = new Dictionary<string, float[]>(StringComparer.OrdinalIgnoreCase)
         {
@@ -113,6 +137,6 @@ public sealed class YandexDeliveryService
             ["Сочи"] = [39.7303f, 43.6028f],
         };
 
-        return cities.TryGetValue(city, out var coords) ? coords : [37.6173f, 55.7558f]; // Default Moscow
+        return cities.TryGetValue(city.Trim(), out var coords) ? coords : null;
     }
 }

@@ -7,6 +7,13 @@ import type {
 } from '../types';
 
 const BASE_URL = '/api';
+export const AUTH_SESSION_EXPIRED_EVENT = 'ecoelement:auth-session-expired';
+
+export function clearAuthSession(): void {
+  localStorage.removeItem('accessToken');
+  localStorage.removeItem('refreshToken');
+  window.dispatchEvent(new Event(AUTH_SESSION_EXPIRED_EVENT));
+}
 
 function getAuthHeaders(): HeadersInit {
   const token = localStorage.getItem('accessToken');
@@ -63,30 +70,38 @@ function tryRefreshToken(): Promise<boolean> {
 
 async function doRefreshToken(): Promise<boolean> {
   const refreshToken = localStorage.getItem('refreshToken');
-  if (!refreshToken) return false;
+  if (!refreshToken) {
+    clearAuthSession();
+    return false;
+  }
 
+  let response: Response;
   try {
-    const response = await fetch(`${BASE_URL}/auth/refresh`, {
+    response = await fetch(`${BASE_URL}/auth/refresh`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ refreshToken }),
     });
-
-    if (!response.ok) {
-      localStorage.removeItem('accessToken');
-      localStorage.removeItem('refreshToken');
-      return false;
-    }
-
-    const data: AuthResponse = await response.json();
-    localStorage.setItem('accessToken', data.accessToken);
-    localStorage.setItem('refreshToken', data.refreshToken);
-    return true;
   } catch {
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('refreshToken');
+    throw new ApiError(0, 'Не удалось связаться с сервером. Проверьте соединение и попробуйте ещё раз.');
+  }
+
+  // A response from a previous session must not log out a newly signed-in user.
+  if (localStorage.getItem('refreshToken') !== refreshToken) return false;
+
+  if (response.status === 401 || response.status === 403) {
+    clearAuthSession();
     return false;
   }
+
+  // Rate limits and server/network failures do not mean the session has expired.
+  if (!response.ok) throw await parseError(response);
+
+  const data: AuthResponse = await response.json();
+  if (localStorage.getItem('refreshToken') !== refreshToken) return false;
+  localStorage.setItem('accessToken', data.accessToken);
+  localStorage.setItem('refreshToken', data.refreshToken);
+  return true;
 }
 
 async function request<T>(url: string, options: RequestInit = {}, auth = false): Promise<T> {
@@ -104,7 +119,11 @@ async function request<T>(url: string, options: RequestInit = {}, auth = false):
         ...options.headers,
         ...getAuthHeaders(),
       };
+      const retryToken = localStorage.getItem('accessToken');
       const retryResponse = await fetch(`${BASE_URL}${url}`, { ...options, headers: retryHeaders });
+      if (retryResponse.status === 401 && localStorage.getItem('accessToken') === retryToken) {
+        clearAuthSession();
+      }
       if (!retryResponse.ok) throw await parseError(retryResponse);
       return parseBody<T>(retryResponse);
     }

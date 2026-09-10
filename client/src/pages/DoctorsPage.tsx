@@ -5,6 +5,7 @@ import { BlogArticleCategory } from '../types';
 import type { BlogArticle } from '../types';
 import { api } from '../services/api';
 import { BlogTagPill } from '../components/blog/BlogCard';
+import { DoctorVideosSection } from '../components/sections/DoctorVideosSection';
 
 type DoctorsTab = 'lectures' | 'research';
 
@@ -351,6 +352,7 @@ export function DoctorsPage() {
           )}
         </div>
       </section>
+      <DoctorVideosSection />
     </main>
   );
 }

@@ -13,6 +13,7 @@ import { ProductCategory } from '../types';
 type Tab = 'dashboard' | 'orders' | 'products' | 'blog' | 'reviews' | 'users' | 'content';
 
 interface SiteText { key: string; value: string; description?: string }
+type TabLoadResult = { requestKey: string; status: 'ready' } | { requestKey: string; status: 'error'; message: string };
 
 const statusLabels: Record<string, string> = {
   Pending: 'Ожидает', Confirmed: 'Подтверждён', Processing: 'В обработке',
@@ -35,6 +36,20 @@ function StatCard({ label, value, accent }: { label: string; value: string | num
 
 export function AdminPage() {
   const { user, isAuthenticated, isLoading } = useAuthStore();
+
+  if (isLoading) return (
+    <main className="min-h-screen bg-gray-50 px-6 py-12">
+      <p role="status" className="text-center text-warm-gray">Проверяем вход…</p>
+    </main>
+  );
+  if (!isAuthenticated) return <Navigate to="/login" state={{ from: '/admin' }} replace />;
+  if (user?.role !== 'Admin') return <Navigate to="/cabinet" replace />;
+
+  // A new account must never see data loaded for the previous administrator.
+  return <AdminWorkspace key={user.id} />;
+}
+
+function AdminWorkspace() {
   const [tab, setTab] = useState<Tab>('dashboard');
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [orders, setOrders] = useState<AdminOrder[]>([]);
@@ -43,20 +58,39 @@ export function AdminPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [editingProduct, setEditingProduct] = useState<Partial<Product> | null>(null);
   const [texts, setTexts] = useState<SiteText[]>([]);
+  const [retryRevision, setRetryRevision] = useState(0);
+  const [loadResult, setLoadResult] = useState<TabLoadResult | null>(null);
+  const requestKey = `${tab}:${retryRevision}`;
+  const activeResult = loadResult?.requestKey === requestKey ? loadResult : null;
+  const isTabLoading = tab !== 'blog' && activeResult === null;
+  const tabError = tab !== 'blog' && activeResult?.status === 'error' ? activeResult.message : null;
 
   useEffect(() => {
-    if (!isAuthenticated || user?.role !== 'Admin') return;
-    if (tab === 'dashboard') api.admin.getDashboard().then(setDashboard).catch(() => {});
-    if (tab === 'orders') api.admin.getOrders().then(setOrders).catch(() => {});
-    if (tab === 'products') api.admin.getProducts().then(setProducts).catch(() => {});
-    if (tab === 'reviews') api.admin.getReviews().then(setReviews).catch(() => {});
-    if (tab === 'users') api.admin.getUsers().then(setUsers).catch(() => {});
-    if (tab === 'content') api.admin.getTexts().then(setTexts).catch(() => {});
-  }, [tab, isAuthenticated, user?.role]);
+    let active = true;
+    const load = <T,>(request: Promise<T>, onLoaded: (data: T) => void): void => {
+      void request.then((data) => {
+        if (!active) return;
+        onLoaded(data);
+        setLoadResult({ requestKey, status: 'ready' });
+      }).catch((error: unknown) => {
+        if (!active) return;
+        const message = error instanceof ApiError && error.status === 403
+          ? 'Нет доступа к этому разделу. Войдите в аккаунт администратора.'
+          : error instanceof ApiError && error.status === 429
+            ? 'Слишком много запросов. Подождите минуту и повторите загрузку.'
+            : 'Не удалось загрузить данные. Проверьте соединение и попробуйте снова.';
+        setLoadResult({ requestKey, status: 'error', message });
+      });
+    };
 
-
-  if (isLoading) return null;
-  if (!isAuthenticated || user?.role !== 'Admin') return <Navigate to="/" replace />;
+    if (tab === 'dashboard') load(api.admin.getDashboard(), setDashboard);
+    if (tab === 'orders') load(api.admin.getOrders(), setOrders);
+    if (tab === 'products') load(api.admin.getProducts(), setProducts);
+    if (tab === 'reviews') load(api.admin.getReviews(), setReviews);
+    if (tab === 'users') load(api.admin.getUsers(), setUsers);
+    if (tab === 'content') load(api.admin.getTexts(), setTexts);
+    return () => { active = false; };
+  }, [tab, requestKey]);
 
   const tabs: { key: Tab; label: string }[] = [
     { key: 'dashboard', label: 'Дашборд' },
@@ -80,7 +114,9 @@ export function AdminPage() {
     try {
       await api.admin.deleteProduct(id);
       setProducts((prev) => prev.filter((p) => p.id !== id));
-    } catch { alert('Ошибка при удалении'); }
+    } catch (err) {
+      alert(err instanceof ApiError ? err.message : 'Ошибка при удалении');
+    }
   };
 
   const handleSaveProduct = async () => {
@@ -123,7 +159,10 @@ export function AdminPage() {
           {tabs.map((t) => (
             <button
               key={t.key}
-              onClick={() => setTab(t.key)}
+              onClick={() => {
+                setTab(t.key);
+                setRetryRevision((revision) => revision + 1);
+              }}
               className={`px-4 py-2.5 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
                 tab === t.key ? 'bg-charcoal text-white' : 'text-warm-gray hover:text-charcoal'
               }`}
@@ -133,7 +172,17 @@ export function AdminPage() {
           ))}
         </div>
 
-        <motion.div key={tab} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+        {isTabLoading && (
+          <p role="status" className="rounded-2xl border border-sage/30 bg-white p-8 text-center text-warm-gray">Загружаем данные…</p>
+        )}
+        {tabError && (
+          <div role="alert" className="rounded-2xl border border-red-200 bg-white p-6">
+            <p className="mb-4 text-sm text-red-700">{tabError}</p>
+            <Button size="sm" onClick={() => setRetryRevision((revision) => revision + 1)}>Повторить загрузку</Button>
+          </div>
+        )}
+
+        {!isTabLoading && !tabError && <motion.div key={tab} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
           {/* Dashboard */}
           {tab === 'dashboard' && dashboard && (
             <div>
@@ -466,7 +515,7 @@ export function AdminPage() {
               />
             </>
           )}
-        </motion.div>
+        </motion.div>}
       </div>
     </main>
   );

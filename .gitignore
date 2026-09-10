@@ -35,5 +35,8 @@ client/README.md
 # Локальные превью кандидатов на иллюстрацию краба (не коммитим)
 .crab-candidates/
 
+# Original videos: persistent media on the server, verified local backup only.
+.media/
+
 # Production secrets - never commit
 appsettings.json

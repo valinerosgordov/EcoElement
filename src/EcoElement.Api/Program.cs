@@ -2,11 +2,13 @@ using System.Text;
 using System.Threading.RateLimiting;
 using EcoElement.Api.Endpoints;
 using EcoElement.Infrastructure;
+using EcoElement.Infrastructure.Auth;
 using EcoElement.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Http.Timeouts;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -25,18 +27,14 @@ var connectionString = builder.Configuration.GetConnectionString("Default")
     ?? "Data Source=ecoelement.db";
 
 builder.Services.AddInfrastructure(connectionString);
+builder.Services.AddSingleton<EcoElement.Api.DatabaseInitializationState>();
 builder.Services.AddHealthChecks().AddCheck<EcoElement.Api.DbHealthCheck>("database");
 builder.Services.AddOpenApi();
 
 // JWT Authentication. Fail fast in non-Development if the key is missing/weak instead
 // of silently signing tokens with a well-known fallback (which is forgeable).
-var jwtKey = builder.Configuration["Jwt:Key"];
-if (string.IsNullOrWhiteSpace(jwtKey) || jwtKey.Length < 32)
-{
-    if (!builder.Environment.IsDevelopment())
-        throw new InvalidOperationException("Jwt:Key is missing or shorter than 32 chars — set a strong key in configuration.");
-    jwtKey = "EcoElement_Dev_Only_Insecure_Signing_Key_0123456789";
-}
+var jwtSettings = JwtSettings.FromConfiguration(builder.Configuration, builder.Environment.IsDevelopment());
+builder.Services.AddSingleton(jwtSettings);
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
@@ -46,9 +44,9 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidateAudience = true,
             ValidateLifetime = true,
             ValidateIssuerSigningKey = true,
-            ValidIssuer = builder.Configuration["Jwt:Issuer"] ?? "EcoElement",
-            ValidAudience = builder.Configuration["Jwt:Audience"] ?? "EcoElement",
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
+            ValidIssuer = jwtSettings.Issuer,
+            ValidAudience = jwtSettings.Audience,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings.Key)),
             ClockSkew = TimeSpan.Zero,
         };
     });
@@ -160,6 +158,20 @@ var spaFileOptions = new StaticFileOptions
     },
 };
 
+// Large imported videos live outside wwwroot so deployments do not copy or remove them.
+// Media:Path is optional; production supplies it through the service environment.
+var mediaPath = app.Configuration["Media:Path"];
+if (!string.IsNullOrWhiteSpace(mediaPath))
+{
+    var mediaFiles = new PhysicalFileProvider(Path.GetFullPath(mediaPath, app.Environment.ContentRootPath));
+    app.Lifetime.ApplicationStopped.Register(mediaFiles.Dispose);
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        FileProvider = mediaFiles,
+        RequestPath = "/media",
+    });
+}
+
 app.UseStaticFiles(spaFileOptions);
 app.UseAuthentication();
 app.UseAuthorization();
@@ -185,6 +197,7 @@ app.MapFallbackToFile("index.html", spaFileOptions);
 try
 {
     await DbSeeder.SeedAsync(app.Services);
+    app.Services.GetRequiredService<EcoElement.Api.DatabaseInitializationState>().MarkCompleted();
 }
 catch (Exception ex)
 {

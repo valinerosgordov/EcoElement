@@ -11,5 +11,5 @@ public interface IProductRepository
     Task<Product?> GetByIdAsync(int id, CancellationToken ct = default);
     Task<Product> AddAsync(Product product, CancellationToken ct = default);
     Task UpdateAsync(Product product, CancellationToken ct = default);
-    Task DeleteAsync(int id, CancellationToken ct = default);
+    Task<ProductDeletionResult> DeleteAsync(int id, CancellationToken ct = default);
 }

@@ -11,6 +11,10 @@ export default defineConfig({
         target: 'http://localhost:5050',
         changeOrigin: true,
       },
+      '/media': {
+        target: 'http://localhost:5050',
+        changeOrigin: true,
+      },
       // Загруженные из админки фото лежат в wwwroot API, а не в client/public —
       // без этого прокси превью только что загруженного файла не отрисуется в dev.
       // bypass отдаёт приоритет статике из client/public (там лежат сидовые фото).

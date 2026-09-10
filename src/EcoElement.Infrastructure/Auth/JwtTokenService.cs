@@ -3,17 +3,15 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using EcoElement.Domain.Entities;
-using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 
 namespace EcoElement.Infrastructure.Auth;
 
-public sealed class JwtTokenService(IConfiguration configuration)
+public sealed class JwtTokenService(JwtSettings settings)
 {
     public string GenerateAccessToken(User user)
     {
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(
-            configuration["Jwt:Key"] ?? throw new InvalidOperationException("JWT key not configured")));
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(settings.Key));
 
         var claims = new Claim[]
         {
@@ -24,8 +22,8 @@ public sealed class JwtTokenService(IConfiguration configuration)
         };
 
         var token = new JwtSecurityToken(
-            issuer: configuration["Jwt:Issuer"],
-            audience: configuration["Jwt:Audience"],
+            issuer: settings.Issuer,
+            audience: settings.Audience,
             claims: claims,
             expires: DateTime.UtcNow.AddMinutes(15),
             signingCredentials: new SigningCredentials(key, SecurityAlgorithms.HmacSha256));

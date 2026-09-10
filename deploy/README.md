@@ -6,6 +6,11 @@ Server layout (shared host, `109.68.213.159`): app `/opt/eco/app` (a
 `127.0.0.1:5050`), nginx in front. Scripts accept `ECO_*` overrides if the
 layout differs.
 
+Public URL: `http://109.68.213.159:8080`. Port 80 serves another tenant on
+this shared host. The service environment sets
+`ConnectionStrings__Default` to the database above; this overrides the
+connection string or fallback in `appsettings.json`.
+
 ## Step 0 — ship this folder to the server
 
 The scripts need their sibling files, so they are copied next to the app —
@@ -66,7 +71,51 @@ remove it once the client has switched, so there is one entry point.
 
 ## CI (`.github/workflows/deploy.yml`)
 
-Still describes the **previous** host (`/opt/EcoElement`, `ecoelement.service`,
-default host `72.56.250.141`) and triggers only on `main`, which is 90 commits
-behind `fix/audit-p0-p1`. Production is deployed by hand from a workstation
-build until the workflow is rewritten for the `/opt/eco` layout.
+Runs on pushes to `main` or manual dispatch. GitHub builds and tests the
+backend, builds the SPA, and uploads `api.tgz` / `wwwroot.tgz` to
+`/opt/eco/incoming`. Deployments are queued to avoid overlapping swaps.
+
+The server creates a database backup, prepares `/opt/eco/app.new`, preserves
+production `appsettings.json` and existing `wwwroot` content, overlays the
+new frontend, and swaps `app` / `app.prev` while restarting `eco-api`.
+The workflow replaces `wwwroot/assets` wholesale. A failed service or
+`/health` check triggers rollback to `app.prev`.
+
+## Runtime updates and verification
+
+Restart `eco-api` after updating the system .NET runtime. A running process
+can still reference runtime files that the package upgrade removed: the
+10.0.11 → 10.0.12 update left `/health` healthy while `/api/auth/me` failed
+to load `Microsoft.Extensions.Identity.Core`. Restarting the service loaded
+the installed runtime and restored profile requests.
+
+After a runtime update or deployment, check `/health`, sign in, reload the
+page, and confirm `/api/auth/me` and the admin dashboard succeed. A healthy
+database check alone does not verify authentication or lazy-loaded runtime
+assemblies.
+
+## Imported doctor videos
+
+The seven original MP4 files are stored in `/opt/eco/media/doctors`, outside
+`app`, `wwwroot`, and the release archives. `Media__Path=/opt/eco/media` in
+`eco-api.service.d/media.conf` makes the API serve this directory at `/media`.
+The SPA uses `/media/doctors/<filename>.mp4`; playback no longer depends on
+the source website. Static-file middleware supports byte ranges for seeking.
+
+Keep `/opt/eco/media` when deploying or rolling back. Neither the regular
+release swap nor the frontend build should copy these large files.
+`doctors/manifest.json` records original URLs, byte sizes and SHA256 hashes.
+The local `.media/doctors` directory is a verified off-server copy and is
+gitignored; these binaries must not be added to Git or `client/public`.
+The nightly database/products backup does not include these immutable videos.
+When copying them to another server, copy the complete media directory and
+check its files against the manifest before switching the site.
+
+For local playback, start the API with the absolute path to the local copy:
+
+```powershell
+dotnet run --project src/EcoElement.Api -- --Media:Path=C:/SideProjects/WebDevelopment/EcoElement/.media
+```
+
+Vite proxies `/media` to the API, just like `/api`. In a co-hosted build the
+API serves both the SPA and these media URLs directly.

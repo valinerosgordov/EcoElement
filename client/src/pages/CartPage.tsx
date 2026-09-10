@@ -28,8 +28,8 @@ export function CartPage() {
               {/* Items */}
               <div className="space-y-3">
                 {items.map(({ product, quantity }) => (
-                  <div key={product.id} className="card-m p-4 flex items-center gap-4">
-                    <div className="w-24 h-24 lg:w-28 lg:h-28 rounded-xl bg-surface-soft overflow-hidden shrink-0">
+                  <div key={product.id} className="card-m grid grid-cols-[80px_minmax(0,1fr)] items-center gap-4 p-4 sm:flex">
+                    <div className="h-20 w-20 sm:h-24 sm:w-24 lg:w-28 lg:h-28 rounded-xl bg-surface-soft overflow-hidden shrink-0">
                       {product.imageUrls[0] && (
                         <img src={product.imageUrls[0]} alt={product.name} className="w-full h-full object-cover" />
                       )}
@@ -41,6 +41,7 @@ export function CartPage() {
                       <p className="text-muted text-[13px] mt-1 tabular-nums">{(product.price ?? 0).toLocaleString('ru-RU')} ₽</p>
                     </div>
 
+                    <div className="col-span-2 flex items-center justify-between sm:contents">
                     {/* Quantity */}
                     <div className="flex items-center gap-2 shrink-0">
                       <button
@@ -74,6 +75,7 @@ export function CartPage() {
                       >
                         <Trash2 size={16} />
                       </button>
+                    </div>
                     </div>
                   </div>
                 ))}

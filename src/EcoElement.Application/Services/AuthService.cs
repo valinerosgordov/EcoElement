@@ -40,6 +40,9 @@ public sealed class AuthService(IUserRepository userRepository)
 
     public async Task<Result<User>> LoginAsync(LoginDto dto, CancellationToken ct = default)
     {
+        if (string.IsNullOrWhiteSpace(dto.Email) || string.IsNullOrEmpty(dto.Password))
+            return Result<User>.Failure("Неверный email или пароль");
+
         var user = await userRepository.GetByEmailAsync(dto.Email.Trim().ToLowerInvariant(), ct);
 
         if (user is null || !PasswordHasher.Verify(dto.Password, user.PasswordHash))
@@ -57,9 +60,14 @@ public sealed class AuthService(IUserRepository userRepository)
 
     public async Task<Result<User>> RefreshAsync(string refreshToken, CancellationToken ct = default)
     {
+        // JSON null is allowed for a required property. Never let it become a query
+        // for users whose refresh token has not been issued or has been revoked.
+        if (string.IsNullOrWhiteSpace(refreshToken))
+            return Result<User>.Failure("Недействительный refresh token");
+
         var user = await userRepository.GetByRefreshTokenAsync(refreshToken, ct);
 
-        if (user is null || user.RefreshTokenExpiresAt < DateTime.UtcNow)
+        if (user is null || user.RefreshTokenExpiresAt is null || user.RefreshTokenExpiresAt <= DateTime.UtcNow)
             return Result<User>.Failure("Недействительный refresh token");
 
         return Result<User>.Success(user);

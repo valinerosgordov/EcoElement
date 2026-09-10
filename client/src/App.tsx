@@ -8,6 +8,7 @@ import { MobileMenu } from './components/layout/MobileMenu';
 import { CartSidebar } from './components/layout/CartSidebar';
 import { ScrollProgress } from './components/shared/ScrollProgress';
 import { PageTransition } from './components/shared/PageTransition';
+import { RouteErrorBoundary } from './components/shared/RouteErrorBoundary';
 import { HomePage } from './pages/HomePage';
 import { ProductsPage } from './pages/ProductsPage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
@@ -57,6 +58,7 @@ export default function App() {
         <CartSidebar />
         <AnimatePresence mode="wait">
           <PageTransition key={location.pathname}>
+            <RouteErrorBoundary key={location.pathname}>
             <Suspense fallback={<div className="min-h-screen" />}>
             <Routes location={location}>
               <Route path="/" element={<HomePage />} />
@@ -79,6 +81,7 @@ export default function App() {
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
             </Suspense>
+            </RouteErrorBoundary>
             {!isAdmin && <Footer />}
           </PageTransition>
         </AnimatePresence>

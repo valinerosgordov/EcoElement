@@ -47,13 +47,21 @@ public sealed class ProductRepository(AppDbContext db) : IProductRepository
         return db.SaveChangesAsync(ct);
     }
 
-    public async Task DeleteAsync(int id, CancellationToken ct = default)
+    public async Task<ProductDeletionResult> DeleteAsync(int id, CancellationToken ct = default)
     {
-        var product = await db.Products.FindAsync([id], ct);
-        if (product is not null)
-        {
-            db.Products.Remove(product);
-            await db.SaveChangesAsync(ct);
-        }
+        // Keep the order check and deletion in one statement so a concurrent checkout
+        // cannot insert an order item between a separate check and the delete.
+        var deleted = await db.Products
+            .Where(product => product.Id == id
+                && !db.OrderItems.Any(item => item.ProductId == product.Id))
+            .ExecuteDeleteAsync(ct)
+            .ConfigureAwait(false);
+
+        if (deleted > 0)
+            return ProductDeletionResult.Deleted;
+
+        return await db.Products.AnyAsync(product => product.Id == id, ct).ConfigureAwait(false)
+            ? ProductDeletionResult.HasOrders
+            : ProductDeletionResult.NotFound;
     }
 }

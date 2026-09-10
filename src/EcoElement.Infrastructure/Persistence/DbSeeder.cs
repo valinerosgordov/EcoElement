@@ -22,6 +22,8 @@ public static class DbSeeder
         await db.Database.EnsureCreatedAsync();
         await EnsureOperationalSchemaAsync(db);
         await EnsureBlogArticlesTableAsync(db);
+        // Imported reviews reference products, so the initial catalog must exist first.
+        await SeedInitialCatalogAsync(db);
         await SeedBlogArticlesAsync(db);
         await SeedDoctorResourcesAsync(db);
         await SeedImportedReviewsAsync(db);
@@ -51,6 +53,10 @@ public static class DbSeeder
             await db.SaveChangesAsync();
         }
 
+    }
+
+    private static async Task SeedInitialCatalogAsync(AppDbContext db)
+    {
         if (await db.Products.AnyAsync())
             return;
 
@@ -240,6 +246,8 @@ public static class DbSeeder
                 SortOrder = 14,
             }
         );
+
+        await db.SaveChangesAsync();
 
         db.Reviews.AddRange(
             new Review { AuthorName = "Елена М.", Text = "Использую энтеросорбент уже полгода. Заметила значительное улучшение пищеварения и общего самочувствия.", Rating = 5, ProductId = 1, IsApproved = true, CreatedAt = new DateTime(2026, 2, 15, 0, 0, 0, DateTimeKind.Utc) },

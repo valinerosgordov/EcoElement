@@ -1,20 +1,23 @@
 import { useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../store/useAuthStore';
 import { SealBadge } from '../components/ui/SealBadge';
+import { ApiError } from '../services/api';
+import { getLoginErrorMessage, getPostLoginPath } from '../auth/loginFlow';
 
 const inputCls =
   'w-full rounded-xl border border-white/25 bg-white/15 px-4 py-3.5 text-[15px] text-white placeholder:text-white/60 outline-none transition-colors focus:border-white/60 focus:bg-white/20';
 
 export function LoginPage() {
   const navigate = useNavigate();
-  const { isAuthenticated } = useAuthStore();
+  const location = useLocation();
+  const { user, isAuthenticated } = useAuthStore();
   const login = useAuthStore((s) => s.login);
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  if (isAuthenticated) return <Navigate to="/cabinet" replace />;
+  if (isAuthenticated) return <Navigate to={getPostLoginPath(location.state, user?.role)} replace />;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -23,9 +26,12 @@ export function LoginPage() {
 
     try {
       await login(form);
-      navigate('/cabinet');
-    } catch {
-      setError('Неверный email или пароль');
+      navigate(getPostLoginPath(location.state, useAuthStore.getState().user?.role), { replace: true });
+    } catch (error) {
+      setError(getLoginErrorMessage(
+        error instanceof ApiError ? error.status : undefined,
+        error instanceof ApiError ? error.message : undefined,
+      ));
     } finally {
       setLoading(false);
     }
@@ -44,7 +50,7 @@ export function LoginPage() {
               </h1>
 
               {error && (
-                <div className="mt-6 rounded-xl bg-white/20 px-4 py-3 text-[14px] text-white">{error}</div>
+                <div role="alert" className="mt-6 rounded-xl bg-white/20 px-4 py-3 text-[14px] text-white">{error}</div>
               )}
 
               <form onSubmit={handleSubmit} className="mt-8 space-y-4">

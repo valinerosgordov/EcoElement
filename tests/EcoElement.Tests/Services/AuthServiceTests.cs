@@ -97,6 +97,32 @@ public sealed class AuthServiceTests
         result.Value.Should().BeSameAs(user);
     }
 
+    [Theory]
+    [InlineData(null, "password123")]
+    [InlineData("", "password123")]
+    [InlineData("  ", "password123")]
+    [InlineData("test@test.com", null)]
+    [InlineData("test@test.com", "")]
+    public async Task LoginAsync_MissingCredentials_ReturnsFailure(string? email, string? password)
+    {
+        var result = await _sut.LoginAsync(new() { Email = email!, Password = password! });
+
+        result.IsSuccess.Should().BeFalse();
+        await _userRepo.DidNotReceive().GetByEmailAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task RefreshAsync_MissingToken_DoesNotLookUpAnAccount(string? token)
+    {
+        var result = await _sut.RefreshAsync(token!);
+
+        result.IsSuccess.Should().BeFalse();
+        await _userRepo.DidNotReceive().GetByRefreshTokenAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
     [Fact]
     public async Task RefreshAsync_TokenNotFound_ReturnsFailure()
     {
@@ -111,6 +137,17 @@ public sealed class AuthServiceTests
         var user = Build.User(refreshTokenExpiresAt: DateTime.UtcNow.AddHours(-1));
         _userRepo.GetByRefreshTokenAsync("token", Arg.Any<CancellationToken>()).Returns(user);
         var result = await _sut.RefreshAsync("token");
+        result.IsSuccess.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task RefreshAsync_MissingExpiry_ReturnsFailure()
+    {
+        _userRepo.GetByRefreshTokenAsync("token", Arg.Any<CancellationToken>())
+            .Returns(Build.User(refreshTokenExpiresAt: null));
+
+        var result = await _sut.RefreshAsync("token");
+
         result.IsSuccess.Should().BeFalse();
     }
 

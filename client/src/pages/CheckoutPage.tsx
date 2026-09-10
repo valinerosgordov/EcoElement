@@ -1,107 +1,81 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useReducer } from 'react';
 import { Navigate, useNavigate, Link } from 'react-router-dom';
 import { AddressInput } from '../components/ui/AddressInput';
 import { useAuthStore } from '../store/useAuthStore';
 import { useCartStore } from '../store/useCartStore';
 import { api, ApiError } from '../services/api';
-import type { DeliveryOption, DeliveryPoint } from '../types';
-
-type DeliveryMethod = 'cdek' | 'yandex' | 'dalli' | 'pickup';
-
-const PROVIDER_BY_METHOD: Record<Exclude<DeliveryMethod, 'pickup'>, string> = {
-  cdek: 'СДЭК',
-  yandex: 'Яндекс',
-  dalli: 'Dalli',
-};
-
-function pickOptionForMethod(options: DeliveryOption[], method: DeliveryMethod): DeliveryOption | null {
-  if (method === 'pickup') return null;
-  return options.find(o => o.provider === PROVIDER_BY_METHOD[method]) ?? null;
-}
+import { deliveryReducer, initialDeliveryState, PROVIDER_BY_METHOD } from '../checkout/deliveryState';
+import {
+  calculateEarnedBonuses, formatShippingAddress, getCheckoutBonuses, resolveCheckoutContact,
+} from '../checkout/orderSummary';
+import type { CheckoutBonusAccount, CheckoutBonusSelection, CheckoutContact } from '../checkout/orderSummary';
 
 export function CheckoutPage() {
   const navigate = useNavigate();
   const { isAuthenticated, user } = useAuthStore();
   const { items, totalPrice, clearCart } = useCartStore();
+  const [contactOverrides, setContactOverrides] = useState<Partial<CheckoutContact>>({});
+  const contact = resolveCheckoutContact(isAuthenticated ? user : null, contactOverrides);
   const [form, setForm] = useState({
-    name: user?.firstName || '',
-    email: user?.email || '',
-    phone: user?.phone || '',
-    city: '',
     shippingAddress: '',
     comment: '',
   });
-  const [deliveryMethod, setDeliveryMethod] = useState<DeliveryMethod>('cdek');
-  const [deliveryOptions, setDeliveryOptions] = useState<DeliveryOption[]>([]);
-  const [selectedOption, setSelectedOption] = useState<DeliveryOption | null>(null);
-  const [pickupPoints, setPickupPoints] = useState<DeliveryPoint[]>([]);
-  const [selectedPoint, setSelectedPoint] = useState<DeliveryPoint | null>(null);
-  const [loadingDelivery, setLoadingDelivery] = useState(false);
-  const [deliveryError, setDeliveryError] = useState(false);
+  const [delivery, dispatchDelivery] = useReducer(deliveryReducer, initialDeliveryState);
+  const {
+    city, method: deliveryMethod, requestId, options: deliveryOptions, selectedOption,
+    pickupPoints, selectedPoint, loading: loadingDelivery, error: deliveryError,
+  } = delivery;
   const [agreePdn, setAgreePdn] = useState(false);
   const [agreeOffer, setAgreeOffer] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [bonusBalance, setBonusBalance] = useState(0);
-  const [bonusToSpend, setBonusToSpend] = useState(0);
+  const [bonusAccount, setBonusAccount] = useState<CheckoutBonusAccount | null>(null);
+  const [bonusSelection, setBonusSelection] = useState<CheckoutBonusSelection | null>(null);
   const orderCompleted = useRef(false);
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const deliveryCost = selectedOption?.price ?? 0;
   const subtotal = totalPrice;
-  const maxBonus = Math.min(bonusBalance, Math.floor(subtotal * 0.30));
+  const activeUserId = isAuthenticated ? user?.id ?? null : null;
+  const { balance: bonusBalance, maxSpend: maxBonus, spend: bonusToSpend } = getCheckoutBonuses(
+    subtotal, activeUserId, bonusAccount, bonusSelection,
+  );
   const total = subtotal + deliveryCost - bonusToSpend;
+  const earnedBonuses = calculateEarnedBonuses(subtotal, bonusToSpend);
 
   // Load bonus balance for authenticated users
   useEffect(() => {
-    if (isAuthenticated) {
-      api.bonuses.getBalance().then(d => setBonusBalance(d.balance)).catch(() => {});
-    }
-  }, [isAuthenticated]);
+    if (activeUserId === null) return;
+    let cancelled = false;
+    api.bonuses.getBalance()
+      .then(data => { if (!cancelled) setBonusAccount({ userId: activeUserId, balance: data.balance }); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [activeUserId]);
 
   // Calculate delivery when city changes
   useEffect(() => {
-    if (form.city.length < 2) return;
+    if (city.trim().length < 2) return;
 
     let cancelled = false;
-    if (debounceRef.current !== null) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(async () => {
+    const timeout = setTimeout(async () => {
       if (cancelled) return;
-      setLoadingDelivery(true);
-      setDeliveryError(false);
       // allSettled: a failing points provider must not wipe successfully
       // calculated delivery options (and vice versa).
       const [optionsRes, cdekRes] = await Promise.allSettled([
-        api.delivery.calculate(form.city),
-        api.delivery.getCdekPoints(form.city),
+        api.delivery.calculate(city.trim()),
+        api.delivery.getCdekPoints(city.trim()),
       ]);
       if (cancelled) return;
       const options = optionsRes.status === 'fulfilled' ? optionsRes.value : [];
       const cdekPts = cdekRes.status === 'fulfilled' ? cdekRes.value : [];
-      setDeliveryOptions(options);
-      setPickupPoints(cdekPts);
-      // Preselect the option matching the currently active delivery method,
-      // not just options[0] (which could belong to a different provider).
-      setSelectedOption(pickOptionForMethod(options, deliveryMethod));
-      setDeliveryError(options.length === 0);
-      setLoadingDelivery(false);
+      dispatchDelivery({ type: 'loaded', requestId, options, pickupPoints: cdekPts });
     }, 800);
 
     return () => {
       cancelled = true;
-      if (debounceRef.current !== null) clearTimeout(debounceRef.current);
+      clearTimeout(timeout);
     };
-    // deliveryMethod is intentionally read but not a trigger: the method-change
-    // effect below re-selects when the method changes without a new city fetch.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [form.city]);
-
-  // Reset selected option when changing delivery method
-  useEffect(() => {
-    setSelectedPoint(null);
-    setSelectedOption(pickOptionForMethod(deliveryOptions, deliveryMethod));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [deliveryMethod]);
+  }, [city, requestId]);
 
   // Early return AFTER all hooks
   if (items.length === 0 && !orderCompleted.current) return <Navigate to="/products" replace />;
@@ -109,6 +83,11 @@ export function CheckoutPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+
+    if (city.trim().length < 2 || loadingDelivery) {
+      setError('Укажите город и дождитесь расчёта доставки');
+      return;
+    }
 
     if (deliveryMethod === 'pickup' && !selectedPoint) {
       setError('Выберите пункт выдачи');
@@ -133,8 +112,8 @@ export function CheckoutPage() {
     setSubmitting(true);
 
     const address = deliveryMethod === 'pickup' && selectedPoint
-      ? `ПВЗ ${selectedPoint.provider}: ${selectedPoint.address}`
-      : form.shippingAddress;
+      ? `ПВЗ ${selectedPoint.provider}: ${formatShippingAddress(city, selectedPoint.address)}`
+      : formatShippingAddress(city, form.shippingAddress);
 
     const deliveryInfo = selectedOption
       ? `[${selectedOption.provider}] ${selectedOption.name} — ${selectedOption.price}₽`
@@ -149,7 +128,7 @@ export function CheckoutPage() {
       if (isAuthenticated) {
         createdOrder = await api.orders.create({
           shippingAddress: address,
-          phone: form.phone,
+          phone: contact.phone,
           comment: [deliveryInfo, form.comment].filter(Boolean).join('\n'),
           bonusToSpend: bonusToSpend > 0 ? bonusToSpend : undefined,
           deliveryCost,
@@ -159,9 +138,9 @@ export function CheckoutPage() {
         });
       } else {
         createdOrder = await api.orders.createGuest({
-          name: form.name,
-          phone: form.phone,
-          email: form.email || undefined,
+          name: contact.name,
+          phone: contact.phone,
+          email: contact.email || undefined,
           shippingAddress: address,
           comment: [deliveryInfo, form.comment].filter(Boolean).join('\n'),
           deliveryCost,
@@ -217,17 +196,17 @@ export function CheckoutPage() {
                 <div className="grid grid-cols-1 gap-3">
                   <div>
                     <label className="block text-[12px] font-semibold text-charcoal mb-1">Имя *</label>
-                    <input type="text" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={inputClass} placeholder="Ваше имя" />
+                    <input type="text" required value={contact.name} onChange={(e) => setContactOverrides(previous => ({ ...previous, name: e.target.value }))} className={inputClass} placeholder="Ваше имя" />
                   </div>
                   <div>
                     <label className="block text-[12px] font-semibold text-charcoal mb-1">Телефон *</label>
-                    <input type="tel" required value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className={inputClass} placeholder="+7 (999) 123-45-67" />
+                    <input type="tel" required value={contact.phone} onChange={(e) => setContactOverrides(previous => ({ ...previous, phone: e.target.value }))} className={inputClass} placeholder="+7 (999) 123-45-67" />
                   </div>
                 </div>
                 {!isAuthenticated && (
                   <div className="mt-3">
                     <label className="block text-[12px] font-semibold text-charcoal mb-1">Email</label>
-                    <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className={inputClass} placeholder="your@email.com" />
+                    <input type="email" value={contact.email} onChange={(e) => setContactOverrides(previous => ({ ...previous, email: e.target.value }))} className={inputClass} placeholder="your@email.com" />
                   </div>
                 )}
               </div>
@@ -238,7 +217,7 @@ export function CheckoutPage() {
 
                 <div className="mb-4">
                   <label className="block text-[12px] font-semibold text-charcoal mb-1">Город *</label>
-                  <input type="text" required value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} className={inputClass} placeholder="Введите город" />
+                  <input type="text" required value={city} onChange={(e) => dispatchDelivery({ type: 'cityChanged', city: e.target.value })} className={inputClass} placeholder="Введите город" />
                 </div>
 
                 {/* Method tabs */}
@@ -249,7 +228,7 @@ export function CheckoutPage() {
                     { key: 'dalli' as const, label: 'Dalli' },
                     { key: 'pickup' as const, label: 'Пункт выдачи' },
                   ]).map((m) => (
-                    <button key={m.key} type="button" onClick={() => setDeliveryMethod(m.key)}
+                    <button key={m.key} type="button" onClick={() => dispatchDelivery({ type: 'methodChanged', method: m.key })}
                       className={`px-5 py-3 text-[15px] rounded-[12px] transition-colors ${
                         deliveryMethod === m.key ? 'bg-primary text-white' : 'bg-white text-muted hover:text-primary border border-line'
                       }`}
@@ -277,7 +256,7 @@ export function CheckoutPage() {
                         selectedOption === opt ? 'border-primary bg-primary/5' : 'border-border hover:border-border-dark'
                       }`}>
                         <div className="flex items-center gap-3">
-                          <input type="radio" name="delivery" checked={selectedOption === opt} onChange={() => setSelectedOption(opt)} className="accent-primary" />
+                          <input type="radio" name="delivery" checked={selectedOption === opt} onChange={() => dispatchDelivery({ type: 'optionSelected', option: opt })} className="accent-primary" />
                           <div>
                             <p className="text-[13px] font-medium text-charcoal">{opt.name}</p>
                             {opt.deliveryDays && <p className="text-[12px] text-warm-gray">{opt.deliveryDays}</p>}
@@ -296,7 +275,7 @@ export function CheckoutPage() {
                       <label key={pt.code} className={`flex items-start gap-3 p-3 rounded-[12px] border cursor-pointer transition-colors ${
                         selectedPoint?.code === pt.code ? 'border-primary bg-primary/5' : 'border-border hover:border-border-dark'
                       }`}>
-                        <input type="radio" name="pickup" checked={selectedPoint?.code === pt.code} onChange={() => setSelectedPoint(pt)} className="accent-primary mt-0.5" />
+                        <input type="radio" name="pickup" checked={selectedPoint?.code === pt.code} onChange={() => dispatchDelivery({ type: 'pointSelected', point: pt })} className="accent-primary mt-0.5" />
                         <div>
                           <p className="text-[13px] font-medium text-charcoal">{pt.provider}: {pt.name}</p>
                           <p className="text-[12px] text-warm-gray">{pt.address}</p>
@@ -313,7 +292,7 @@ export function CheckoutPage() {
                       label="Адрес доставки *"
                       value={form.shippingAddress}
                       onChange={(v) => setForm({ ...form, shippingAddress: v })}
-                      onCityDetected={(city) => { if (!form.city) setForm(f => ({ ...f, city })); }}
+                      onCityDetected={(detectedCity) => { if (!city) dispatchDelivery({ type: 'cityChanged', city: detectedCity }); }}
                       required
                       className={inputClass}
                       placeholder="Начните вводить адрес..."
@@ -338,12 +317,12 @@ export function CheckoutPage() {
                       value={bonusToSpend || ''}
                       onChange={(e) => {
                         const v = Math.min(Number(e.target.value) || 0, maxBonus);
-                        setBonusToSpend(v < 0 ? 0 : v);
+                        if (activeUserId !== null) setBonusSelection({ userId: activeUserId, amount: v < 0 ? 0 : v });
                       }}
                       className={`${inputClass} flex-1`}
                       placeholder="0"
                     />
-                    <button type="button" onClick={() => setBonusToSpend(maxBonus)}
+                    <button type="button" onClick={() => { if (activeUserId !== null) setBonusSelection({ userId: activeUserId, amount: maxBonus }); }}
                       className="text-[12px] font-medium text-primary hover:text-primary-dark px-3 py-2 rounded-lg bg-white border border-primary/20 transition-colors">
                       Макс ({maxBonus} ₽)
                     </button>
@@ -377,7 +356,7 @@ export function CheckoutPage() {
                 </label>
               </div>
 
-              <button type="submit" className="btn-m btn-m-red w-full disabled:opacity-60" disabled={submitting || !agreePdn || !agreeOffer}>
+              <button type="submit" className="btn-m btn-m-red w-full disabled:opacity-60" disabled={submitting || loadingDelivery || !agreePdn || !agreeOffer}>
                 {submitting ? 'Оформление…' : `Оформить заказ — ${total.toLocaleString('ru-RU')} ₽`}
               </button>
               <p className="text-[11px] text-warm-gray text-center leading-snug">
@@ -420,7 +399,7 @@ export function CheckoutPage() {
 
               {isAuthenticated && total > 0 && (
                 <div className="mt-2 text-[11px] text-warm-gray text-center">
-                  Вы получите <span className="font-semibold text-primary">+{Math.round(total * 0.05)} ₽</span> бонусов
+                  Вы получите <span className="font-semibold text-primary">+{earnedBonuses.toLocaleString('ru-RU')} ₽</span> бонусов
                 </div>
               )}
             </div>

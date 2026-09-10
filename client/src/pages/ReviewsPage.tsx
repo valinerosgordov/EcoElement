@@ -3,9 +3,8 @@ import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Star } from 'lucide-react';
 import { api, ApiError } from '../services/api';
+import { buildReviewPages } from '../content/reviewPages';
 import type { Review } from '../types';
-
-const PAGE_SIZE = 8;
 
 function StarRating({
   rating,
@@ -59,21 +58,31 @@ function ReviewCard({ review }: { review: Review }) {
       {review.videoUrl && (
         <video
           controls
+          playsInline
           preload="metadata"
-          className="mt-3 w-full rounded-xl bg-ink md:mt-6"
+          aria-label={`Видеоотзыв: ${review.authorName}`}
+          className="mx-auto mt-3 h-[260px] w-full max-w-[480px] rounded-xl bg-ink object-contain md:mt-6 md:h-[300px]"
           src={review.videoUrl}
         >
           Ваш браузер не поддерживает воспроизведение видео.
         </video>
       )}
       {review.imageUrls?.map((src) => (
-        <img
+        <a
           key={src}
-          src={src}
-          alt={`${review.authorName} — результат применения`}
-          loading="lazy"
-          className="mt-3 max-h-[420px] w-full rounded-xl bg-[#F3F7FB] object-contain md:mt-6"
-        />
+          href={src}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={`Открыть фото: ${review.authorName}`}
+          className="mt-3 block rounded-xl focus-visible:outline-2 focus-visible:outline-primary md:mt-6"
+        >
+          <img
+            src={src}
+            alt={`${review.authorName} — результат применения`}
+            loading="lazy"
+            className="max-h-[420px] w-full cursor-zoom-in rounded-xl bg-[#F3F7FB] object-contain"
+          />
+        </a>
       ))}
       {review.text && (
         <p className="mt-3 whitespace-pre-line text-[15px] leading-relaxed text-[#3F4F6A] md:mt-6 md:text-[18px]">
@@ -101,11 +110,9 @@ export function ReviewsPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  const totalPages = Math.max(1, Math.ceil(reviews.length / PAGE_SIZE));
-  const pageReviews = useMemo(
-    () => reviews.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
-    [reviews, page],
-  );
+  const reviewPages = useMemo(() => buildReviewPages(reviews), [reviews]);
+  const totalPages = reviewPages.length;
+  const pageReviews = reviewPages[page - 1] ?? [];
 
   const selectPage = (value: number) => {
     setPage(value);
