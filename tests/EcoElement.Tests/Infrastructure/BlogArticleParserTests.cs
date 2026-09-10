@@ -57,7 +57,8 @@ public sealed class BlogArticleParserTests
     public async Task ParseAsync_VideoPath_SetsDoctorsCategory()
     {
         const string html = "<html><head><title>Video</title></head><body><p>text</p></body></html>";
-        var result = await Build(HttpStatusCode.OK, html).ParseAsync("https://nfo.ru/blog/video/my-video/");
+        // The HTTP response is fake; a literal address also avoids external DNS.
+        var result = await Build(HttpStatusCode.OK, html).ParseAsync("https://203.0.113.1/blog/video/my-video/");
         result.IsSuccess.Should().BeTrue();
         result.Value!.Category.Should().Be(BlogArticleCategory.Doctors);
     }
