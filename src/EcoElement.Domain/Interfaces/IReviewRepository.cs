@@ -9,4 +9,5 @@ public interface IReviewRepository
     Task<Review> AddAsync(Review review, CancellationToken ct = default);
     Task ApproveAsync(int id, CancellationToken ct = default);
     Task DeleteAsync(int id, CancellationToken ct = default);
+    Task<bool> UpdateGroupsAsync(int id, List<string> keys, CancellationToken ct = default);
 }

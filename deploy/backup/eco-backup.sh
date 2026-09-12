@@ -12,6 +12,7 @@ set -euo pipefail
 
 ECO_DB="${ECO_DB:-/opt/eco/data/ecoelement.db}"
 ECO_UPLOADS="${ECO_UPLOADS:-/opt/eco/app/wwwroot/products}"
+ECO_RESEARCH="${ECO_RESEARCH:-/opt/eco/media/research}"
 ECO_BACKUP_DIR="${ECO_BACKUP_DIR:-/opt/eco/backups}"
 ECO_BACKUP_KEEP_DAYS="${ECO_BACKUP_KEEP_DAYS:-30}"
 
@@ -67,12 +68,19 @@ else
     log "uploads   -> skipped, directory missing: $ECO_UPLOADS"
 fi
 
+if [[ -d "$ECO_RESEARCH" ]]; then
+    docs_out="$ECO_BACKUP_DIR/research-$stamp.tar.gz"
+    tar -czf "$docs_out" -C "$(dirname "$ECO_RESEARCH")" "$(basename "$ECO_RESEARCH")"
+    ln -sfn "$(basename "$docs_out")" "$ECO_BACKUP_DIR/latest-research.tar.gz"
+    log "research  -> $docs_out"
+fi
+
 # Rotate: drop dated archives older than N days; the latest-* symlinks always survive.
 while IFS= read -r old; do
     rm -f -- "$old"
     log "rotated: $old"
 done < <(find "$ECO_BACKUP_DIR" -maxdepth 1 -type f \
-            \( -name 'ecoelement-*.db.gz' -o -name 'products-*.tar.gz' \) \
+            \( -name 'ecoelement-*.db.gz' -o -name 'products-*.tar.gz' -o -name 'research-*.tar.gz' \) \
             -mtime +"$ECO_BACKUP_KEEP_DAYS")
 
 log "done — $(find "$ECO_BACKUP_DIR" -maxdepth 1 -type f -name '*.gz' | wc -l) archives kept in $ECO_BACKUP_DIR"

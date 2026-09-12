@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { PlayCircle } from 'lucide-react';
-import { doctorVideos } from '../../content/doctorVideos';
+import type { BlogArticle } from '../../types';
 
 function DoctorVideo({ title, url }: { title: string; url: string }) {
   const [started, setStarted] = useState(false);
@@ -48,7 +48,8 @@ function DoctorVideo({ title, url }: { title: string; url: string }) {
   );
 }
 
-export function DoctorVideosSection() {
+export function DoctorVideosSection({ videos }: { videos: BlogArticle[] }) {
+  if (videos.length === 0) return null;
   return (
     <section aria-labelledby="doctor-videos-title" className="pb-14 md:pb-20">
       <div className="shell">
@@ -56,7 +57,7 @@ export function DoctorVideosSection() {
           Видео для врачей
         </h2>
         <div className="mt-8 grid max-w-[1200px] grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {doctorVideos.map((video) => <DoctorVideo key={video.id} title={video.title} url={video.url} />)}
+          {videos.map((video) => <DoctorVideo key={video.id} title={video.title} url={video.videoUrl!} />)}
         </div>
       </div>
     </section>

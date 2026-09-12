@@ -90,6 +90,7 @@ export interface ParseBlogArticleData {
 }
 
 export interface Review {
+  productGroupKeys?: string[];
   id: number;
   authorName: string;
   text: string;
@@ -104,10 +105,17 @@ export interface Review {
 }
 
 export interface ReviewFormData {
+  productGroupKey?: string | null;
   authorName: string;
   text: string;
   rating: number;
   productId: number | null;
+}
+
+export interface ReviewProductGroup {
+  key: string;
+  name: string;
+  productSlugs: string[];
 }
 
 export interface Inquiry {

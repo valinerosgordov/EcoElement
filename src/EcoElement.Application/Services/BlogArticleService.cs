@@ -178,7 +178,22 @@ public sealed class BlogArticleService(IBlogArticleRepository repository)
             return "Укажите заголовок";
         if (string.IsNullOrWhiteSpace(dto.Excerpt))
             return "Укажите краткое описание";
+        if (dto.Title.Trim().Length > 500)
+            return "Название должно содержать не более 500 символов";
+        if (!Enum.IsDefined(dto.Category))
+            return "Выберите категорию материала";
+        if (!IsContentUrl(dto.SourceUrl) || !IsContentUrl(dto.VideoUrl) || !IsContentUrl(dto.CoverImageUrl))
+            return "Используйте ссылку HTTP/HTTPS или путь к файлу на сайте";
         return null;
+    }
+
+    private static bool IsContentUrl(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return true;
+        value = value.Trim();
+        if (value.Any(char.IsControl) || value.Contains('\\')) return false;
+        return value.StartsWith('/') && !value.StartsWith("//")
+            || Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https";
     }
 
     private static string? NormalizeOptional(string? value) =>

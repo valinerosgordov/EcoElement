@@ -1,4 +1,5 @@
 using EcoElement.Infrastructure.Persistence;
+using EcoElement.Infrastructure.Repositories;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -11,8 +12,10 @@ namespace EcoElement.Tests.Infrastructure;
 
 public sealed class DbSeederTests
 {
-    [Fact]
-    public async Task SeedAsync_EmptyDatabase_ImportsReviewsAfterProductsAndRemainsIdempotent()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SeedAsync_ImportsContentAndPreservesAdminChanges(bool existingSchema)
     {
         await using var connection = new SqliteConnection("Data Source=:memory:;Foreign Keys=True");
         await connection.OpenAsync();
@@ -23,6 +26,14 @@ public sealed class DbSeederTests
         services.AddSingleton(environment);
         services.AddDbContext<AppDbContext>(options => options.UseSqlite(connection));
         await using var provider = services.BuildServiceProvider();
+
+        if (existingSchema)
+        {
+            using var oldScope = provider.CreateScope();
+            var oldDb = oldScope.ServiceProvider.GetRequiredService<AppDbContext>();
+            await oldDb.Database.EnsureCreatedAsync();
+            await oldDb.Database.ExecuteSqlRawAsync("ALTER TABLE [Reviews] DROP COLUMN [ProductGroupKeys]");
+        }
 
         await DbSeeder.SeedAsync(provider);
 
@@ -35,6 +46,25 @@ public sealed class DbSeederTests
         var photos = reviews.Where(review => review.ImageUrls is { Count: > 0 }).ToList();
         photos.Should().HaveCount(10);
         photos.Single(review => review.AuthorName == "Андрей Рощин").Product!.Slug.Should().Be("gel-balzam");
+        photos.Where(r => r.AuthorName != "Андрей Рощин" && r.AuthorName != "Рожков Андрей Александрович")
+            .Should().OnlyContain(r => r.ProductGroupKeys.Contains("Enter"));
+        reviews.Single(r => r.AuthorName == "Залина").ProductGroupKeys.Should().Contain("Enter");
+        reviews.Where(r => r.AuthorName == "Ольга, мама малыша 7 месяцев").SelectMany(r => r.ProductGroupKeys)
+            .Should().BeEquivalentTo(["Enter", "Antinasmork"]);
+        var repository = new ReviewRepository(db);
+        (await repository.GetApprovedAsync(1)).Select(r => r.Id).Should().BeEquivalentTo((await repository.GetApprovedAsync(2)).Select(r => r.Id));
+        var doctors = await db.BlogArticles.Where(a => a.Category == EcoElement.Domain.Enums.BlogArticleCategory.Doctors && a.IsPublished).ToListAsync();
+        doctors.Should().HaveCount(17);
+        doctors.Count(a => a.VideoUrl != null).Should().Be(7);
+        doctors.Count(a => a.Subcategory == "Исследования" && a.SourceUrl!.StartsWith("/media/research/")).Should().Be(8);
+        doctors.Count(a => a.Subcategory == "Патенты").Should().Be(2);
+        var video = doctors.First(a => a.VideoUrl != null);
+        video.Title = "Название от администратора";
+        video.IsPublished = false;
+        var deletedDocument = doctors.First(a => a.Subcategory == "Исследования");
+        db.BlogArticles.Remove(deletedDocument);
+        var zalina = reviews.Single(r => r.AuthorName == "Залина");
+        await repository.UpdateGroupsAsync(zalina.Id, ["Angirin", "Chaga"]);
 
         // Admin removals must survive startup; import markers prevent resurrection.
         db.Reviews.Remove(photos[0]);
@@ -42,5 +72,10 @@ public sealed class DbSeederTests
         await DbSeeder.SeedAsync(provider);
         (await db.Reviews.CountAsync()).Should().Be(105);
         (await db.Products.CountAsync()).Should().Be(14);
+        (await db.BlogArticles.AsNoTracking().SingleAsync(a => a.Id == video.Id)).Title.Should().Be("Название от администратора");
+        (await db.BlogArticles.AsNoTracking().SingleAsync(a => a.Id == video.Id)).IsPublished.Should().BeFalse();
+        (await db.BlogArticles.AnyAsync(a => a.Slug == deletedDocument.Slug)).Should().BeFalse();
+        (await repository.GetApprovedAsync(1)).Should().NotContain(r => r.Id == zalina.Id);
+        (await repository.GetApprovedAsync(4)).Should().Contain(r => r.Id == zalina.Id);
     }
 }

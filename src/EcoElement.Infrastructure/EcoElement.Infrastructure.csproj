@@ -10,6 +10,8 @@
     <EmbeddedResource Include="Persistence\Data\imported-reviews.json" />
     <!-- Case-study reviews with before/after photos from the same site. -->
     <EmbeddedResource Include="Persistence\Data\imported-review-photos.json" />
+    <EmbeddedResource Include="Persistence\Data\imported-review-groups.json" />
+    <EmbeddedResource Include="Persistence\Data\imported-doctor-materials.json" />
   </ItemGroup>
 
   <ItemGroup>

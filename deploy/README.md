@@ -105,8 +105,9 @@ the source website. Static-file middleware supports byte ranges for seeking.
 Keep `/opt/eco/media` when deploying or rolling back. Neither the regular
 release swap nor the frontend build should copy these large files.
 `doctors/manifest.json` records original URLs, byte sizes and SHA256 hashes.
-The local `.media/doctors` directory is a verified off-server copy and is
-gitignored; these binaries must not be added to Git or `client/public`.
+The local `.media/doctors` directory is gitignored and may contain partial
+downloads; it is not a complete verified backup. These binaries must not be
+added to Git or `client/public`.
 The nightly database/products backup does not include these immutable videos.
 When copying them to another server, copy the complete media directory and
 check its files against the manifest before switching the site.
@@ -119,3 +120,31 @@ dotnet run --project src/EcoElement.Api -- --Media:Path=C:/SideProjects/WebDevel
 
 Vite proxies `/media` to the API, just like `/api`. In a co-hosted build the
 API serves both the SPA and these media URLs directly.
+
+## Reviews and doctor materials (2026-09-12)
+
+- `/reviews`: seven product groups from the original site, with photo reviews
+  first inside each group. Product pages use the same approved reviews; both
+  sorbent volumes share reviews. The legacy R-Gel group remains available even
+  though R-Gel is absent from the current catalog.
+- Admin → **Отзывы** → **Продукты** assigns one or several groups to a review.
+  New visitor reviews stay unpublished until approved.
+- Admin → **Для врачей** → **Видео** → **Редактировать** changes video titles
+  and publication status. Titles were checked against opening video slides.
+- Admin → **Для врачей** → **Исследования** / **Патенты** adds materials and
+  uploads PDF/PPT/PPTX files (20 MiB maximum). Upload the file, then save the
+  material. Documents are in `/opt/eco/media/research`; their database records
+  are ordinary doctor-category blog articles.
+- Eight studies and two patents were copied from the old site. Migration
+  manifests are embedded resources. Import markers preserve later admin edits,
+  removals and unpublishing across restarts.
+- `download-doctor-documents.py <manifest.json> <target-directory>` downloads
+  and validates the PDFs and writes a SHA256 manifest. The original document
+  manifest is `src/EcoElement.Infrastructure/Persistence/Data/imported-doctor-materials.json`.
+- Nightly backups now include `research-*.tar.gz` and `latest-research.tar.gz`.
+  Restore documents separately to the media root, preserving the current copy
+  before replacement. Immutable video originals remain outside this rotation.
+- nginx permits 21 MiB requests to accommodate the 20 MiB file plus multipart
+  framing. `Proxy__Enabled=true` uses nginx's client address for API limits;
+  forwarded headers are trusted only from the default loopback proxy list.
+  Static files and video ranges do not consume API quotas or API timeouts.

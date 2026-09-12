@@ -178,6 +178,7 @@ export const api = {
     getTags: () => fetchJson<string[]>('/blog/tags'),
   },
   reviews: {
+    getGroups: () => fetchJson<import('../types').ReviewProductGroup[]>('/reviews/groups'),
     getAll: (productId?: number) =>
       fetchJson<Review[]>(productId !== undefined ? `/reviews?productId=${productId}` : '/reviews'),
     submit: (data: ReviewFormData) => postJson<Review>('/reviews', data),
@@ -221,6 +222,7 @@ export const api = {
     updateProduct: (id: number, data: Partial<Product>) => putJson<Product>(`/admin/products/${id}`, data, true),
     deleteProduct: (id: number) => deleteRequest(`/admin/products/${id}`),
     getReviews: () => fetchJson<Review[]>('/admin/reviews', true),
+    updateReviewGroups: (id: number, productGroupKeys: string[]) => putJson<void>(`/admin/reviews/${id}/groups`, { productGroupKeys }, true),
     approveReview: (id: number) => putJson<void>(`/admin/reviews/${id}/approve`, {}, true),
     deleteReview: (id: number) => deleteRequest(`/admin/reviews/${id}`),
     getUsers: () => fetchJson<User[]>('/admin/users', true),
@@ -255,6 +257,11 @@ export const api = {
         if (err instanceof ApiError) throw err;
         throw new ApiError(0, 'Не удалось связаться с сервером. Проверьте соединение и попробуйте ещё раз.');
       }
+    },
+    uploadDocument: (file: File) => {
+      const data = new FormData();
+      data.append('file', file);
+      return request<{ url: string }>('/admin/documents', { method: 'POST', body: data }, true);
     },
   },
   texts: {

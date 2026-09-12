@@ -7,6 +7,7 @@ import { useCartStore } from '../store/useCartStore';
 import { api } from '../services/api';
 import { ProductCardV2 } from '../components/product/ProductCardV2';
 import { SealBadge } from '../components/ui/SealBadge';
+import { ProductReviews } from '../components/product/ProductReviews';
 
 /** Parsed volume suffix of a product name, e.g. "Энтеросорбент-регенерант, 600 мл". */
 type VolumeInfo = { base: string; volume: number; label: string };
@@ -210,6 +211,7 @@ export function ProductDetailPage() {
         </div>
 
         {/* Сопутствующие товары */}
+        <ProductReviews key={product.id} product={product} />
         {related.length > 0 && (
           <div className="mt-16 lg:mt-24">
             <span className="chip chip-ink">Смотрите так же</span>

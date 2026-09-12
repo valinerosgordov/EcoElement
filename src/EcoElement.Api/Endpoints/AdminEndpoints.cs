@@ -138,6 +138,12 @@ public static class AdminEndpoints
             return Results.Ok();
         });
 
+        group.MapPut("/reviews/{id:int}/groups", async (int id, UpdateReviewGroupsDto dto, ReviewService service, CancellationToken ct) =>
+        {
+            var result = await service.UpdateGroupsAsync(id, dto, ct);
+            return result.Match(_ => Results.Ok(), error => Results.BadRequest(new { error }));
+        });
+
         group.MapDelete("/reviews/{id:int}", async (int id, IReviewRepository repo, CancellationToken ct) =>
         {
             await repo.DeleteAsync(id, ct);

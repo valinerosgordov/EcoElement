@@ -11,6 +11,19 @@ type DoctorsTab = 'lectures' | 'research';
 
 const LECTURES_PAGE_SIZE = 3;
 
+function documentLinkLabel(url: string) {
+  if (/\.pdf(?:[?#]|$)/i.test(url)) return 'Скачать PDF';
+  if (/\.pptx?(?:[?#]|$)/i.test(url)) return 'Скачать презентацию';
+  return 'Открыть материал';
+}
+
+async function loadDoctorArticles(): Promise<BlogArticle[]> {
+  const first = await api.blog.getArticles({ category: BlogArticleCategory.Doctors, pageSize: 50 });
+  const rest = await Promise.all(Array.from({ length: Math.max(0, Math.ceil(first.totalCount / first.pageSize) - 1) }, (_, index) =>
+    api.blog.getArticles({ category: BlogArticleCategory.Doctors, pageSize: 50, page: index + 2 })));
+  return [...first.articles, ...rest.flatMap(page => page.articles)];
+}
+
 function formatDate(value: string | null) {
   if (!value) return 'Без даты';
   return new Date(value).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -19,6 +32,10 @@ function formatDate(value: string | null) {
 function isLecture(article: BlogArticle) {
   const sub = (article.subcategory ?? '').toLowerCase();
   return Boolean(article.videoUrl) || sub.includes('лекц') || sub.includes('видео');
+}
+
+function isHostedVideo(article: BlogArticle) {
+  return Boolean(article.videoUrl && /\.(mp4|webm)(?:[?#]|$)/i.test(article.videoUrl));
 }
 
 function isPatent(article: BlogArticle) {
@@ -134,14 +151,14 @@ function ResearchItem({ article }: { article: BlogArticle }) {
           rel="noreferrer"
           className="btn-m btn-m-red"
         >
-          Скачать файл PDF
+          {documentLinkLabel(article.sourceUrl)}
         </a>
       ) : (
         <Link
           to={`/blog/${article.slug}`}
           className="btn-m btn-m-red"
         >
-          Скачать файл PDF
+          Читать материал
         </Link>
       )}
     </div>
@@ -166,14 +183,14 @@ function PatentItem({ article }: { article: BlogArticle }) {
           rel="noreferrer"
           className="btn-m btn-m-red"
         >
-          Скачать файл PDF
+          {documentLinkLabel(article.sourceUrl)}
         </a>
       ) : (
         <Link
           to={`/blog/${article.slug}`}
           className="btn-m btn-m-red"
         >
-          Скачать файл PDF
+          Читать материал
         </Link>
       )}
     </div>
@@ -192,9 +209,9 @@ export function DoctorsPage() {
 
   useEffect(() => {
     let cancelled = false;
-    api.blog.getArticles({ category: BlogArticleCategory.Doctors, pageSize: 50 })
+    loadDoctorArticles()
       .then((response) => {
-        if (!cancelled) setState({ articles: response.articles, loading: false, error: false });
+        if (!cancelled) setState({ articles: response, loading: false, error: false });
       })
       .catch(() => {
         if (!cancelled) setState({ articles: [], loading: false, error: true });
@@ -206,7 +223,7 @@ export function DoctorsPage() {
   }, []);
 
   const { lectures, research, patents } = useMemo(() => {
-    const lectureItems = state.articles.filter(isLecture);
+    const lectureItems = state.articles.filter(a => isLecture(a) && !isHostedVideo(a));
     const patentItems = state.articles.filter((a) => !isLecture(a) && isPatent(a));
     const researchItems = state.articles.filter((a) => !isLecture(a) && !isPatent(a));
     return { lectures: lectureItems, research: researchItems, patents: patentItems };
@@ -214,12 +231,8 @@ export function DoctorsPage() {
 
   const lectureTotalPages = Math.max(1, Math.ceil(lectures.length / LECTURES_PAGE_SIZE));
 
-  // With no lectures published, the default «Лекции» tab reads as "nothing gets
-  // published here" — open the tab that actually has content instead.
-  const activeTab: DoctorsTab =
-    tab === 'lectures' && lectures.length === 0 && research.length + patents.length > 0
-      ? 'research'
-      : tab;
+  const activeTab = tab;
+  const videos = state.articles.filter(isHostedVideo);
   const pagedLectures = useMemo(
     () => lectures.slice((lecturePage - 1) * LECTURES_PAGE_SIZE, lecturePage * LECTURES_PAGE_SIZE),
     [lectures, lecturePage],
@@ -315,9 +328,9 @@ export function DoctorsPage() {
                 )}
               </>
             ) : (
-              <div className="card-m p-12 text-center t-body text-muted">
+              videos.length === 0 ? <div className="card-m p-12 text-center t-body text-muted">
                 Лекции пока не добавлены
-              </div>
+              </div> : null
             )
           )}
 
@@ -352,7 +365,7 @@ export function DoctorsPage() {
           )}
         </div>
       </section>
-      <DoctorVideosSection />
+      {!state.loading && !state.error && <DoctorVideosSection videos={videos} />}
     </main>
   );
 }

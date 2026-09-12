@@ -10,7 +10,7 @@ using Microsoft.Extensions.Hosting;
 
 namespace EcoElement.Infrastructure.Persistence;
 
-public static class DbSeeder
+public static partial class DbSeeder
 {
     public static async Task SeedAsync(IServiceProvider services)
     {
@@ -28,6 +28,8 @@ public static class DbSeeder
         await SeedDoctorResourcesAsync(db);
         await SeedImportedReviewsAsync(db);
         await SeedImportedReviewPhotosAsync(db);
+        await SeedImportedReviewGroupsAsync(db);
+        await SeedImportedDoctorMaterialsAsync(db);
         await SeedSiteTextsAsync(db);
 
         // Seed admin user. Password must be configured (Admin:Password) outside Development —
@@ -309,6 +311,7 @@ public static class DbSeeder
         await EnsureColumnAsync(db, "Reviews", "UserId", "INTEGER NULL");
         await EnsureColumnAsync(db, "Reviews", "VideoUrl", "TEXT NULL");
         await EnsureColumnAsync(db, "Reviews", "ImageUrls", "TEXT NULL");
+        await EnsureColumnAsync(db, "Reviews", "ProductGroupKeys", "TEXT NOT NULL DEFAULT '[]'");
         await EnsureColumnAsync(db, "Reviews", "IsApproved", "INTEGER NOT NULL DEFAULT 1");
         await EnsureColumnAsync(db, "Reviews", "CreatedAt", "TEXT NOT NULL DEFAULT '2026-01-01T00:00:00Z'");
 

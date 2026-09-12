@@ -78,8 +78,8 @@ if (builder.Configuration.GetValue<bool>("Proxy:Enabled"))
     builder.Services.Configure<ForwardedHeadersOptions>(options =>
     {
         options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-        options.KnownIPNetworks.Clear();
-        options.KnownProxies.Clear();
+        // Retain the framework's loopback trust list: nginx connects locally.
+        // Never accept forwarding headers from arbitrary remote senders.
     });
 }
 
@@ -98,7 +98,9 @@ builder.Services.AddRateLimiter(options =>
         http.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 
     options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(http =>
-        RateLimitPartition.GetFixedWindowLimiter(ClientKey(http), _ => new FixedWindowRateLimiterOptions
+        !http.Request.Path.StartsWithSegments("/api")
+        ? RateLimitPartition.GetNoLimiter("static-content")
+        : RateLimitPartition.GetFixedWindowLimiter(ClientKey(http), _ => new FixedWindowRateLimiterOptions
         {
             PermitLimit = 120,
             Window = TimeSpan.FromMinutes(1),
@@ -141,9 +143,7 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-app.UseRequestTimeouts();
 app.UseCors();
-app.UseRateLimiter();
 
 // index.html references content-hashed /assets/* bundles. Without an explicit
 // Cache-Control the browser applies heuristic freshness (~10% of the file's age)
@@ -173,6 +173,9 @@ if (!string.IsNullOrWhiteSpace(mediaPath))
 }
 
 app.UseStaticFiles(spaFileOptions);
+// Files and video range requests must not consume API quotas or a 30-second API timeout.
+app.UseRequestTimeouts();
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -183,6 +186,7 @@ app.MapContentEndpoints();
 app.MapAuthEndpoints();
 app.MapOrderEndpoints();
 app.MapAdminEndpoints();
+app.MapDocumentEndpoints();
 app.MapDeliveryEndpoints();
 app.MapSiteTextEndpoints();
 app.MapBonusEndpoints();

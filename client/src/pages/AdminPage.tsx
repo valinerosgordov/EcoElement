@@ -7,10 +7,12 @@ import { api, ApiError } from '../services/api';
 import { AdminBlogPanel, ImageUploadField } from './admin/AdminBlogPanel';
 import { AudienceLinksPanel } from './admin/AudienceLinksPanel';
 import { ContentTab } from './admin/ContentTab';
+import { AdminDoctorsPanel } from './admin/AdminDoctorsPanel';
+import { ReviewGroupEditor } from './admin/ReviewGroupEditor';
 import type { Dashboard, AdminOrder, Product, Review, User } from '../types';
 import { ProductCategory } from '../types';
 
-type Tab = 'dashboard' | 'orders' | 'products' | 'blog' | 'reviews' | 'users' | 'content';
+type Tab = 'dashboard' | 'orders' | 'products' | 'blog' | 'doctors' | 'reviews' | 'users' | 'content';
 
 interface SiteText { key: string; value: string; description?: string }
 type TabLoadResult = { requestKey: string; status: 'ready' } | { requestKey: string; status: 'error'; message: string };
@@ -62,8 +64,9 @@ function AdminWorkspace() {
   const [loadResult, setLoadResult] = useState<TabLoadResult | null>(null);
   const requestKey = `${tab}:${retryRevision}`;
   const activeResult = loadResult?.requestKey === requestKey ? loadResult : null;
-  const isTabLoading = tab !== 'blog' && activeResult === null;
-  const tabError = tab !== 'blog' && activeResult?.status === 'error' ? activeResult.message : null;
+  const selfLoading = tab === 'blog' || tab === 'doctors';
+  const isTabLoading = !selfLoading && activeResult === null;
+  const tabError = !selfLoading && activeResult?.status === 'error' ? activeResult.message : null;
 
   useEffect(() => {
     let active = true;
@@ -97,6 +100,7 @@ function AdminWorkspace() {
     { key: 'orders', label: 'Заказы' },
     { key: 'products', label: 'Товары' },
     { key: 'blog', label: 'Блог' },
+    { key: 'doctors', label: 'Для врачей' },
     { key: 'reviews', label: 'Отзывы' },
     { key: 'users', label: 'Пользователи' },
     { key: 'content', label: 'Контент' },
@@ -428,6 +432,7 @@ function AdminWorkspace() {
 
           {/* Blog */}
           {tab === 'blog' && <AdminBlogPanel />}
+          {tab === 'doctors' && <AdminDoctorsPanel />}
 
           {/* Reviews */}
           {tab === 'reviews' && (
@@ -438,6 +443,7 @@ function AdminWorkspace() {
                     <th className="text-left p-4 font-medium text-warm-gray">Автор</th>
                     <th className="text-left p-4 font-medium text-warm-gray">Текст</th>
                     <th className="text-left p-4 font-medium text-warm-gray">Рейтинг</th>
+                    <th className="text-left p-4 font-medium text-warm-gray">Продукты</th>
                     <th className="text-left p-4 font-medium text-warm-gray">Статус</th>
                     <th className="text-left p-4 font-medium text-warm-gray">Действия</th>
                   </tr>
@@ -448,6 +454,7 @@ function AdminWorkspace() {
                       <td className="p-4 text-charcoal font-medium">{r.authorName}</td>
                       <td className="p-4 text-warm-gray max-w-xs truncate">{r.text}</td>
                       <td className="p-4 text-charcoal">{'★'.repeat(r.rating)}</td>
+                      <td className="p-4"><ReviewGroupEditor review={r} onSaved={keys => setReviews(prev => prev.map(item => item.id === r.id ? { ...item, productId: null, productGroupKeys: keys } : item))} /></td>
                       <td className="p-4">
                         <span className={`text-xs px-2 py-1 rounded-full ${r.isApproved ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}`}>
                           {r.isApproved ? 'Одобрен' : 'На модерации'}

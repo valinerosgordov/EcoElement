@@ -1,99 +1,20 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Star } from 'lucide-react';
+import { ReviewCard, StarRating } from '../components/shared/ReviewCard';
+import { useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../services/api';
 import { buildReviewPages } from '../content/reviewPages';
-import type { Review } from '../types';
+import type { Review, ReviewProductGroup } from '../types';
 
-function StarRating({
-  rating,
-  interactive,
-  onChange,
-  size = 'sm',
-}: {
-  rating: number;
-  interactive?: boolean;
-  onChange?: (r: number) => void;
-  size?: 'sm' | 'lg';
-}) {
-  const px = size === 'lg' ? 24 : 14;
-  return (
-    <div className="flex items-center gap-1.5">
-      {[1, 2, 3, 4, 5].map((star) => (
-        <button
-          key={star}
-          type="button"
-          onClick={() => interactive && onChange?.(star)}
-          className={interactive ? 'cursor-pointer' : 'cursor-default'}
-          disabled={!interactive}
-          aria-label={`Оценка ${star}`}
-        >
-          <Star
-            size={px}
-            strokeWidth={1.5}
-            className={`transition-colors ${star <= rating ? 'text-primary' : 'text-line-strongest'}`}
-            fill={star <= rating ? 'currentColor' : 'none'}
-          />
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function ReviewCard({ review }: { review: Review }) {
-  // Reviews carried over from the previous site were collected without a star
-  // rating (stored as 0) — show no stars rather than an invented score.
-  const hasRating = review.rating >= 1;
-
-  return (
-    <article className="rounded-xl border border-[#D7E3F2] p-6">
-      {hasRating && <StarRating rating={review.rating} />}
-      <h3 className={`font-display text-[24px] font-semibold leading-tight text-ink ${hasRating ? 'mt-3 md:mt-6' : ''}`}>
-        {review.authorName}
-      </h3>
-      <p className="mt-2 text-[18px] text-[#3F4F6A]/50 tabular-nums md:mt-3">
-        {new Date(review.createdAt).toLocaleDateString('ru-RU')}
-      </p>
-      {review.videoUrl && (
-        <video
-          controls
-          playsInline
-          preload="metadata"
-          aria-label={`Видеоотзыв: ${review.authorName}`}
-          className="mx-auto mt-3 h-[260px] w-full max-w-[480px] rounded-xl bg-ink object-contain md:mt-6 md:h-[300px]"
-          src={review.videoUrl}
-        >
-          Ваш браузер не поддерживает воспроизведение видео.
-        </video>
-      )}
-      {review.imageUrls?.map((src) => (
-        <a
-          key={src}
-          href={src}
-          target="_blank"
-          rel="noreferrer"
-          aria-label={`Открыть фото: ${review.authorName}`}
-          className="mt-3 block rounded-xl focus-visible:outline-2 focus-visible:outline-primary md:mt-6"
-        >
-          <img
-            src={src}
-            alt={`${review.authorName} — результат применения`}
-            loading="lazy"
-            className="max-h-[420px] w-full cursor-zoom-in rounded-xl bg-[#F3F7FB] object-contain"
-          />
-        </a>
-      ))}
-      {review.text && (
-        <p className="mt-3 whitespace-pre-line text-[15px] leading-relaxed text-[#3F4F6A] md:mt-6 md:text-[18px]">
-          {review.text}
-        </p>
-      )}
-    </article>
-  );
-}
 
 export function ReviewsPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const groupKey = searchParams.get('group') ?? '';
+  const [groups, setGroups] = useState<ReviewProductGroup[]>([]);
+  const [error, setError] = useState('');
+  const [retry, setRetry] = useState(0);
+  const [formGroup, setFormGroup] = useState(groupKey);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
@@ -104,13 +25,16 @@ export function ReviewsPage() {
   const [submitError, setSubmitError] = useState('');
 
   useEffect(() => {
-    api.reviews.getAll()
-      .then(setReviews)
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, []);
+    let active = true;
+    Promise.all([api.reviews.getAll(), api.reviews.getGroups()])
+      .then(([items, options]) => { if (active) { setReviews(items); setGroups(options); } })
+      .catch(() => { if (active) setError('Не удалось загрузить отзывы. Повторите попытку.'); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [retry]);
 
-  const reviewPages = useMemo(() => buildReviewPages(reviews), [reviews]);
+  const filteredReviews = useMemo(() => groupKey ? reviews.filter(r => r.productGroupKeys?.includes(groupKey)) : reviews, [reviews, groupKey]);
+  const reviewPages = useMemo(() => buildReviewPages(filteredReviews), [filteredReviews]);
   const totalPages = reviewPages.length;
   const pageReviews = reviewPages[page - 1] ?? [];
 
@@ -124,7 +48,7 @@ export function ReviewsPage() {
     setSubmitting(true);
     setSubmitError('');
     try {
-      await api.reviews.submit({ ...formData, productId: null });
+      await api.reviews.submit({ ...formData, productId: null, productGroupKey: formGroup || null });
       setSubmitted(true);
       setShowForm(false);
       setFormData({ authorName: '', text: '', rating: 5 });
@@ -165,6 +89,15 @@ export function ReviewsPage() {
               {showForm ? 'Закрыть' : 'Оставить отзыв'}
             </button>
           </div>
+          <div role="group" aria-label="Отзывы по продуктам" className="mt-8 flex flex-wrap gap-2">
+            {[{ key: '', name: 'Все отзывы' }, ...groups].map(group => (
+              <button key={group.key} type="button" aria-pressed={groupKey === group.key}
+                onClick={() => { setSearchParams(group.key ? { group: group.key } : {}); setPage(1); setFormGroup(group.key); }}
+                className={`rounded-xl border px-4 py-3 text-sm ${groupKey === group.key ? 'border-primary bg-primary text-white' : 'border-line bg-white text-ink'}`}>
+                {group.name} ({group.key ? reviews.filter(r => r.productGroupKeys?.includes(group.key)).length : reviews.length})
+              </button>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -184,8 +117,16 @@ export function ReviewsPage() {
                   className="mb-8 max-w-2xl space-y-5 card-m p-6 md:mb-10 md:p-8"
                 >
                   <div>
-                    <label className={labelCls}>Ваше имя</label>
+                    <label htmlFor="review-product" className={labelCls}>Продукт</label>
+                    <select id="review-product" value={formGroup} onChange={e => setFormGroup(e.target.value)} className={`h-12 ${inputCls}`}>
+                      <option value="">Общий отзыв</option>
+                      {groups.map(group => <option key={group.key} value={group.key}>{group.name}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="review-author" className={labelCls}>Ваше имя</label>
                     <input
+                      id="review-author"
                       type="text" required value={formData.authorName}
                       onChange={(e) => setFormData({ ...formData, authorName: e.target.value })}
                       className={`h-12 ${inputCls}`}
@@ -201,8 +142,9 @@ export function ReviewsPage() {
                     />
                   </div>
                   <div>
-                    <label className={labelCls}>Отзыв</label>
+                    <label htmlFor="review-text" className={labelCls}>Отзыв</label>
                     <textarea
+                      id="review-text"
                       required rows={4} value={formData.text}
                       onChange={(e) => setFormData({ ...formData, text: e.target.value })}
                       className={`resize-none py-3 ${inputCls}`}
@@ -231,13 +173,14 @@ export function ReviewsPage() {
           {/* Reviews list */}
           {loading && <div className="py-24 text-center text-[14px] text-muted">Загрузка…</div>}
 
-          {!loading && reviews.length === 0 && (
+          {!loading && error && <div role="alert" className="card-m p-8">{error} <button type="button" className="underline" onClick={() => { setError(''); setLoading(true); setRetry(v => v + 1); }}>Повторить</button></div>}
+          {!loading && !error && filteredReviews.length === 0 && (
             <div className="card-m p-12 text-center t-body text-muted">
               Пока нет отзывов. Будьте первым!
             </div>
           )}
 
-          {!loading && reviews.length > 0 && (
+          {!loading && !error && filteredReviews.length > 0 && (
             <>
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 {pageReviews.map((review) => (

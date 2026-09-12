@@ -13,6 +13,7 @@ public sealed class Review
     public List<string>? ImageUrls { get; set; }
     public int Rating { get; set; }
     public int? ProductId { get; set; }
+    public List<string> ProductGroupKeys { get; set; } = [];
     public Product? Product { get; set; }
     public int? UserId { get; set; }
     public User? User { get; set; }
