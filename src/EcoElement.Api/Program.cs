@@ -173,6 +173,19 @@ if (!string.IsNullOrWhiteSpace(mediaPath))
 }
 
 app.UseStaticFiles(spaFileOptions);
+
+// YooKassa callback alias: the merchant cabinet is already configured with the
+// WordPress-style URL (POST /?yookassa=callback). The SPA static-files middleware
+// would answer that POST with 405, so the branch must run before it. GET / keeps
+// serving the SPA.
+app.MapWhen(
+    ctx => HttpMethods.IsPost(ctx.Request.Method)
+        && ctx.Request.Path == "/"
+        && string.Equals(ctx.Request.Query["yookassa"], "callback", StringComparison.Ordinal),
+    branch => branch.Run(async ctx =>
+    {
+        (await PaymentEndpoints.HandleNotificationAsync(ctx)).ExecuteAsync(ctx);
+    }));
 // Files and video range requests must not consume API quotas or a 30-second API timeout.
 app.UseRequestTimeouts();
 app.UseRateLimiter();

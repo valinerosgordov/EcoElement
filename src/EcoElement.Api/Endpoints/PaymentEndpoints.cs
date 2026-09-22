@@ -35,26 +35,34 @@ public static class PaymentEndpoints
         // YooKassa webhook (notification URL configured in the merchant profile).
         // Only the payment id is taken from the body; the payment state is re-fetched from
         // the YooKassa API before anything is applied, so a forged body changes nothing.
-        group.MapPost("/notifications", async (HttpRequest http, PaymentService paymentService, CancellationToken ct) =>
+        group.MapPost("/notifications", async (HttpContext http) => await HandleNotificationAsync(http));
+    }
+
+    /// <summary>
+    /// Parses a YooKassa notification and applies it. Shared by the canonical
+    /// /api/payments/notifications endpoint and the /?yookassa=callback alias.
+    /// </summary>
+    public static async Task<IResult> HandleNotificationAsync(HttpContext http)
+    {
+        NotificationPayload? notification;
+        try
         {
-            NotificationPayload? notification;
-            try
-            {
-                notification = await JsonSerializer.DeserializeAsync<NotificationPayload>(http.Body, WebJson, ct);
-            }
-            catch (JsonException)
-            {
-                return Results.BadRequest();
-            }
+            notification = await JsonSerializer.DeserializeAsync<NotificationPayload>(
+                http.Request.Body, WebJson, http.RequestAborted);
+        }
+        catch (JsonException)
+        {
+            return Results.BadRequest();
+        }
 
-            if (string.IsNullOrWhiteSpace(notification?.Object?.Id))
-                return Results.BadRequest();
+        if (string.IsNullOrWhiteSpace(notification?.Object?.Id))
+            return Results.BadRequest();
 
-            await paymentService.HandleNotificationAsync(notification.Object.Id, ct);
+        var paymentService = http.RequestServices.GetRequiredService<PaymentService>();
+        await paymentService.HandleNotificationAsync(notification.Object.Id, http.RequestAborted);
 
-            // Always 200 for a well-formed notification — YooKassa retries non-200 responses.
-            return Results.Ok();
-        });
+        // Always 200 for a well-formed notification — YooKassa retries non-200 responses.
+        return Results.Ok();
     }
 
     private sealed record NotificationPayload(string? Event, NotificationObject? Object);
