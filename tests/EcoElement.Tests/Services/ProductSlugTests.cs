@@ -14,7 +14,8 @@ public sealed class ProductSlugTests
     {
         var repository = Substitute.For<IProductRepository>();
         var service = new ProductService(repository);
-        var input = new AdminCreateProductDto { Name = "Домашняя аптечка", Slug = "", Description = "Набор продуктов" };
+        // Existing catalog cards may have no description; fixing their URL must still allow saves.
+        var input = new AdminCreateProductDto { Name = "Домашняя аптечка", Slug = "", Description = "" };
         var result = await service.ValidateSlugAsync(input, ct: TestContext.Current.CancellationToken);
         result.IsSuccess.Should().BeTrue();
         result.Value.Should().Be("domashnyaya-aptechka");

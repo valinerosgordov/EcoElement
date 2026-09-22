@@ -9,8 +9,8 @@ public sealed class ProductService(IProductRepository repository)
 {
     public async Task<Result<string>> ValidateSlugAsync(AdminCreateProductDto dto, int? productId = null, CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(dto.Name) || string.IsNullOrWhiteSpace(dto.Description))
-            return Result<string>.Failure("Укажите название и описание товара");
+        if (string.IsNullOrWhiteSpace(dto.Name))
+            return Result<string>.Failure("Укажите название товара");
         if (dto.Price < 0)
             return Result<string>.Failure("Цена не может быть отрицательной");
         var slug = SlugHelper.ToSlug(string.IsNullOrWhiteSpace(dto.Slug) ? dto.Name : dto.Slug);
