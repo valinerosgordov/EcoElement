@@ -124,6 +124,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             entity.HasKey(e => e.Id);
             // Gateway payment ids are unique by construction — a duplicate means a bug or a replay.
             entity.HasIndex(e => e.GatewayPaymentId).IsUnique();
+            entity.HasIndex(e => e.IdempotenceKey).IsUnique();
             entity.HasIndex(e => e.OrderId);
             entity.Property(e => e.GatewayPaymentId).IsRequired().HasMaxLength(64);
             entity.Property(e => e.Amount).HasColumnType("decimal(10,2)");

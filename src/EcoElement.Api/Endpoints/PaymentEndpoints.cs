@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Security.Claims;
 using EcoElement.Application.DTOs;
 using EcoElement.Application.Services;
 
@@ -12,10 +13,13 @@ public static class PaymentEndpoints
     {
         var group = app.MapGroup("/api/payments").WithTags("Payments");
 
-        // The customer just placed an order (guest or logged in) and chose online payment.
-        // Anonymous by design: the fresh order id is the capability, and guests check out too.
-        group.MapPost("/orders/{orderId:int}", async (int orderId, PaymentService paymentService, CancellationToken ct) =>
+        // Guests authenticate with a random order token issued only at checkout.
+        // A sequential order number is never a capability.
+        group.MapPost("/orders/{orderId:int}", async (int orderId, HttpContext http, OrderPaymentAccess access, PaymentService paymentService, CancellationToken ct) =>
         {
+            if (!await CanAccessAsync(orderId, http, access, ct))
+                return Results.NotFound(new { error = "Заказ не найден или недоступен. Войдите в свой аккаунт или свяжитесь с магазином." });
+            http.Response.Headers.CacheControl = "no-store";
             var result = await paymentService.InitiateAsync(orderId, ct);
             return result.Match(
                 initiation => Results.Ok(initiation),
@@ -24,8 +28,11 @@ public static class PaymentEndpoints
 
         // Return-page polling: after the gateway redirects back, the SPA asks the backend to
         // re-check the payment with YooKassa (webhooks may lag or be unreachable on plain HTTP).
-        group.MapGet("/orders/{orderId:int}/status", async (int orderId, PaymentService paymentService, CancellationToken ct) =>
+        group.MapGet("/orders/{orderId:int}/status", async (int orderId, HttpContext http, OrderPaymentAccess access, PaymentService paymentService, CancellationToken ct) =>
         {
+            if (!await CanAccessAsync(orderId, http, access, ct))
+                return Results.NotFound(new { error = "Заказ не найден или недоступен. Войдите в свой аккаунт или свяжитесь с магазином." });
+            http.Response.Headers.CacheControl = "no-store";
             var result = await paymentService.GetOrderStatusAsync(orderId, ct);
             return result.Match(
                 status => Results.Ok(status),
@@ -36,6 +43,12 @@ public static class PaymentEndpoints
         // Only the payment id is taken from the body; the payment state is re-fetched from
         // the YooKassa API before anything is applied, so a forged body changes nothing.
         group.MapPost("/notifications", async (HttpContext http) => await HandleNotificationAsync(http));
+    }
+
+    private static Task<bool> CanAccessAsync(int orderId, HttpContext http, OrderPaymentAccess access, CancellationToken ct)
+    {
+        int? userId = int.TryParse(http.User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : null;
+        return access.CanAccessAsync(orderId, userId, http.User.IsInRole("Admin"), http.Request.Headers["X-Order-Token"], ct);
     }
 
     /// <summary>
@@ -59,10 +72,9 @@ public static class PaymentEndpoints
             return Results.BadRequest();
 
         var paymentService = http.RequestServices.GetRequiredService<PaymentService>();
-        await paymentService.HandleNotificationAsync(notification.Object.Id, http.RequestAborted);
-
-        // Always 200 for a well-formed notification — YooKassa retries non-200 responses.
-        return Results.Ok();
+        var handled = await paymentService.HandleNotificationAsync(notification.Object.Id, http.RequestAborted);
+        // Do not acknowledge a transient gateway failure: YooKassa must retry delivery.
+        return handled ? Results.Ok() : Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
     }
 
     private sealed record NotificationPayload(string? Event, NotificationObject? Object);

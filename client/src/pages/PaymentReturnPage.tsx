@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import { api, ApiError } from '../services/api';
 import type { OrderPaymentStatus } from '../types';
 
-type Phase = 'checking' | 'succeeded' | 'pending' | 'canceled' | 'failed';
+type Phase = 'checking' | 'succeeded' | 'pending' | 'canceled' | 'failed' | 'unavailable';
 
 // The webhook may lag behind the browser redirect (or be unreachable on plain HTTP),
 // so the return page polls the backend, which re-checks the payment with YooKassa.
@@ -17,6 +17,10 @@ export function PaymentReturnPage() {
   const stateOrderId = (location.state as { orderId?: number } | null)?.orderId;
   const orderId = Number(searchParams.get('orderId')) || stateOrderId || 0;
 
+  return <OrderPaymentResult key={orderId} orderId={orderId} />;
+}
+
+function OrderPaymentResult({ orderId }: { orderId: number }) {
   const [status, setStatus] = useState<OrderPaymentStatus | null>(null);
   const [phase, setPhase] = useState<Phase>(orderId ? 'checking' : 'failed');
   const [round, setRound] = useState(0);
@@ -24,10 +28,7 @@ export function PaymentReturnPage() {
   const [starting, setStarting] = useState(false);
 
   useEffect(() => {
-    if (!orderId) {
-      setPhase('failed');
-      return;
-    }
+    if (!orderId) return;
 
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout>;
@@ -48,11 +49,20 @@ export function PaymentReturnPage() {
           setPhase('canceled');
           return;
         }
+        if (current.paymentStatus === 'none') {
+          setPhase('canceled');
+          return;
+        }
         if (attempts >= MAX_ATTEMPTS) {
           setPhase('pending');
           return;
         }
-      } catch {
+      } catch (err) {
+        if (cancelled) return;
+        if (err instanceof ApiError && [401, 403, 404].includes(err.status)) {
+          setPhase('unavailable');
+          return;
+        }
         if (attempts >= MAX_ATTEMPTS) {
           setPhase('failed');
           return;
@@ -62,7 +72,6 @@ export function PaymentReturnPage() {
       if (!cancelled) timer = setTimeout(tick, RETRY_DELAY_MS);
     };
 
-    setPhase('checking');
     timer = setTimeout(tick, 400);
 
     return () => {
@@ -70,6 +79,11 @@ export function PaymentReturnPage() {
       clearTimeout(timer);
     };
   }, [orderId, round]);
+
+  const checkAgain = () => {
+    setPhase('checking');
+    setRound(current => current + 1);
+  };
 
   // initiate() reuses an open payment's redirect URL and creates a fresh one when the
   // previous was canceled — a single retry path for both cases.
@@ -142,14 +156,14 @@ export function PaymentReturnPage() {
                 Платёж ещё обрабатывается
               </h1>
               <p className="t-body text-muted mb-6">
-                Банк подтверждает оплату — статус обновится автоматически. Если деньги списаны,
-                заказ в любом случае будет обработан: статус можно проверить позже или связаться с нами.
+                Платёж пока не подтверждён. Если вы ещё не оплатили заказ, перейдите к оплате.
+                Если деньги списаны — проверьте статус ещё раз через несколько минут или свяжитесь с нами.
               </p>
               <div className="flex flex-col sm:flex-row gap-3 justify-center mb-6">
-                <button type="button" onClick={() => setRound(round + 1)} className="btn-m btn-m-outline">
+                <button type="button" onClick={checkAgain} className="btn-m btn-m-outline">
                   Проверить ещё раз
                 </button>
-                {status?.confirmationUrl && (
+                {status?.paymentStatus !== 'waiting_for_capture' && (
                   <button type="button" onClick={startPayment} disabled={starting} className="btn-m btn-m-primary disabled:opacity-60">
                     {starting ? 'Переход…' : 'Перейти к оплате'}
                   </button>
@@ -183,6 +197,20 @@ export function PaymentReturnPage() {
             </>
           )}
 
+          {phase === 'unavailable' && (
+            <>
+              <h1 className="font-display text-2xl md:text-3xl font-semibold text-ink mb-3">Заказ недоступен</h1>
+              <p className="t-body text-muted mb-6">
+                Откройте исходную вкладку оформления заказа или войдите в свой аккаунт.
+                Если это не помогает, свяжитесь с магазином и сообщите номер заказа.
+              </p>
+              <div className="flex flex-col sm:flex-row gap-3 justify-center mb-6">
+                <Link to="/login" className="btn-m btn-m-primary no-underline">Войти</Link>
+                <Link to="/contacts" className="btn-m btn-m-outline no-underline">Связаться с нами</Link>
+              </div>
+            </>
+          )}
+
           {phase === 'failed' && (
             <>
               <div className="w-20 h-20 rounded-full bg-red-50 flex items-center justify-center mx-auto mb-6">
@@ -200,7 +228,7 @@ export function PaymentReturnPage() {
               </p>
               <div className="flex flex-col sm:flex-row gap-3 justify-center mb-6">
                 {orderId && (
-                  <button type="button" onClick={() => setRound(round + 1)} className="btn-m btn-m-primary">
+                  <button type="button" onClick={checkAgain} className="btn-m btn-m-primary">
                     Попробовать ещё раз
                   </button>
                 )}

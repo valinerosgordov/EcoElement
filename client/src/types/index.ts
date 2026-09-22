@@ -185,6 +185,7 @@ export interface OrderItem {
 
 export interface Order {
   id: number;
+  paymentAccessToken?: string | null;
   status: string;
   totalAmount: number;
   shippingAddress: string | null;

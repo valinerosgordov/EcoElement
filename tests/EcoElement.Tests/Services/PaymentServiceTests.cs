@@ -29,6 +29,8 @@ public sealed class PaymentServiceTests
 
         _productRepo.GetAllIncludingUnavailableAsync(Arg.Any<CancellationToken>())
             .Returns(new List<Product>());
+        _paymentRepo.GetOrAddAttemptAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>())
+            .Returns(call => call.Arg<Payment>());
 
         _sut = new PaymentService(_orderRepo, _paymentRepo, _productRepo, _gateway, _unitOfWork,
             Substitute.For<ILogger<PaymentService>>());
@@ -135,13 +137,13 @@ public sealed class PaymentServiceTests
         _gateway.CreatePaymentAsync(
                 Arg.Is<GatewayPaymentRequest>(r => r.OrderId == 1 && r.Amount == 2345.50m),
                 Arg.Any<CancellationToken>())
-            .Returns(Result<GatewayPayment>.Success(GatewayPayment()));
+            .Returns(Result<GatewayPayment>.Success(GatewayPayment(status: PaymentStatus.Pending, amount: 2345.50m)));
 
         var result = await _sut.InitiateAsync(1);
 
         result.IsSuccess.Should().BeTrue();
         result.Value!.ConfirmationUrl.Should().Be("https://yookassa.ru/checkout/pay/abc");
-        await _paymentRepo.Received(1).AddAsync(
+        await _paymentRepo.Received(1).UpdateAsync(
             Arg.Is<Payment>(p =>
                 p.OrderId == 1
                 && p.GatewayPaymentId == "gtw-1"
@@ -152,7 +154,7 @@ public sealed class PaymentServiceTests
     }
 
     [Fact]
-    public async Task InitiateAsync_GatewayCreateFails_NoRowPersisted()
+    public async Task InitiateAsync_GatewayCreateFails_PreservesAttemptForSafeRetry()
     {
         _gateway.IsEnabled.Returns(true);
         _orderRepo.GetByIdAsync(1, Arg.Any<CancellationToken>()).Returns(PendingOrder());
@@ -163,7 +165,9 @@ public sealed class PaymentServiceTests
         var result = await _sut.InitiateAsync(1);
 
         result.IsSuccess.Should().BeFalse();
-        await _paymentRepo.DidNotReceive().AddAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
+        await _paymentRepo.Received(1).GetOrAddAttemptAsync(
+            Arg.Is<Payment>(p => p.RequestJson != null && p.IdempotenceKey != null), Arg.Any<CancellationToken>());
+        await _paymentRepo.DidNotReceive().UpdateAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -191,7 +195,7 @@ public sealed class PaymentServiceTests
             .Returns(call =>
             {
                 captured = call.Arg<GatewayPaymentRequest>();
-                return Result<GatewayPayment>.Success(GatewayPayment());
+                return Result<GatewayPayment>.Success(GatewayPayment(status: PaymentStatus.Pending, amount: order.TotalAmount));
             });
 
         var result = await _sut.InitiateAsync(1);
@@ -207,12 +211,13 @@ public sealed class PaymentServiceTests
     [Fact]
     public async Task InitiateAsync_ReceiptLines_ExactWhenUnitPriceDoesNotDivide()
     {
-        // 3×10.00, no discount, no delivery: 10.00/3 is not a whole kopeck per unit.
+        // A one-kopeck discount on three units requires a split receipt line.
         var order = new Order
         {
             Id = 1,
             Status = OrderStatus.Pending,
-            TotalAmount = 30m,
+            TotalAmount = 29.99m,
+            BonusUsed = 0.01m,
             Items = [new OrderItem { ProductId = 10, Quantity = 3, UnitPrice = 10m }],
         };
         GatewayPaymentRequest? captured = null;
@@ -223,7 +228,7 @@ public sealed class PaymentServiceTests
             .Returns(call =>
             {
                 captured = call.Arg<GatewayPaymentRequest>();
-                return Result<GatewayPayment>.Success(GatewayPayment());
+                return Result<GatewayPayment>.Success(GatewayPayment(status: PaymentStatus.Pending, amount: order.TotalAmount));
             });
 
         await _sut.InitiateAsync(1);

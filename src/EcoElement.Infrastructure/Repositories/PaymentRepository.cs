@@ -42,9 +42,38 @@ public sealed class PaymentRepository(AppDbContext db) : IPaymentRepository
         return payment;
     }
 
-    public Task UpdateAsync(Payment payment, CancellationToken ct = default)
+    public async Task<Payment> GetOrAddAttemptAsync(Payment payment, CancellationToken ct = default)
     {
-        db.Payments.Update(payment);
-        return db.SaveChangesAsync(ct);
+        var existing = await db.Payments.SingleOrDefaultAsync(p => p.IdempotenceKey == payment.IdempotenceKey, ct).ConfigureAwait(false);
+        if (existing is not null) return existing;
+        try
+        {
+            return await AddAsync(payment, ct).ConfigureAwait(false);
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is Microsoft.Data.Sqlite.SqliteException { SqliteErrorCode: 19 })
+        {
+            db.Entry(payment).State = EntityState.Detached;
+            // Another request reserved this same attempt. Reuse its frozen payload and key.
+            var winner = await db.Payments.SingleOrDefaultAsync(p => p.IdempotenceKey == payment.IdempotenceKey, ct).ConfigureAwait(false);
+            if (winner is null) throw;
+            return winner;
+        }
+    }
+
+    public async Task UpdateAsync(Payment payment, CancellationToken ct = default)
+    {
+        var target = db.Payments.Where(p => p.Id == payment.Id);
+        if (payment.Status != EcoElement.Domain.Enums.PaymentStatus.Succeeded)
+            target = target.Where(p => p.Status != EcoElement.Domain.Enums.PaymentStatus.Succeeded);
+        if (payment.Status is EcoElement.Domain.Enums.PaymentStatus.Pending or EcoElement.Domain.Enums.PaymentStatus.WaitingForCapture)
+            target = target.Where(p => p.Status != EcoElement.Domain.Enums.PaymentStatus.Canceled);
+        // A slow create/status response must not overwrite a webhook's terminal state.
+        await target.ExecuteUpdateAsync(update => update
+            .SetProperty(p => p.GatewayPaymentId, payment.GatewayPaymentId)
+            .SetProperty(p => p.ConfirmationUrl, payment.ConfirmationUrl)
+            .SetProperty(p => p.Status, payment.Status)
+            .SetProperty(p => p.PaidAt, payment.PaidAt)
+            .SetProperty(p => p.UpdatedAt, payment.UpdatedAt), ct).ConfigureAwait(false);
+        db.Entry(payment).State = EntityState.Detached;
     }
 }

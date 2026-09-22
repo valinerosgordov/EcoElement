@@ -9,6 +9,7 @@ import {
   calculateEarnedBonuses, formatShippingAddress, getCheckoutBonuses, resolveCheckoutContact,
 } from '../checkout/orderSummary';
 import type { CheckoutBonusAccount, CheckoutBonusSelection, CheckoutContact } from '../checkout/orderSummary';
+import { rememberOrderPaymentToken } from '../checkout/paymentAccess';
 
 export function CheckoutPage() {
   const navigate = useNavigate();
@@ -153,18 +154,19 @@ export function CheckoutPage() {
         });
       }
 
+      rememberOrderPaymentToken(createdOrder.id, createdOrder.paymentAccessToken);
       orderCompleted.current = true;
       clearCart();
 
       if (paymentMethod === 'online') {
         try {
-          const initiation = await api.payments.initiate(createdOrder.id);
+          const initiation = await api.payments.initiate(createdOrder.id, createdOrder.paymentAccessToken);
           // Full navigation (not SPA) — the gateway page is an external site.
           window.location.assign(initiation.confirmationUrl);
           return;
         } catch {
           // The order is placed; the return page offers a payment retry.
-          navigate('/payment/result', { replace: true, state: { orderId: createdOrder.id } });
+          navigate(`/payment/result?orderId=${createdOrder.id}`, { replace: true });
           return;
         }
       }

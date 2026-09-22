@@ -6,10 +6,13 @@ Server layout (shared host, `109.68.213.159`): app `/opt/eco/app` (a
 `127.0.0.1:5050`), nginx in front. Scripts accept `ECO_*` overrides if the
 layout differs.
 
-Public URL: `http://109.68.213.159:8080`. Port 80 serves another tenant on
-this shared host. The service environment sets
+Public URL: `https://eco-element10.ru`. The legacy IP endpoint is
+`http://109.68.213.159:8080`. The service environment sets
 `ConnectionStrings__Default` to the database above; this overrides the
 connection string or fallback in `appsettings.json`.
+
+See [PAYMENTS.md](PAYMENTS.md) for YooKassa receipt settings, guest order
+access, retry handling and the September 2026 release checklist.
 
 ## Step 0 — ship this folder to the server
 

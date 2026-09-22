@@ -33,6 +33,8 @@ public sealed class YooKassaGateway : IPaymentGateway
 
     public async Task<Result<GatewayPayment>> CreatePaymentAsync(GatewayPaymentRequest request, CancellationToken ct = default)
     {
+        if (string.IsNullOrWhiteSpace(request.IdempotenceKey) || request.IdempotenceKey.Length > 64)
+            return Result<GatewayPayment>.Failure("Ключ платёжной попытки не задан");
         var returnUrl = $"{_options.PublicBaseUrl.TrimEnd('/')}/payment/result?orderId={request.OrderId}";
 
         // The shop has mandatory fiscalization in the merchant cabinet — a payment
@@ -46,6 +48,7 @@ public sealed class YooKassaGateway : IPaymentGateway
         object? receipt = request.ReceiptLines is { Count: > 0 } lines ? new
         {
             customer = receiptCustomer,
+            tax_system_code = _options.TaxSystemCode,
             items = lines.Select(l => new
             {
                 description = l.Description.Length <= 128 ? l.Description : l.Description[..128],
@@ -87,7 +90,7 @@ public sealed class YooKassaGateway : IPaymentGateway
             Content = JsonContent.Create(payload, options: JsonOptions),
         };
         SetAuth(httpRequest);
-        httpRequest.Headers.Add("Idempotence-Key", Guid.NewGuid().ToString("N"));
+        httpRequest.Headers.Add("Idempotence-Key", request.IdempotenceKey);
 
         return await SendAsync(httpRequest, ct);
     }

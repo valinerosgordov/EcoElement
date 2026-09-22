@@ -33,13 +33,20 @@ public sealed class DbSeederTests
             var oldDb = oldScope.ServiceProvider.GetRequiredService<AppDbContext>();
             await oldDb.Database.EnsureCreatedAsync();
             await oldDb.Database.ExecuteSqlRawAsync("ALTER TABLE [Reviews] DROP COLUMN [ProductGroupKeys]");
+            await oldDb.Database.ExecuteSqlRawAsync("ALTER TABLE [Orders] DROP COLUMN [PaymentAccessTokenHash]");
+            await oldDb.Database.ExecuteSqlRawAsync("DROP INDEX [IX_Payments_IdempotenceKey]");
+            await oldDb.Database.ExecuteSqlRawAsync("ALTER TABLE [Payments] DROP COLUMN [IdempotenceKey]");
+            await oldDb.Database.ExecuteSqlRawAsync("ALTER TABLE [Payments] DROP COLUMN [RequestJson]");
         }
 
         await DbSeeder.SeedAsync(provider);
 
         using var scope = provider.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        (await db.Products.CountAsync()).Should().Be(14);
+        (await db.Products.CountAsync()).Should().Be(17);
+        var smallPacks = await db.Products.Where(p => p.Slug.EndsWith("-50g")).ToListAsync();
+        smallPacks.Should().HaveCount(3).And.OnlyContain(p => p.Price == 350m && p.Name.EndsWith("50 г"));
+        (await db.Products.SingleAsync(p => p.Slug == "pastila-malina")).Price.Should().Be(599m);
         var reviews = await db.Reviews.Include(review => review.Product).ToListAsync();
         reviews.Should().HaveCount(106);
         reviews.Where(review => review.ProductId.HasValue).Should().OnlyContain(review => review.Product != null);
@@ -68,10 +75,15 @@ public sealed class DbSeederTests
 
         // Admin removals must survive startup; import markers prevent resurrection.
         db.Reviews.Remove(photos[0]);
+        // New catalog entries remain editable and deletable through admin after rollout.
+        smallPacks[0].Price = 375m;
+        db.Products.Remove(smallPacks[1]);
         await db.SaveChangesAsync();
         await DbSeeder.SeedAsync(provider);
         (await db.Reviews.CountAsync()).Should().Be(105);
-        (await db.Products.CountAsync()).Should().Be(14);
+        (await db.Products.CountAsync()).Should().Be(16);
+        (await db.Products.AsNoTracking().SingleAsync(p => p.Id == smallPacks[0].Id)).Price.Should().Be(375m);
+        (await db.Products.AnyAsync(p => p.Id == smallPacks[1].Id)).Should().BeFalse();
         (await db.BlogArticles.AsNoTracking().SingleAsync(a => a.Id == video.Id)).Title.Should().Be("Название от администратора");
         (await db.BlogArticles.AsNoTracking().SingleAsync(a => a.Id == video.Id)).IsPublished.Should().BeFalse();
         (await db.BlogArticles.AnyAsync(a => a.Slug == deletedDocument.Slug)).Should().BeFalse();

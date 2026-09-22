@@ -9,6 +9,9 @@ public sealed class Payment
     public Order Order { get; set; } = null!;
     /// <summary>Gateway-side payment identifier (YooKassa "payment_id").</summary>
     public string GatewayPaymentId { get; set; } = "";
+    public string? IdempotenceKey { get; set; }
+    /// <summary>Frozen request for safe retries after a timeout, persisted before contacting the gateway.</summary>
+    public string? RequestJson { get; set; }
     public PaymentStatus Status { get; set; } = PaymentStatus.Pending;
     public decimal Amount { get; set; }
     /// <summary>Redirect URL the customer was sent to; reused when re-initiating an open payment.</summary>

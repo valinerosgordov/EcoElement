@@ -15,8 +15,10 @@ public sealed class YooKassaOptions
 
     /// <summary>
     /// VAT rate code for fiscal receipts (the shop has mandatory 54-ФЗ fiscalization on).
-    /// 1=20%, 2=10%, 3=5%, 4=7%, 5=1.5% (calculated), 6=no VAT. Default 6 — confirm the
-    /// real tax regime with the merchant's accountant; changing it is config-only.
+    /// YooKassa: 1=no VAT, 7=5%, 8=7%, 9=5/105, 11=22%.
+    /// Merchant confirmed VAT 5% on 2026-09-22. Prices already include VAT.
     /// </summary>
-    public int VatCode { get; set; } = 6;
+    public int VatCode { get; set; } = 7;
+    /// <summary>2 = simplified taxation, income (УСН «доходы»), confirmed by the merchant.</summary>
+    public int TaxSystemCode { get; set; } = 2;
 }

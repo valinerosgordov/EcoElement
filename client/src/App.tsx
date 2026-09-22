@@ -18,6 +18,7 @@ import { DoctorsPage } from './pages/DoctorsPage';
 import { TechnologyPage } from './pages/TechnologyPage';
 import { ReviewsPage } from './pages/ReviewsPage';
 import { DeliveryPage } from './pages/DeliveryPage';
+import { ContactsPage } from './pages/ContactsPage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { OrderSuccessPage } from './pages/OrderSuccessPage';
@@ -71,6 +72,7 @@ export default function App() {
               <Route path="/technology" element={<TechnologyPage />} />
               <Route path="/reviews" element={<ReviewsPage />} />
               <Route path="/delivery" element={<DeliveryPage />} />
+              <Route path="/contacts" element={<ContactsPage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
               <Route path="/cabinet" element={<CabinetPage />} />
