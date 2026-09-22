@@ -262,6 +262,16 @@ function AdminWorkspace() {
                         <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${statusColors[order.status] || ''}`}>
                           {statusLabels[order.status] || order.status}
                         </span>
+                        {order.paymentStatus === 'succeeded' && (
+                          <span className="block mt-1 text-xs px-2.5 py-1 rounded-full font-medium bg-emerald-100 text-emerald-700 w-fit">
+                            Оплачен онлайн
+                          </span>
+                        )}
+                        {order.paymentStatus === 'pending' && (
+                          <span className="block mt-1 text-xs px-2.5 py-1 rounded-full font-medium bg-sky-100 text-sky-700 w-fit">
+                            Ожидает оплаты
+                          </span>
+                        )}
                       </td>
                       <td className="p-4">
                         <select

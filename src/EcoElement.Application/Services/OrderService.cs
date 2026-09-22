@@ -10,6 +10,7 @@ public sealed class OrderService(
     IOrderRepository orderRepository,
     IProductRepository productRepository,
     IUserRepository userRepository,
+    IPaymentRepository paymentRepository,
     BonusService bonusService,
     IUnitOfWork unitOfWork)
 {
@@ -33,6 +34,7 @@ public sealed class OrderService(
             ShippingAddress = dto.ShippingAddress,
             Phone = dto.Phone,
             Comment = dto.Comment,
+            PaymentMethod = ParsePaymentMethod(dto.PaymentMethod),
             AgreePersonalData = dto.AgreePersonalData,
             AgreeOffer = dto.AgreeOffer,
             ConsentGivenAt = DateTime.UtcNow,
@@ -119,6 +121,7 @@ public sealed class OrderService(
             Comment = dto.Comment,
             GuestName = dto.Name,
             GuestEmail = dto.Email,
+            PaymentMethod = ParsePaymentMethod(dto.PaymentMethod),
             AgreePersonalData = dto.AgreePersonalData,
             AgreeOffer = dto.AgreeOffer,
             ConsentGivenAt = DateTime.UtcNow,
@@ -174,10 +177,11 @@ public sealed class OrderService(
         var orders = await orderRepository.GetAllAsync(status, ct);
         var products = await productRepository.GetAllIncludingUnavailableAsync(ct);
         var productMap = products.ToDictionary(p => p.Id);
+        var payments = await paymentRepository.GetLatestByOrderIdsAsync([.. orders.Select(o => o.Id)], ct);
 
         var dtos = new List<AdminOrderDto>(orders.Count);
         foreach (var order in orders)
-            dtos.Add(MapToAdminDto(order, productMap));
+            dtos.Add(MapToAdminDto(order, productMap, payments.GetValueOrDefault(order.Id)));
 
         return Result<List<AdminOrderDto>>.Success(dtos);
     }
@@ -222,6 +226,11 @@ public sealed class OrderService(
         });
     }
 
+    private static PaymentMethod ParsePaymentMethod(string? paymentMethod) =>
+        string.Equals(paymentMethod, "online", StringComparison.OrdinalIgnoreCase)
+            ? PaymentMethod.Online
+            : PaymentMethod.ManagerConfirmation;
+
     private static OrderDto MapToDto(Order order, IReadOnlyDictionary<int, Product> productMap)
     {
         var items = new List<OrderItemDto>(order.Items.Count);
@@ -255,7 +264,7 @@ public sealed class OrderService(
 
     // order.User is already eager-loaded by the repository (.Include(o => o.User)), so use it
     // directly instead of a per-order round-trip (was an N+1 over an already-paid Include).
-    private static AdminOrderDto MapToAdminDto(Order order, IReadOnlyDictionary<int, Product> productMap)
+    private static AdminOrderDto MapToAdminDto(Order order, IReadOnlyDictionary<int, Product> productMap, Payment? payment = null)
     {
         var dto = MapToDto(order, productMap);
         User? user = order.User;
@@ -277,6 +286,7 @@ public sealed class OrderService(
             CreatedAt = dto.CreatedAt,
             CustomerName = customerName,
             CustomerEmail = customerEmail,
+            PaymentStatus = payment is null ? null : PaymentStatusNames.ToApiName(payment.Status),
             Items = dto.Items,
         };
     }

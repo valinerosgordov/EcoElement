@@ -185,6 +185,7 @@ app.MapInquiryEndpoints();
 app.MapContentEndpoints();
 app.MapAuthEndpoints();
 app.MapOrderEndpoints();
+app.MapPaymentEndpoints();
 app.MapAdminEndpoints();
 app.MapDocumentEndpoints();
 app.MapDeliveryEndpoints();

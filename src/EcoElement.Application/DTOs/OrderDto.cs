@@ -32,6 +32,8 @@ public sealed record CreateOrderDto
     public string? Comment { get; init; }
     public decimal BonusToSpend { get; init; }
     public decimal DeliveryCost { get; init; }
+    /// <summary>"online" maps to the YooKassa flow; anything else (or absent) keeps the legacy manager flow.</summary>
+    public string? PaymentMethod { get; init; }
     public bool AgreePersonalData { get; init; }
     public bool AgreeOffer { get; init; }
     public required List<CreateOrderItemDto> Items { get; init; }
@@ -45,6 +47,8 @@ public sealed record CreateGuestOrderDto
     public required string ShippingAddress { get; init; }
     public string? Comment { get; init; }
     public decimal DeliveryCost { get; init; }
+    /// <summary>"online" maps to the YooKassa flow; anything else (or absent) keeps the legacy manager flow.</summary>
+    public string? PaymentMethod { get; init; }
     public bool AgreePersonalData { get; init; }
     public bool AgreeOffer { get; init; }
     public required List<CreateOrderItemDto> Items { get; init; }
@@ -72,6 +76,8 @@ public sealed record AdminOrderDto
     public DateTime CreatedAt { get; init; }
     public required string CustomerName { get; init; }
     public required string CustomerEmail { get; init; }
+    /// <summary>Online payment state (null when the order has no payment row — manager flow).</summary>
+    public string? PaymentStatus { get; init; }
     public required List<OrderItemDto> Items { get; init; }
 }
 

@@ -4,6 +4,7 @@ import type {
   Order, CreateOrderData, CreateGuestOrderData, AdminOrder, Dashboard,
   DeliveryOption, DeliveryPoint, BlogArticleDetail, BlogArticlePagedResponse,
   UpsertBlogArticleData, ParsedBlogArticle, ParseBlogArticleData, AudienceCard,
+  PaymentInitiation, OrderPaymentStatus,
 } from '../types';
 
 const BASE_URL = '/api';
@@ -202,6 +203,10 @@ export const api = {
     create: (data: CreateOrderData) => postJson<Order>('/orders/', data, true),
     createGuest: (data: CreateGuestOrderData) => postJson<Order>('/orders/guest', data),
     getAll: () => fetchJson<Order[]>('/orders/', true),
+  },
+  payments: {
+    initiate: (orderId: number) => postJson<PaymentInitiation>(`/payments/orders/${orderId}`, {}),
+    getStatus: (orderId: number) => fetchJson<OrderPaymentStatus>(`/payments/orders/${orderId}/status`),
   },
   delivery: {
     calculate: (city: string, weight?: number) =>

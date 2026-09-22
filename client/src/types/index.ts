@@ -200,6 +200,7 @@ export interface CreateOrderData {
   comment?: string;
   bonusToSpend?: number;
   deliveryCost?: number;
+  paymentMethod?: 'manager' | 'online';
   agreePersonalData?: boolean;
   agreeOffer?: boolean;
   items: { productId: number; quantity: number }[];
@@ -212,6 +213,7 @@ export interface CreateGuestOrderData {
   shippingAddress: string;
   comment?: string;
   deliveryCost?: number;
+  paymentMethod?: 'manager' | 'online';
   agreePersonalData?: boolean;
   agreeOffer?: boolean;
   items: { productId: number; quantity: number }[];
@@ -220,6 +222,23 @@ export interface CreateGuestOrderData {
 export interface AdminOrder extends Order {
   customerName: string;
   customerEmail: string;
+  /** Online payment state: null when the order uses the manager-confirmation flow. */
+  paymentStatus: 'pending' | 'waiting_for_capture' | 'succeeded' | 'canceled' | null;
+}
+
+// Online payment types (YooKassa)
+export interface PaymentInitiation {
+  orderId: number;
+  gatewayPaymentId: string;
+  confirmationUrl: string;
+}
+
+export interface OrderPaymentStatus {
+  orderId: number;
+  paymentStatus: 'none' | 'pending' | 'waiting_for_capture' | 'succeeded' | 'canceled';
+  orderStatus: string;
+  amount: number;
+  confirmationUrl: string | null;
 }
 
 export interface Dashboard {

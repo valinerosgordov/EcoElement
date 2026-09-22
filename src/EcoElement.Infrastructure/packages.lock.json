@@ -432,7 +432,8 @@
         "type": "Project",
         "dependencies": {
           "EcoElement.Domain": "[1.0.0, )",
-          "HtmlSanitizer": "[9.0.892, )"
+          "HtmlSanitizer": "[9.0.892, )",
+          "Microsoft.Extensions.Logging.Abstractions": "[10.0.4, )"
         }
       },
       "ecoelement.domain": {

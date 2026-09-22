@@ -360,6 +360,8 @@ public static partial class DbSeeder
         await EnsureColumnAsync(db, "Orders", "AgreeOffer", "INTEGER NOT NULL DEFAULT 0");
         await EnsureColumnAsync(db, "Orders", "ConsentGivenAt", "TEXT NULL");
         await EnsureColumnAsync(db, "Orders", "UpdatedAt", "TEXT NULL");
+        // 0 = ManagerConfirmation (legacy flow), 1 = Online (YooKassa).
+        await EnsureColumnAsync(db, "Orders", "PaymentMethod", "INTEGER NOT NULL DEFAULT 0");
 
         await db.Database.ExecuteSqlRawAsync("""
             CREATE TABLE IF NOT EXISTS "OrderItems" (
@@ -382,6 +384,26 @@ public static partial class DbSeeder
                 "CreatedAt" TEXT NOT NULL
             );
             """);
+
+        // Online payments (YooKassa). One row per gateway payment; an order may gain a
+        // replacement row when a previous payment was abandoned and canceled.
+        await db.Database.ExecuteSqlRawAsync("""
+            CREATE TABLE IF NOT EXISTS "Payments" (
+                "Id" INTEGER NOT NULL CONSTRAINT "PK_Payments" PRIMARY KEY AUTOINCREMENT,
+                "OrderId" INTEGER NOT NULL,
+                "GatewayPaymentId" TEXT NOT NULL,
+                "Status" INTEGER NOT NULL DEFAULT 0,
+                "Amount" decimal(10,2) NOT NULL DEFAULT 0,
+                "ConfirmationUrl" TEXT NULL,
+                "PaidAt" TEXT NULL,
+                "CreatedAt" TEXT NOT NULL,
+                "UpdatedAt" TEXT NULL,
+                CONSTRAINT "FK_Payments_Orders_OrderId" FOREIGN KEY ("OrderId")
+                    REFERENCES "Orders" ("Id") ON DELETE CASCADE
+            );
+            """);
+        await db.Database.ExecuteSqlRawAsync("""CREATE UNIQUE INDEX IF NOT EXISTS "IX_Payments_GatewayPaymentId" ON "Payments" ("GatewayPaymentId");""");
+        await db.Database.ExecuteSqlRawAsync("""CREATE INDEX IF NOT EXISTS "IX_Payments_OrderId" ON "Payments" ("OrderId");""");
 
         // Indexes on FK / hot-filter columns — the EF model auto-creates these, but the
         // raw-SQL path (used for DBs bootstrapped before a table joined the model) omits

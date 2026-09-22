@@ -27,6 +27,7 @@ export function CheckoutPage() {
   } = delivery;
   const [agreePdn, setAgreePdn] = useState(false);
   const [agreeOffer, setAgreeOffer] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<'online' | 'manager'>('online');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [bonusAccount, setBonusAccount] = useState<CheckoutBonusAccount | null>(null);
@@ -132,6 +133,7 @@ export function CheckoutPage() {
           comment: [deliveryInfo, form.comment].filter(Boolean).join('\n'),
           bonusToSpend: bonusToSpend > 0 ? bonusToSpend : undefined,
           deliveryCost,
+          paymentMethod,
           agreePersonalData: agreePdn,
           agreeOffer,
           items: orderItems,
@@ -144,6 +146,7 @@ export function CheckoutPage() {
           shippingAddress: address,
           comment: [deliveryInfo, form.comment].filter(Boolean).join('\n'),
           deliveryCost,
+          paymentMethod,
           agreePersonalData: agreePdn,
           agreeOffer,
           items: orderItems,
@@ -152,6 +155,20 @@ export function CheckoutPage() {
 
       orderCompleted.current = true;
       clearCart();
+
+      if (paymentMethod === 'online') {
+        try {
+          const initiation = await api.payments.initiate(createdOrder.id);
+          // Full navigation (not SPA) — the gateway page is an external site.
+          window.location.assign(initiation.confirmationUrl);
+          return;
+        } catch {
+          // The order is placed; the return page offers a payment retry.
+          navigate('/payment/result', { replace: true, state: { orderId: createdOrder.id } });
+          return;
+        }
+      }
+
       navigate('/order-success', {
         replace: true,
         state: { orderId: createdOrder.id, total: createdOrder.totalAmount },
@@ -331,6 +348,31 @@ export function CheckoutPage() {
                 </div>
               )}
 
+              {/* Payment method */}
+              <div className="card-m p-6">
+                <h2 className="t-h3 mb-6">Оплата</h2>
+                <div className="space-y-2">
+                  <label className={`flex items-center gap-3 p-3 rounded-[12px] border cursor-pointer transition-colors ${
+                    paymentMethod === 'online' ? 'border-primary bg-primary/5' : 'border-border hover:border-border-dark'
+                  }`}>
+                    <input type="radio" name="payment" checked={paymentMethod === 'online'} onChange={() => setPaymentMethod('online')} className="accent-primary" />
+                    <div>
+                      <p className="text-[13px] font-medium text-charcoal">Онлайн-оплата</p>
+                      <p className="text-[12px] text-warm-gray">Банковской картой или через СБП — на защищённой странице ЮKassa</p>
+                    </div>
+                  </label>
+                  <label className={`flex items-center gap-3 p-3 rounded-[12px] border cursor-pointer transition-colors ${
+                    paymentMethod === 'manager' ? 'border-primary bg-primary/5' : 'border-border hover:border-border-dark'
+                  }`}>
+                    <input type="radio" name="payment" checked={paymentMethod === 'manager'} onChange={() => setPaymentMethod('manager')} className="accent-primary" />
+                    <div>
+                      <p className="text-[13px] font-medium text-charcoal">После подтверждения заказа</p>
+                      <p className="text-[12px] text-warm-gray">Менеджер свяжется с вами и пришлёт реквизиты для оплаты</p>
+                    </div>
+                  </label>
+                </div>
+              </div>
+
               {/* Comment */}
               <div className="card-m p-6">
                 <label className="block text-[12px] font-semibold text-charcoal mb-1">Комментарий</label>
@@ -357,10 +399,14 @@ export function CheckoutPage() {
               </div>
 
               <button type="submit" className="btn-m btn-m-red w-full disabled:opacity-60" disabled={submitting || loadingDelivery || !agreePdn || !agreeOffer}>
-                {submitting ? 'Оформление…' : `Оформить заказ — ${total.toLocaleString('ru-RU')} ₽`}
+                {submitting
+                  ? (paymentMethod === 'online' ? 'Переход к оплате…' : 'Оформление…')
+                  : `Оформить заказ — ${total.toLocaleString('ru-RU')} ₽`}
               </button>
               <p className="text-[11px] text-warm-gray text-center leading-snug">
-                Оплата — после подтверждения заказа: менеджер свяжется с вами и пришлёт реквизиты.
+                {paymentMethod === 'online'
+                  ? 'После оформления заказа вы перейдёте на защищённую страницу оплаты ЮKassa.'
+                  : 'Оплата — после подтверждения заказа: менеджер свяжется с вами и пришлёт реквизиты.'}
               </p>
             </form>
           </div>

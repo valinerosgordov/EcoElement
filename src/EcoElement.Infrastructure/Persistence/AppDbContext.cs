@@ -20,6 +20,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<User> Users => Set<User>();
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
+    public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<SiteText> SiteTexts => Set<SiteText>();
     public DbSet<BonusTransaction> BonusTransactions => Set<BonusTransaction>();
     public DbSet<BlogArticle> BlogArticles => Set<BlogArticle>();
@@ -116,6 +117,21 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
                   .WithMany()
                   .HasForeignKey(e => e.ProductId)
                   .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Payment>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            // Gateway payment ids are unique by construction — a duplicate means a bug or a replay.
+            entity.HasIndex(e => e.GatewayPaymentId).IsUnique();
+            entity.HasIndex(e => e.OrderId);
+            entity.Property(e => e.GatewayPaymentId).IsRequired().HasMaxLength(64);
+            entity.Property(e => e.Amount).HasColumnType("decimal(10,2)");
+            entity.Property(e => e.ConfirmationUrl).HasMaxLength(1000);
+            entity.HasOne(e => e.Order)
+                  .WithMany()
+                  .HasForeignKey(e => e.OrderId)
+                  .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<Review>(entity =>

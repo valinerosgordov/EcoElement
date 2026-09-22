@@ -4,6 +4,7 @@ using EcoElement.Domain.Interfaces;
 using EcoElement.Infrastructure.Auth;
 using EcoElement.Infrastructure.Delivery;
 using EcoElement.Infrastructure.Parsing;
+using EcoElement.Infrastructure.Payments;
 using EcoElement.Infrastructure.Persistence;
 using EcoElement.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -24,6 +25,7 @@ public static class InfrastructureExtensions
         services.AddScoped<IContentRepository, ContentRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IOrderRepository, OrderRepository>();
+        services.AddScoped<IPaymentRepository, PaymentRepository>();
         services.AddScoped<ISiteTextRepository, SiteTextRepository>();
         services.AddScoped<IBonusRepository, BonusRepository>();
         services.AddScoped<IBlogArticleRepository, BlogArticleRepository>();
@@ -36,6 +38,7 @@ public static class InfrastructureExtensions
         services.AddScoped<ContentService>();
         services.AddScoped<AuthService>();
         services.AddScoped<OrderService>();
+        services.AddScoped<PaymentService>();
         services.AddScoped<SiteTextService>();
         services.AddScoped<BonusService>();
         services.AddScoped<BlogArticleService>();
@@ -48,6 +51,11 @@ public static class InfrastructureExtensions
         services.AddHttpClient<CdekService>(ShortTimeout);
         services.AddHttpClient<BoxberryService>(ShortTimeout);
         services.AddHttpClient<YandexDeliveryService>(ShortTimeout);
+        // Online payments: the gateway stays unauthenticated-safe — PaymentService checks
+        // IsEnabled and refuses with a clear message when YooKassa is not configured.
+        services.AddOptions<YooKassaOptions>().BindConfiguration(YooKassaOptions.SectionName);
+        services.AddHttpClient<YooKassaGateway>(ShortTimeout);
+        services.AddScoped<IPaymentGateway>(sp => sp.GetRequiredService<YooKassaGateway>());
         services.AddScoped<DalliService>();
         // Blog import fetches attacker-influenced (admin-supplied) URLs — bound time + body
         // size and disable auto-redirect so a redirect can't bypass the SSRF host check.

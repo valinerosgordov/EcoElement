@@ -21,6 +21,7 @@ import { DeliveryPage } from './pages/DeliveryPage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { OrderSuccessPage } from './pages/OrderSuccessPage';
+import { PaymentReturnPage } from './pages/PaymentReturnPage';
 import { CartPage } from './pages/CartPage';
 import { LegalPage } from './pages/LegalPage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -76,6 +77,7 @@ export default function App() {
               <Route path="/cart" element={<CartPage />} />
               <Route path="/checkout" element={<CheckoutPage />} />
               <Route path="/order-success" element={<OrderSuccessPage />} />
+              <Route path="/payment/result" element={<PaymentReturnPage />} />
               <Route path="/admin" element={<AdminPage />} />
               <Route path="/legal/:doc" element={<LegalPage />} />
               <Route path="*" element={<NotFoundPage />} />
