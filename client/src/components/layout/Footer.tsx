@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { Send, MessageCircle } from 'lucide-react';
 import { useText } from '../../store/useTextsStore';
 
 const productLinks: [string, string][] = [
@@ -14,6 +13,7 @@ const supportLinks: [string, string][] = [
   ['Для врачей', '/doctors'],
   ['Доставка',   '/delivery'],
   ['Отзывы',     '/reviews'],
+  ['Контакты',   '/contacts'],
 ];
 
 const legalLinks: [string, string][] = [
@@ -106,23 +106,6 @@ export function Footer() {
               <a href={`mailto:${t('contacts.email')}`} className="no-underline text-muted hover:text-primary transition-colors">{t('contacts.email')}</a>
             </div>
 
-            <div className="mt-6 flex gap-4">
-              {[
-                { Icon: Send,          href: 'https://t.me/',        label: 'Telegram' },
-                { Icon: MessageCircle, href: 'https://wa.me/',       label: 'WhatsApp' },
-              ].map(({ Icon, href, label }) => (
-                <a
-                  key={label}
-                  href={href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={label}
-                  className="text-primary hover:text-primary-dark transition-colors"
-                >
-                  <Icon size={20} />
-                </a>
-              ))}
-            </div>
           </div>
         </div>
 

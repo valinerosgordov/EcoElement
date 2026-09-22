@@ -28,9 +28,11 @@ public sealed class OrderService(
         if (!dto.AgreePersonalData || !dto.AgreeOffer)
             return Result<OrderDto>.Failure("Необходимо согласие на обработку персональных данных и принятие оферты");
 
+        var paymentToken = OrderPaymentToken.Create();
         var order = new Order
         {
             UserId = userId,
+            PaymentAccessTokenHash = OrderPaymentToken.Hash(paymentToken),
             ShippingAddress = dto.ShippingAddress,
             Phone = dto.Phone,
             Comment = dto.Comment,
@@ -95,7 +97,7 @@ public sealed class OrderService(
             created.BonusEarned = Math.Round(goodsPaid * BonusService.EarnRate, 2);
             await orderRepository.UpdateAsync(created, token);
 
-            return Result<OrderDto>.Success(MapToDto(created, productMap));
+            return Result<OrderDto>.Success(MapToDto(created, productMap) with { PaymentAccessToken = paymentToken });
         }, ct);
     }
 
@@ -113,9 +115,11 @@ public sealed class OrderService(
         if (!dto.AgreePersonalData || !dto.AgreeOffer)
             return Result<OrderDto>.Failure("Необходимо согласие на обработку персональных данных и принятие оферты");
 
+        var paymentToken = OrderPaymentToken.Create();
         var order = new Order
         {
             UserId = null,
+            PaymentAccessTokenHash = OrderPaymentToken.Hash(paymentToken),
             ShippingAddress = dto.ShippingAddress,
             Phone = dto.Phone,
             Comment = dto.Comment,
@@ -156,7 +160,7 @@ public sealed class OrderService(
         order.TotalAmount = total + deliveryCost;
 
         var created = await orderRepository.AddAsync(order, ct);
-        return Result<OrderDto>.Success(MapToDto(created, productMap));
+        return Result<OrderDto>.Success(MapToDto(created, productMap) with { PaymentAccessToken = paymentToken });
     }
 
     public async Task<Result<List<OrderDto>>> GetByUserAsync(int userId, CancellationToken ct = default)

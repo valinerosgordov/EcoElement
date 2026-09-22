@@ -9,6 +9,7 @@ public sealed class Order
     public User? User { get; set; }
     public OrderStatus Status { get; set; } = OrderStatus.Pending;
     public PaymentMethod PaymentMethod { get; set; } = PaymentMethod.ManagerConfirmation;
+    public string? PaymentAccessTokenHash { get; set; }
     public decimal TotalAmount { get; set; }
     public decimal DeliveryCost { get; set; }
     public string? ShippingAddress { get; set; }

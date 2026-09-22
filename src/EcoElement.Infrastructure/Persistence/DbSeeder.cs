@@ -24,6 +24,7 @@ public static partial class DbSeeder
         await EnsureBlogArticlesTableAsync(db);
         // Imported reviews reference products, so the initial catalog must exist first.
         await SeedInitialCatalogAsync(db);
+        await SeedCatalogUpdatesAsync(db);
         await SeedBlogArticlesAsync(db);
         await SeedDoctorResourcesAsync(db);
         await SeedImportedReviewsAsync(db);
@@ -362,6 +363,7 @@ public static partial class DbSeeder
         await EnsureColumnAsync(db, "Orders", "UpdatedAt", "TEXT NULL");
         // 0 = ManagerConfirmation (legacy flow), 1 = Online (YooKassa).
         await EnsureColumnAsync(db, "Orders", "PaymentMethod", "INTEGER NOT NULL DEFAULT 0");
+        await EnsureColumnAsync(db, "Orders", "PaymentAccessTokenHash", "TEXT NULL");
 
         await db.Database.ExecuteSqlRawAsync("""
             CREATE TABLE IF NOT EXISTS "OrderItems" (
@@ -404,6 +406,9 @@ public static partial class DbSeeder
             """);
         await db.Database.ExecuteSqlRawAsync("""CREATE UNIQUE INDEX IF NOT EXISTS "IX_Payments_GatewayPaymentId" ON "Payments" ("GatewayPaymentId");""");
         await db.Database.ExecuteSqlRawAsync("""CREATE INDEX IF NOT EXISTS "IX_Payments_OrderId" ON "Payments" ("OrderId");""");
+        await EnsureColumnAsync(db, "Payments", "IdempotenceKey", "TEXT NULL");
+        await EnsureColumnAsync(db, "Payments", "RequestJson", "TEXT NULL");
+        await db.Database.ExecuteSqlRawAsync("""CREATE UNIQUE INDEX IF NOT EXISTS "IX_Payments_IdempotenceKey" ON "Payments" ("IdempotenceKey");""");
 
         // Indexes on FK / hot-filter columns — the EF model auto-creates these, but the
         // raw-SQL path (used for DBs bootstrapped before a table joined the model) omits

@@ -100,7 +100,9 @@ export function ProductDetailPage() {
 
   /* Volume variants: products whose name matches the current one up to the "NNN мл" suffix. */
   const currentVolume = parseVolumeName(product.name);
-  const variants = currentVolume
+  const variants = product.slug.startsWith('pastila-')
+    ? allProducts.filter(p => p.slug.startsWith('pastila-')).map(p => ({ product: p, label: p.name.replace(/^Пастила\s*/i, '') }))
+    : currentVolume
     ? allProducts
         .flatMap((p) => {
           const info = parseVolumeName(p.name);
@@ -149,7 +151,7 @@ export function ProductDetailPage() {
             <span className="chip chip-ink">{categoryLabel}</span>
             <h1 className="mt-4 lg:mt-6 m-0" style={{ fontSize: 'clamp(28px, 3.4vw, 72px)' }}>{product.name}</h1>
 
-            {/* Переключатель вариантов объёма (Frame 288 макета) */}
+            {/* Вкусы/упаковки пастилы или варианты объёма. */}
             {variants.length >= 2 && (
               <div className="mt-6 lg:mt-8 flex flex-wrap gap-3">
                 {variants.map((v) =>

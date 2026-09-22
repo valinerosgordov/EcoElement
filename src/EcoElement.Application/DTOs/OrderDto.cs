@@ -5,6 +5,8 @@ namespace EcoElement.Application.DTOs;
 public sealed record OrderDto
 {
     public int Id { get; init; }
+    /// <summary>Issued only in the create response; never included in order listings.</summary>
+    public string? PaymentAccessToken { get; init; }
     public required string Status { get; init; }
     public decimal TotalAmount { get; init; }
     public decimal DeliveryCost { get; init; }

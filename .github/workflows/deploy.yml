@@ -31,7 +31,7 @@ jobs:
           cache-dependency-path: client/package-lock.json
 
       - name: Test
-        run: dotnet test
+        run: dotnet run --project tests/EcoElement.Tests -- --no-progress
 
       - name: Publish backend
         run: dotnet publish src/EcoElement.Api/EcoElement.Api.csproj -c Release -o publish
@@ -40,6 +40,8 @@ jobs:
         working-directory: client
         run: |
           npm ci --silent
+          npm run lint
+          npm test
           npm run build
 
       - name: Pack

@@ -21,7 +21,8 @@ public sealed record GatewayPaymentRequest(
     string Description,
     string? CustomerEmail = null,
     string? CustomerPhone = null,
-    IReadOnlyList<GatewayReceiptLine>? ReceiptLines = null);
+    IReadOnlyList<GatewayReceiptLine>? ReceiptLines = null,
+    string IdempotenceKey = "");
 
 public sealed record GatewayPayment
 {

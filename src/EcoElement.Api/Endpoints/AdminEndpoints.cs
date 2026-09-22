@@ -64,12 +64,14 @@ public static class AdminEndpoints
             return Results.Ok(products);
         });
 
-        group.MapPost("/products", async (AdminCreateProductDto dto, IProductRepository repo, CancellationToken ct) =>
+        group.MapPost("/products", async (AdminCreateProductDto dto, IProductRepository repo, ProductService products, CancellationToken ct) =>
         {
+            var slug = await products.ValidateSlugAsync(dto, ct: ct);
+            if (!slug.IsSuccess) return Results.BadRequest(new { error = slug.Error });
             var product = new Product
             {
                 Name = dto.Name,
-                Slug = dto.Slug,
+                Slug = slug.Value!,
                 ShortDescription = dto.ShortDescription,
                 Description = dto.Description,
                 Category = dto.Category,
@@ -87,14 +89,17 @@ public static class AdminEndpoints
             return Results.Created($"/api/products/{product.Slug}", product);
         });
 
-        group.MapPut("/products/{id:int}", async (int id, AdminCreateProductDto dto, IProductRepository repo, CancellationToken ct) =>
+        group.MapPut("/products/{id:int}", async (int id, AdminCreateProductDto dto, IProductRepository repo, ProductService products, CancellationToken ct) =>
         {
             var product = await repo.GetByIdAsync(id, ct);
             if (product is null)
                 return Results.NotFound(new { error = "Продукт не найден" });
 
+            var slug = await products.ValidateSlugAsync(dto, id, ct);
+            if (!slug.IsSuccess) return Results.BadRequest(new { error = slug.Error });
+
             product.Name = dto.Name;
-            product.Slug = dto.Slug;
+            product.Slug = slug.Value!;
             product.ShortDescription = dto.ShortDescription;
             product.Description = dto.Description;
             product.Category = dto.Category;

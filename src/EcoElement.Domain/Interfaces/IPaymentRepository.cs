@@ -8,5 +8,6 @@ public interface IPaymentRepository
     Task<Payment?> GetByGatewayPaymentIdAsync(string gatewayPaymentId, CancellationToken ct = default);
     Task<Dictionary<int, Payment>> GetLatestByOrderIdsAsync(IReadOnlyCollection<int> orderIds, CancellationToken ct = default);
     Task<Payment> AddAsync(Payment payment, CancellationToken ct = default);
+    Task<Payment> GetOrAddAttemptAsync(Payment payment, CancellationToken ct = default);
     Task UpdateAsync(Payment payment, CancellationToken ct = default);
 }

@@ -4,6 +4,9 @@ using EcoElement.Domain.Entities;
 using EcoElement.Domain.Enums;
 using EcoElement.Domain.Interfaces;
 using Microsoft.Extensions.Logging;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 
 namespace EcoElement.Application.Services;
 
@@ -35,22 +38,34 @@ public sealed class PaymentService(
         if (existing is { Status: PaymentStatus.Succeeded })
             return Result<PaymentInitiationDto>.Failure("Заказ уже оплачен");
 
-        // One open payment per order: reuse the existing redirect instead of stacking a
-        // new gateway payment on every click (abandoned checkouts, page reloads).
+        // A reserved attempt survives timeouts and process restarts. Never replace it
+        // while the outcome is unknown; YooKassa only guarantees idempotency for 24h.
+        if (existing is { RequestJson: not null } && existing.GatewayPaymentId.StartsWith("attempt:", StringComparison.Ordinal))
+            return await CompleteAttemptAsync(existing, order, ct);
+
         if (existing is not null)
         {
-            var existingUrl = existing.ConfirmationUrl;
             var refreshed = await gateway.GetPaymentAsync(existing.GatewayPaymentId, ct);
-            if (refreshed.Value is { Status: PaymentStatus.Pending } && !string.IsNullOrWhiteSpace(existingUrl))
+            if (!refreshed.IsSuccess || refreshed.Value is not { } remote)
+                return Result<PaymentInitiationDto>.Failure("Не удалось проверить предыдущий платёж. Попробуйте позже — повторная оплата пока не создаётся.");
+
+            if (!await ApplyGatewayStateAsync(existing, order, remote, ct))
+                return Result<PaymentInitiationDto>.Failure("Не удалось подтвердить данные платежа. Свяжитесь с магазином.");
+            if (remote.Status == PaymentStatus.Succeeded)
+                return Result<PaymentInitiationDto>.Failure("Платёж уже завершён. Обновите статус заказа.");
+
+            if (remote.Status == PaymentStatus.Pending && !string.IsNullOrWhiteSpace(existing.ConfirmationUrl))
             {
                 return Result<PaymentInitiationDto>.Success(new PaymentInitiationDto
                 {
                     OrderId = orderId,
                     GatewayPaymentId = existing.GatewayPaymentId,
-                    ConfirmationUrl = existingUrl,
+                    ConfirmationUrl = existing.ConfirmationUrl,
                 });
             }
-            // Canceled or expired on the gateway side — fall through and create a replacement.
+            // waiting_for_capture, missing redirects and unknown states must not create a replacement.
+            if (remote.Status != PaymentStatus.Canceled)
+                return Result<PaymentInitiationDto>.Failure("Предыдущий платёж ещё обрабатывается. Проверьте статус позже.");
         }
 
         if (order.TotalAmount < 1m)
@@ -60,35 +75,63 @@ public sealed class PaymentService(
         var products = await productRepository.GetAllIncludingUnavailableAsync(ct);
         var receiptLines = BuildReceiptLines(order, products.ToDictionary(p => p.Id));
 
-        var created = await gateway.CreatePaymentAsync(
-            new GatewayPaymentRequest(
+        var key = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes($"eco:{orderId}:{existing?.GatewayPaymentId ?? "initial"}")));
+        var request = new GatewayPaymentRequest(
                 orderId,
                 order.TotalAmount,
                 $"Оплата заказа №{orderId} — EcoElement",
                 CustomerEmail: order.GuestEmail ?? order.User?.Email,
                 CustomerPhone: order.Phone,
-                ReceiptLines: receiptLines),
-            ct);
+                ReceiptLines: receiptLines,
+                IdempotenceKey: key);
+        var attempt = await paymentRepository.GetOrAddAttemptAsync(new Payment
+        {
+            OrderId = orderId,
+            GatewayPaymentId = $"attempt:{key[..32]}",
+            IdempotenceKey = key,
+            RequestJson = JsonSerializer.Serialize(request),
+            Amount = order.TotalAmount,
+        }, ct);
+
+        // A concurrent initiation may already have completed the same reserved attempt.
+        if (!attempt.GatewayPaymentId.StartsWith("attempt:", StringComparison.Ordinal))
+            return await InitiateAsync(orderId, ct);
+
+        return await CompleteAttemptAsync(attempt, order, ct);
+    }
+
+    private async Task<Result<PaymentInitiationDto>> CompleteAttemptAsync(Payment payment, Order order, CancellationToken ct)
+    {
+        if (DateTime.UtcNow - payment.CreatedAt >= TimeSpan.FromHours(23))
+            return Result<PaymentInitiationDto>.Failure("Нужно проверить платёж с менеджером. Срок безопасного повтора истёк; новая оплата автоматически не создаётся.");
+
+        var request = JsonSerializer.Deserialize<GatewayPaymentRequest>(payment.RequestJson!);
+        if (request is null)
+            return Result<PaymentInitiationDto>.Failure("Не удалось восстановить платёж. Свяжитесь с магазином.");
+
+        var created = await gateway.CreatePaymentAsync(request, ct);
         if (!created.IsSuccess)
         {
-            logger.LogWarning("Gateway payment creation failed for order {OrderId}: {Error}", orderId, created.Error);
+            logger.LogWarning("Gateway payment creation failed for order {OrderId}: {Error}", order.Id, created.Error);
             return Result<PaymentInitiationDto>.Failure("Не удалось начать оплату. Попробуйте ещё раз через несколько минут.");
         }
 
         var gatewayPayment = created.Value!;
-        var payment = new Payment
-        {
-            OrderId = orderId,
-            GatewayPaymentId = gatewayPayment.Id,
-            Status = PaymentStatus.Pending,
-            Amount = order.TotalAmount,
-            ConfirmationUrl = gatewayPayment.ConfirmationUrl,
-        };
-        await paymentRepository.AddAsync(payment, ct);
+        payment.GatewayPaymentId = gatewayPayment.Id;
+        payment.ConfirmationUrl = gatewayPayment.ConfirmationUrl;
+        payment.UpdatedAt = DateTime.UtcNow;
+        await paymentRepository.UpdateAsync(payment, ct);
+        if (!await ApplyGatewayStateAsync(payment, order, gatewayPayment, ct))
+            return Result<PaymentInitiationDto>.Failure("Не удалось подтвердить данные платежа. Свяжитесь с магазином.");
+
+        if (gatewayPayment.Status == PaymentStatus.Succeeded)
+            return Result<PaymentInitiationDto>.Failure("Платёж уже завершён. Обновите статус заказа.");
+        if (gatewayPayment.Status != PaymentStatus.Pending || string.IsNullOrWhiteSpace(payment.ConfirmationUrl))
+            return Result<PaymentInitiationDto>.Failure("Платёж обрабатывается. Проверьте статус заказа.");
 
         return Result<PaymentInitiationDto>.Success(new PaymentInitiationDto
         {
-            OrderId = orderId,
+            OrderId = order.Id,
             GatewayPaymentId = payment.GatewayPaymentId,
             ConfirmationUrl = payment.ConfirmationUrl!,
         });
@@ -129,31 +172,31 @@ public sealed class PaymentService(
     /// the payment is re-fetched from the gateway API before anything is applied, so a
     /// forged body cannot mark an order paid.
     /// </summary>
-    public async Task HandleNotificationAsync(string? gatewayPaymentId, CancellationToken ct = default)
+    public async Task<bool> HandleNotificationAsync(string? gatewayPaymentId, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(gatewayPaymentId))
-            return;
+            return false;
 
         var payment = await paymentRepository.GetByGatewayPaymentIdAsync(gatewayPaymentId, ct);
         if (payment is null)
         {
-            // Unknown payment: the caller still answers 200 so the gateway stops retrying.
+            // A notification can race the create response. Ask the provider to retry.
             logger.LogWarning("Payment notification for unknown gateway payment {GatewayPaymentId}", gatewayPaymentId);
-            return;
+            return false;
         }
 
         // Terminal states are idempotent no-ops — notifications arrive more than once.
         if (payment.Status is PaymentStatus.Succeeded or PaymentStatus.Canceled)
-            return;
+            return true;
 
         var order = await orderRepository.GetByIdAsync(payment.OrderId, ct);
         if (order is null)
         {
             logger.LogWarning("Payment {GatewayPaymentId} references missing order {OrderId}", gatewayPaymentId, payment.OrderId);
-            return;
+            return false;
         }
 
-        await SyncWithGatewayAsync(payment, order, ct);
+        return await SyncWithGatewayAsync(payment, order, ct);
     }
 
     /// <summary>
@@ -172,7 +215,7 @@ public sealed class PaymentService(
         // the remainder so the lines sum up to (goods - discount) exactly.
         long allocated = 0;
         var lineTotals = new List<(string Name, int Qty, long TotalK)>(order.Items.Count);
-        var items = order.Items as IReadOnlyList<OrderItem>;
+        var items = order.Items.ToList();
         for (int i = 0; i < items.Count; i++)
         {
             var item = items[i];
@@ -215,58 +258,61 @@ public sealed class PaymentService(
 
         if (deficit > 0)
         {
-            for (int i = result.Count - 1; i >= 0; i--)
+            var last = result[^1];
+            if (last.Quantity == 1)
             {
-                if (lineTotals[i].Qty <= 1)
-                {
-                    result[i] = result[i] with { UnitAmount = result[i].UnitAmount + deficit / 100m };
-                    deficit = 0;
-                    break;
-                }
-
-                var (name, qty, _) = lineTotals[i];
-                result[i] = result[i] with { Quantity = qty - 1 };
-                result.Add(result[i] with { Quantity = 1, UnitAmount = result[i].UnitAmount + deficit / 100m });
-                deficit = 0;
-                break;
+                result[^1] = last with { UnitAmount = last.UnitAmount + deficit / 100m };
+            }
+            else
+            {
+                result[^1] = last with { Quantity = last.Quantity - 1 };
+                result.Add(last with { Quantity = 1, UnitAmount = last.UnitAmount + deficit / 100m });
             }
         }
 
         return result;
     }
 
-    private async Task SyncWithGatewayAsync(Payment payment, Order order, CancellationToken ct)
+    private async Task<bool> SyncWithGatewayAsync(Payment payment, Order order, CancellationToken ct)
     {
+        if (payment.GatewayPaymentId.StartsWith("attempt:", StringComparison.Ordinal)) return false;
         var fetched = await gateway.GetPaymentAsync(payment.GatewayPaymentId, ct);
         if (!fetched.IsSuccess || fetched.Value is not { } remote)
         {
             // Keep local state; status polling or the next notification retries.
             logger.LogWarning("Failed to fetch gateway payment {GatewayPaymentId}: {Error}",
                 payment.GatewayPaymentId, fetched.Error);
-            return;
+            return false;
         }
 
+        return await ApplyGatewayStateAsync(payment, order, remote, ct);
+    }
+
+    private async Task<bool> ApplyGatewayStateAsync(Payment payment, Order order, GatewayPayment remote, CancellationToken ct)
+    {
+        // Terminal local states cannot be downgraded by an older response.
+        if (payment.Status == PaymentStatus.Succeeded) return true;
         // Bind the remote payment to OUR order before trusting anything in it.
         if (remote.MetadataOrderId is int metadataOrderId && metadataOrderId != payment.OrderId)
         {
             logger.LogCritical(
                 "Gateway payment {GatewayPaymentId} metadata points to order {MetadataOrderId} while local payment row belongs to order {OrderId} — refusing to apply",
                 payment.GatewayPaymentId, metadataOrderId, payment.OrderId);
-            return;
+            return false;
         }
 
         if (remote.Status == PaymentStatus.Succeeded)
         {
-            if (Math.Abs(remote.Amount - payment.Amount) > 0.01m)
+            if (remote.Amount != payment.Amount)
             {
                 logger.LogCritical(
                     "Gateway payment {GatewayPaymentId} amount {RemoteAmount} does not match expected {ExpectedAmount} for order {OrderId} — order not confirmed",
                     payment.GatewayPaymentId, remote.Amount, payment.Amount, payment.OrderId);
-                return;
+                return false;
             }
 
             var now = DateTime.UtcNow;
-            await unitOfWork.ExecuteInTransactionAsync(async token =>
+            var applied = await unitOfWork.ExecuteInTransactionAsync(async token =>
             {
                 payment.Status = PaymentStatus.Succeeded;
                 payment.PaidAt = now;
@@ -283,7 +329,7 @@ public sealed class PaymentService(
 
                 return Result<bool>.Success(true);
             }, ct);
-            return;
+            return applied.IsSuccess;
         }
 
         if (remote.Status != payment.Status)
@@ -292,5 +338,6 @@ public sealed class PaymentService(
             payment.UpdatedAt = DateTime.UtcNow;
             await paymentRepository.UpdateAsync(payment, ct);
         }
+        return true;
     }
 }

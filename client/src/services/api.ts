@@ -6,6 +6,7 @@ import type {
   UpsertBlogArticleData, ParsedBlogArticle, ParseBlogArticleData, AudienceCard,
   PaymentInitiation, OrderPaymentStatus,
 } from '../types';
+import { orderPaymentHeaders } from '../checkout/paymentAccess.ts';
 
 const BASE_URL = '/api';
 export const AUTH_SESSION_EXPIRED_EVENT = 'ecoelement:auth-session-expired';
@@ -205,8 +206,12 @@ export const api = {
     getAll: () => fetchJson<Order[]>('/orders/', true),
   },
   payments: {
-    initiate: (orderId: number) => postJson<PaymentInitiation>(`/payments/orders/${orderId}`, {}),
-    getStatus: (orderId: number) => fetchJson<OrderPaymentStatus>(`/payments/orders/${orderId}/status`),
+    initiate: (orderId: number, token?: string | null) => request<PaymentInitiation>(`/payments/orders/${orderId}`, {
+      method: 'POST', headers: orderPaymentHeaders(orderId, token),
+    }, true),
+    getStatus: (orderId: number) => request<OrderPaymentStatus>(`/payments/orders/${orderId}/status`, {
+      headers: orderPaymentHeaders(orderId), cache: 'no-store',
+    }, true),
   },
   delivery: {
     calculate: (city: string, weight?: number) =>

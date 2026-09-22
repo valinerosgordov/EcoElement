@@ -39,6 +39,7 @@ public static class InfrastructureExtensions
         services.AddScoped<AuthService>();
         services.AddScoped<OrderService>();
         services.AddScoped<PaymentService>();
+        services.AddScoped<OrderPaymentAccess>();
         services.AddScoped<SiteTextService>();
         services.AddScoped<BonusService>();
         services.AddScoped<BlogArticleService>();
