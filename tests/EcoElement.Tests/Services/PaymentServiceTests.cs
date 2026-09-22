@@ -14,6 +14,7 @@ public sealed class PaymentServiceTests
 {
     private readonly IOrderRepository _orderRepo = Substitute.For<IOrderRepository>();
     private readonly IPaymentRepository _paymentRepo = Substitute.For<IPaymentRepository>();
+    private readonly IProductRepository _productRepo = Substitute.For<IProductRepository>();
     private readonly IPaymentGateway _gateway = Substitute.For<IPaymentGateway>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
     private readonly PaymentService _sut;
@@ -26,7 +27,10 @@ public sealed class PaymentServiceTests
                 Arg.Any<CancellationToken>())
             .Returns(call => call.ArgAt<Func<CancellationToken, Task<Result<bool>>>>(0)(CancellationToken.None));
 
-        _sut = new PaymentService(_orderRepo, _paymentRepo, _gateway, _unitOfWork,
+        _productRepo.GetAllIncludingUnavailableAsync(Arg.Any<CancellationToken>())
+            .Returns(new List<Product>());
+
+        _sut = new PaymentService(_orderRepo, _paymentRepo, _productRepo, _gateway, _unitOfWork,
             Substitute.For<ILogger<PaymentService>>());
     }
 
@@ -160,6 +164,73 @@ public sealed class PaymentServiceTests
 
         result.IsSuccess.Should().BeFalse();
         await _paymentRepo.DidNotReceive().AddAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task InitiateAsync_ReceiptLines_SumUpToPaymentAmountExactly()
+    {
+        // 3×100 + 2×50 = 400, bonus discount 100 → payable 300.00.
+        var order = new Order
+        {
+            Id = 1,
+            Status = OrderStatus.Pending,
+            TotalAmount = 300m,
+            BonusUsed = 100m,
+            Phone = "+79990000000",
+            Items =
+            [
+                new OrderItem { ProductId = 10, Quantity = 3, UnitPrice = 100m },
+                new OrderItem { ProductId = 20, Quantity = 2, UnitPrice = 50m },
+            ],
+        };
+        GatewayPaymentRequest? captured = null;
+        _gateway.IsEnabled.Returns(true);
+        _orderRepo.GetByIdAsync(1, Arg.Any<CancellationToken>()).Returns(order);
+        _paymentRepo.GetByOrderIdAsync(1, Arg.Any<CancellationToken>()).Returns((Payment?)null);
+        _gateway.CreatePaymentAsync(Arg.Any<GatewayPaymentRequest>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                captured = call.Arg<GatewayPaymentRequest>();
+                return Result<GatewayPayment>.Success(GatewayPayment());
+            });
+
+        var result = await _sut.InitiateAsync(1);
+
+        result.IsSuccess.Should().BeTrue();
+        captured.Should().NotBeNull();
+        captured!.CustomerPhone.Should().Be("+79990000000");
+        captured.ReceiptLines.Should().NotBeNullOrEmpty();
+        Math.Round(captured.ReceiptLines.Sum(l => l.Quantity * l.UnitAmount), 2)
+            .Should().Be(order.TotalAmount);
+    }
+
+    [Fact]
+    public async Task InitiateAsync_ReceiptLines_ExactWhenUnitPriceDoesNotDivide()
+    {
+        // 3×10.00, no discount, no delivery: 10.00/3 is not a whole kopeck per unit.
+        var order = new Order
+        {
+            Id = 1,
+            Status = OrderStatus.Pending,
+            TotalAmount = 30m,
+            Items = [new OrderItem { ProductId = 10, Quantity = 3, UnitPrice = 10m }],
+        };
+        GatewayPaymentRequest? captured = null;
+        _gateway.IsEnabled.Returns(true);
+        _orderRepo.GetByIdAsync(1, Arg.Any<CancellationToken>()).Returns(order);
+        _paymentRepo.GetByOrderIdAsync(1, Arg.Any<CancellationToken>()).Returns((Payment?)null);
+        _gateway.CreatePaymentAsync(Arg.Any<GatewayPaymentRequest>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                captured = call.Arg<GatewayPaymentRequest>();
+                return Result<GatewayPayment>.Success(GatewayPayment());
+            });
+
+        await _sut.InitiateAsync(1);
+
+        captured!.ReceiptLines.Should().NotBeNullOrEmpty();
+        Math.Round(captured.ReceiptLines.Sum(l => l.Quantity * l.UnitAmount), 2)
+            .Should().Be(order.TotalAmount);
     }
 
     [Fact]

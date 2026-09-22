@@ -2,7 +2,26 @@ using EcoElement.Domain.Enums;
 
 namespace EcoElement.Application.Common;
 
-public sealed record GatewayPaymentRequest(int OrderId, decimal Amount, string Description);
+/// <summary>Line of a fiscal receipt (54-ФЗ) attached to a gateway payment.</summary>
+public sealed record GatewayReceiptLine(
+    string Description,
+    int Quantity,
+    decimal UnitAmount,
+    string PaymentSubject);
+
+public static class GatewayPaymentSubjects
+{
+    public const string Commodity = "commodity";
+    public const string Service = "service";
+}
+
+public sealed record GatewayPaymentRequest(
+    int OrderId,
+    decimal Amount,
+    string Description,
+    string? CustomerEmail = null,
+    string? CustomerPhone = null,
+    IReadOnlyList<GatewayReceiptLine>? ReceiptLines = null);
 
 public sealed record GatewayPayment
 {

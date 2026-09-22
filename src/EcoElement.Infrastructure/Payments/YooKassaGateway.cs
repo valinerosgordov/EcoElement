@@ -35,24 +35,51 @@ public sealed class YooKassaGateway : IPaymentGateway
     {
         var returnUrl = $"{_options.PublicBaseUrl.TrimEnd('/')}/payment/result?orderId={request.OrderId}";
 
-        var payload = new
+        // The shop has mandatory fiscalization in the merchant cabinet — a payment
+        // without a receipt is rejected with 400 "Receipt is missing or illegal".
+        Dictionary<string, string>? receiptCustomer = null;
+        if (!string.IsNullOrWhiteSpace(request.CustomerEmail))
+            receiptCustomer = new Dictionary<string, string> { ["email"] = request.CustomerEmail };
+        else if (!string.IsNullOrWhiteSpace(request.CustomerPhone))
+            receiptCustomer = new Dictionary<string, string> { ["phone"] = request.CustomerPhone };
+
+        object? receipt = request.ReceiptLines is { Count: > 0 } lines ? new
         {
-            amount = new
+            customer = receiptCustomer,
+            items = lines.Select(l => new
+            {
+                description = l.Description.Length <= 128 ? l.Description : l.Description[..128],
+                quantity = l.Quantity.ToString("0.000", CultureInfo.InvariantCulture),
+                amount = new
+                {
+                    value = l.UnitAmount.ToString("0.00", CultureInfo.InvariantCulture),
+                    currency = "RUB",
+                },
+                vat_code = _options.VatCode,
+                payment_mode = "full_prepayment",
+                payment_subject = l.PaymentSubject,
+            }),
+        } : null;
+
+        var payload = new Dictionary<string, object?>
+        {
+            ["amount"] = new
             {
                 value = request.Amount.ToString("0.00", CultureInfo.InvariantCulture),
                 currency = "RUB",
             },
-            capture = true,
-            confirmation = new
+            ["capture"] = true,
+            ["confirmation"] = new
             {
                 type = "redirect",
                 return_url = returnUrl,
             },
-            description = request.Description,
-            metadata = new Dictionary<string, string>
+            ["description"] = request.Description,
+            ["metadata"] = new Dictionary<string, string>
             {
                 ["orderId"] = request.OrderId.ToString(CultureInfo.InvariantCulture),
             },
+            ["receipt"] = receipt,
         };
 
         using var httpRequest = new HttpRequestMessage(HttpMethod.Post, $"{_options.ApiUrl.TrimEnd('/')}/payments")

@@ -10,6 +10,7 @@ namespace EcoElement.Application.Services;
 public sealed class PaymentService(
     IOrderRepository orderRepository,
     IPaymentRepository paymentRepository,
+    IProductRepository productRepository,
     IPaymentGateway gateway,
     IUnitOfWork unitOfWork,
     ILogger<PaymentService> logger)
@@ -55,8 +56,18 @@ public sealed class PaymentService(
         if (order.TotalAmount < 1m)
             return Result<PaymentInitiationDto>.Failure("Сумма заказа слишком мала для онлайн-оплаты — свяжитесь с нами");
 
+        // Fiscal receipt (the shop has mandatory 54-ФЗ fiscalization in YooKassa).
+        var products = await productRepository.GetAllIncludingUnavailableAsync(ct);
+        var receiptLines = BuildReceiptLines(order, products.ToDictionary(p => p.Id));
+
         var created = await gateway.CreatePaymentAsync(
-            new GatewayPaymentRequest(orderId, order.TotalAmount, $"Оплата заказа №{orderId} — EcoElement"),
+            new GatewayPaymentRequest(
+                orderId,
+                order.TotalAmount,
+                $"Оплата заказа №{orderId} — EcoElement",
+                CustomerEmail: order.GuestEmail ?? order.User?.Email,
+                CustomerPhone: order.Phone,
+                ReceiptLines: receiptLines),
             ct);
         if (!created.IsSuccess)
         {
@@ -143,6 +154,85 @@ public sealed class PaymentService(
         }
 
         await SyncWithGatewayAsync(payment, order, ct);
+    }
+
+    /// <summary>
+    /// Builds fiscal receipt lines for an order. The merchant cabinet enforces 54-ФЗ
+    /// fiscalization, and YooKassa rejects a payment whose receipt lines do not sum up to
+    /// the payment amount kopeck-exact — hence the integer-kopeck allocation below.
+    /// </summary>
+    private static List<GatewayReceiptLine> BuildReceiptLines(Order order, IReadOnlyDictionary<int, Product> productMap)
+    {
+        static long Kopecks(decimal value) => (long)Math.Round(value * 100m, MidpointRounding.AwayFromZero);
+
+        long discount = Kopecks(order.BonusUsed);
+        long goods = order.Items.Sum(i => Kopecks(i.UnitPrice) * i.Quantity);
+
+        // Per-line totals after a proportional bonus discount. The last goods line takes
+        // the remainder so the lines sum up to (goods - discount) exactly.
+        long allocated = 0;
+        var lineTotals = new List<(string Name, int Qty, long TotalK)>(order.Items.Count);
+        var items = order.Items as IReadOnlyList<OrderItem>;
+        for (int i = 0; i < items.Count; i++)
+        {
+            var item = items[i];
+            long gross = Kopecks(item.UnitPrice) * item.Quantity;
+            long lineK = discount > 0 && goods > 0 ? gross - discount * gross / goods : gross;
+            if (i == items.Count - 1)
+                lineK = goods - discount - allocated;
+            else
+                allocated += lineK;
+
+            productMap.TryGetValue(item.ProductId, out var product);
+            lineTotals.Add((product?.Name ?? $"Товар {item.ProductId}", item.Quantity, lineK));
+        }
+
+        long delivery = Kopecks(order.DeliveryCost);
+        if (delivery > 0)
+            lineTotals.Add(("Доставка", 1, delivery));
+
+        // Unit prices floor to whole kopecks; the global deficit (always < total quantity)
+        // is covered kopeck-by-kopeck. A leftover smaller than every quantity is absorbed
+        // by splitting one line into (qty-1) + 1 units — the single unit is freely adjustable.
+        var result = new List<GatewayReceiptLine>(lineTotals.Count);
+        long deficit = 0;
+        foreach (var (name, qty, totalK) in lineTotals)
+        {
+            long unit = totalK / qty;
+            deficit += totalK - unit * qty;
+            result.Add(new GatewayReceiptLine(name, qty, unit / 100m,
+                name == "Доставка" ? GatewayPaymentSubjects.Service : GatewayPaymentSubjects.Commodity));
+        }
+
+        for (int i = 0; i < result.Count; i++)
+        {
+            while (deficit >= lineTotals[i].Qty)
+            {
+                result[i] = result[i] with { UnitAmount = result[i].UnitAmount + 0.01m };
+                deficit -= lineTotals[i].Qty;
+            }
+        }
+
+        if (deficit > 0)
+        {
+            for (int i = result.Count - 1; i >= 0; i--)
+            {
+                if (lineTotals[i].Qty <= 1)
+                {
+                    result[i] = result[i] with { UnitAmount = result[i].UnitAmount + deficit / 100m };
+                    deficit = 0;
+                    break;
+                }
+
+                var (name, qty, _) = lineTotals[i];
+                result[i] = result[i] with { Quantity = qty - 1 };
+                result.Add(result[i] with { Quantity = 1, UnitAmount = result[i].UnitAmount + deficit / 100m });
+                deficit = 0;
+                break;
+            }
+        }
+
+        return result;
     }
 
     private async Task SyncWithGatewayAsync(Payment payment, Order order, CancellationToken ct)
