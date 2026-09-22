@@ -12,6 +12,38 @@ namespace EcoElement.Tests.Infrastructure;
 
 public sealed class DbSeederTests
 {
+    [Fact]
+    public async Task SeedAsync_SmallPacksCopyOnlyComposition_RepairPreservesOriginalAndAdminEdits()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync(ct);
+        var environment = Substitute.For<IHostEnvironment>();
+        environment.EnvironmentName.Returns(Environments.Development);
+        var services = new ServiceCollection();
+        services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
+        services.AddSingleton(environment);
+        services.AddDbContext<AppDbContext>(options => options.UseSqlite(connection));
+        await using var provider = services.BuildServiceProvider();
+        await DbSeeder.SeedAsync(provider);
+        using var scope = provider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        const string legacyText = "Описание. СОСТАВ: Яблоки, сок. ПИЩЕВАЯ ЦЕННОСТЬ:- 363 Ккал. ВЕС: 100г Внутри 16-20 пастилок.";
+        var original = await db.Products.SingleAsync(p => p.Slug == "pastila-malina", ct);
+        original.Ingredients = legacyText;
+        var small = await db.Products.SingleAsync(p => p.Slug == "pastila-malina-50g", ct);
+        small.Ingredients = legacyText;
+        var edited = await db.Products.SingleAsync(p => p.Slug == "pastila-klubnika-50g", ct);
+        edited.Ingredients = "Состав от администратора";
+        // Simulate an upgrade from the initial release, before its repair marker existed.
+        await db.SaveChangesAsync(ct);
+        await db.Database.ExecuteSqlRawAsync("DELETE FROM ImportMarkers WHERE Key = 'catalog.pastila-50g-ingredients.20260923'", ct);
+        await DbSeeder.SeedAsync(provider);
+        (await db.Products.AsNoTracking().SingleAsync(p => p.Id == small.Id, ct)).Ingredients.Should().Be("Яблоки, сок.");
+        (await db.Products.AsNoTracking().SingleAsync(p => p.Id == original.Id, ct)).Ingredients.Should().Be(legacyText);
+        (await db.Products.AsNoTracking().SingleAsync(p => p.Id == edited.Id, ct)).Ingredients.Should().Be("Состав от администратора");
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
