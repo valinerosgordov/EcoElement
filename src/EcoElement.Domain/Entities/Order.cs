@@ -8,13 +8,16 @@ public sealed class Order
     public int? UserId { get; set; }
     public User? User { get; set; }
     public OrderStatus Status { get; set; } = OrderStatus.Pending;
-    public PaymentMethod PaymentMethod { get; set; } = PaymentMethod.ManagerConfirmation;
+    public PaymentMethod PaymentMethod { get; set; } = PaymentMethod.Online;
     public string? PaymentAccessTokenHash { get; set; }
     public decimal TotalAmount { get; set; }
     public decimal DeliveryCost { get; set; }
     public string? ShippingAddress { get; set; }
     public string? Phone { get; set; }
     public string? Comment { get; set; }
+    public string? InformationSource { get; set; }
+    public string? PromoCode { get; set; }
+    public decimal DiscountAmount { get; set; }
     public string? GuestName { get; set; }
     public string? GuestEmail { get; set; }
     public decimal BonusUsed { get; set; }

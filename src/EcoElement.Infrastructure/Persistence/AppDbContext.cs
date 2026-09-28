@@ -25,6 +25,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<BonusTransaction> BonusTransactions => Set<BonusTransaction>();
     public DbSet<BlogArticle> BlogArticles => Set<BlogArticle>();
     public DbSet<AudienceProduct> AudienceProducts => Set<AudienceProduct>();
+    public DbSet<InformationSource> InformationSources => Set<InformationSource>();
+    public DbSet<PromoCode> PromoCodes => Set<PromoCode>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -79,6 +81,23 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         {
             entity.HasKey(e => e.Id);
             entity.Property(e => e.Title).IsRequired().HasMaxLength(200);
+        });
+
+        modelBuilder.Entity<InformationSource>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Name).IsRequired().HasMaxLength(200);
+            entity.HasIndex(e => e.Name).IsUnique();
+        });
+
+        modelBuilder.Entity<PromoCode>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.Code).IsUnique();
+            entity.Property(e => e.Code).IsRequired().HasMaxLength(64);
+            entity.Property(e => e.DiscountPercent).HasColumnType("decimal(5,2)");
+            entity.Property(e => e.DiscountAmount).HasColumnType("decimal(10,2)");
+            entity.Property(e => e.MinimumOrderAmount).HasColumnType("decimal(10,2)");
         });
 
         modelBuilder.Entity<User>(entity =>

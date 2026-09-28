@@ -203,6 +203,7 @@ app.MapAdminEndpoints();
 app.MapDocumentEndpoints();
 app.MapDeliveryEndpoints();
 app.MapSiteTextEndpoints();
+app.MapCheckoutOptionsEndpoints();
 app.MapBonusEndpoints();
 app.MapBlogEndpoints();
 app.MapAdminBlogEndpoints();

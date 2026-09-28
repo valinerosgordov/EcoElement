@@ -5,6 +5,7 @@ import type {
   DeliveryOption, DeliveryPoint, BlogArticleDetail, BlogArticlePagedResponse,
   UpsertBlogArticleData, ParsedBlogArticle, ParseBlogArticleData, AudienceCard,
   PaymentInitiation, OrderPaymentStatus,
+  InformationSource, PromoCode,
 } from '../types';
 import { orderPaymentHeaders } from '../checkout/paymentAccess.ts';
 
@@ -192,6 +193,9 @@ export const api = {
     getCertificates: () => fetchJson<Certificate[]>('/content/certificates'),
     getAudience: () => fetchJson<AudienceCard[]>('/content/audience'),
     getPromotions: () => fetchJson<Promotion[]>('/content/promotions'),
+    getInformationSources: () => fetchJson<InformationSource[]>('/content/information-sources'),
+    validatePromoCode: (code: string, subtotal: number) =>
+      fetchJson<{ code: string; discountAmount: number; subtotal: number; total: number }>(`/promocodes/validate?code=${encodeURIComponent(code)}&subtotal=${encodeURIComponent(String(subtotal))}`),
   },
   auth: {
     register: (data: RegisterData) => postJson<AuthResponse>('/auth/register', data),
@@ -223,8 +227,23 @@ export const api = {
   },
   admin: {
     getDashboard: () => fetchJson<Dashboard>('/admin/dashboard', true),
-    getOrders: (status?: string) =>
-      fetchJson<AdminOrder[]>(status ? `/admin/orders?status=${status}` : '/admin/orders', true),
+    getOrders: (status?: string, from?: string, to?: string) => {
+      const query = new URLSearchParams();
+      if (status) query.set('status', status);
+      if (from) query.set('from', from);
+      if (to) query.set('to', to);
+      const suffix = query.toString();
+      return fetchJson<AdminOrder[]>(suffix ? `/admin/orders?${suffix}` : '/admin/orders', true);
+    },
+    getOrder: (id: number) => fetchJson<AdminOrder>(`/admin/orders/${id}`, true),
+    exportOrders: async (from?: string, to?: string) => {
+      const query = new URLSearchParams();
+      if (from) query.set('from', from);
+      if (to) query.set('to', to);
+      const response = await fetch(`${BASE_URL}/admin/orders/export${query.toString() ? `?${query}` : ''}`, { headers: getAuthHeaders() });
+      if (!response.ok) throw await parseError(response);
+      return response.blob();
+    },
     updateOrderStatus: (id: number, status: number) =>
       putJson<AdminOrder>(`/admin/orders/${id}/status`, { status }, true),
     getProducts: () => fetchJson<Product[]>('/admin/products', true),
@@ -239,6 +258,16 @@ export const api = {
     getAudience: () => fetchJson<AudienceCard[]>('/admin/audience', true),
     updateAudience: (key: string, productIds: number[]) =>
       putJson<AudienceCard>(`/admin/audience/${encodeURIComponent(key)}`, { productIds }, true),
+    getInformationSources: () => fetchJson<InformationSource[]>('/admin/checkout-options/information-sources', true),
+    createInformationSource: (data: { name: string; sortOrder: number; isActive: boolean }) =>
+      postJson<InformationSource>('/admin/checkout-options/information-sources', data, true),
+    updateInformationSource: (id: number, data: { name: string; sortOrder: number; isActive: boolean }) =>
+      putJson<InformationSource>(`/admin/checkout-options/information-sources/${id}`, data, true),
+    deleteInformationSource: (id: number) => deleteRequest(`/admin/checkout-options/information-sources/${id}`),
+    getPromoCodes: () => fetchJson<PromoCode[]>('/admin/promocodes/', true),
+    createPromoCode: (data: Partial<PromoCode>) => postJson<PromoCode>('/admin/promocodes/', data, true),
+    updatePromoCode: (id: number, data: Partial<PromoCode>) => putJson<PromoCode>(`/admin/promocodes/${id}`, data, true),
+    deletePromoCode: (id: number) => deleteRequest(`/admin/promocodes/${id}`),
     getTexts: () => fetchJson<{ key: string; value: string; description?: string }[]>('/admin/texts/', true),
     updateText: (key: string, value: string) => putJson<void>(`/admin/texts/${encodeURIComponent(key)}`, { value }, true),
     getBlogArticles: (page = 1, pageSize = 100) =>

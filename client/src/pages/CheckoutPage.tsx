@@ -10,6 +10,7 @@ import {
 } from '../checkout/orderSummary';
 import type { CheckoutBonusAccount, CheckoutBonusSelection, CheckoutContact } from '../checkout/orderSummary';
 import { rememberOrderPaymentToken } from '../checkout/paymentAccess';
+import type { InformationSource } from '../types';
 
 export function CheckoutPage() {
   const navigate = useNavigate();
@@ -21,6 +22,12 @@ export function CheckoutPage() {
     shippingAddress: '',
     comment: '',
   });
+  const [informationSources, setInformationSources] = useState<InformationSource[]>([]);
+  const [informationSource, setInformationSource] = useState('');
+  const [promoInput, setPromoInput] = useState('');
+  const [promoCode, setPromoCode] = useState('');
+  const [promoDiscount, setPromoDiscount] = useState(0);
+  const [promoError, setPromoError] = useState('');
   const [delivery, dispatchDelivery] = useReducer(deliveryReducer, initialDeliveryState);
   const {
     city, method: deliveryMethod, requestId, options: deliveryOptions, selectedOption,
@@ -28,7 +35,6 @@ export function CheckoutPage() {
   } = delivery;
   const [agreePdn, setAgreePdn] = useState(false);
   const [agreeOffer, setAgreeOffer] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState<'online' | 'manager'>('online');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [bonusAccount, setBonusAccount] = useState<CheckoutBonusAccount | null>(null);
@@ -41,7 +47,7 @@ export function CheckoutPage() {
   const { balance: bonusBalance, maxSpend: maxBonus, spend: bonusToSpend } = getCheckoutBonuses(
     subtotal, activeUserId, bonusAccount, bonusSelection,
   );
-  const total = subtotal + deliveryCost - bonusToSpend;
+  const total = Math.max(0, subtotal + deliveryCost - bonusToSpend - promoDiscount);
   const earnedBonuses = calculateEarnedBonuses(subtotal, bonusToSpend);
 
   // Load bonus balance for authenticated users
@@ -53,6 +59,25 @@ export function CheckoutPage() {
       .catch(() => {});
     return () => { cancelled = true; };
   }, [activeUserId]);
+
+  useEffect(() => {
+    api.content.getInformationSources().then(setInformationSources).catch(() => setInformationSources([]));
+  }, []);
+
+  const applyPromoCode = async () => {
+    const value = promoInput.trim();
+    if (!value) return;
+    setPromoError('');
+    try {
+      const quote = await api.content.validatePromoCode(value, subtotal);
+      setPromoCode(quote.code);
+      setPromoDiscount(quote.discountAmount);
+    } catch (err) {
+      setPromoCode('');
+      setPromoDiscount(0);
+      setPromoError(err instanceof ApiError ? err.message : 'Не удалось проверить промокод');
+    }
+  };
 
   // Calculate delivery when city changes
   useEffect(() => {
@@ -134,7 +159,9 @@ export function CheckoutPage() {
           comment: [deliveryInfo, form.comment].filter(Boolean).join('\n'),
           bonusToSpend: bonusToSpend > 0 ? bonusToSpend : undefined,
           deliveryCost,
-          paymentMethod,
+          paymentMethod: 'online',
+          informationSource: informationSource || undefined,
+          promoCode: promoCode || undefined,
           agreePersonalData: agreePdn,
           agreeOffer,
           items: orderItems,
@@ -147,7 +174,9 @@ export function CheckoutPage() {
           shippingAddress: address,
           comment: [deliveryInfo, form.comment].filter(Boolean).join('\n'),
           deliveryCost,
-          paymentMethod,
+          paymentMethod: 'online',
+          informationSource: informationSource || undefined,
+          promoCode: promoCode || undefined,
           agreePersonalData: agreePdn,
           agreeOffer,
           items: orderItems,
@@ -158,23 +187,16 @@ export function CheckoutPage() {
       orderCompleted.current = true;
       clearCart();
 
-      if (paymentMethod === 'online') {
-        try {
-          const initiation = await api.payments.initiate(createdOrder.id, createdOrder.paymentAccessToken);
-          // Full navigation (not SPA) — the gateway page is an external site.
-          window.location.assign(initiation.confirmationUrl);
-          return;
-        } catch {
-          // The order is placed; the return page offers a payment retry.
-          navigate(`/payment/result?orderId=${createdOrder.id}`, { replace: true });
-          return;
-        }
+      try {
+        const initiation = await api.payments.initiate(createdOrder.id, createdOrder.paymentAccessToken);
+        // Full navigation (not SPA) — the gateway page is an external site.
+        window.location.assign(initiation.confirmationUrl);
+        return;
+      } catch {
+        // The order is placed; the return page offers a payment retry.
+        navigate(`/payment/result?orderId=${createdOrder.id}`, { replace: true });
+        return;
       }
-
-      navigate('/order-success', {
-        replace: true,
-        state: { orderId: createdOrder.id, total: createdOrder.totalAmount },
-      });
     } catch (err) {
       // Surface the real reason (insufficient bonuses, unavailable product, missing
       // consent, etc.) instead of a generic message.
@@ -350,29 +372,37 @@ export function CheckoutPage() {
                 </div>
               )}
 
-              {/* Payment method */}
+              {/* Payment */}
               <div className="card-m p-6">
                 <h2 className="t-h3 mb-6">Оплата</h2>
-                <div className="space-y-2">
-                  <label className={`flex items-center gap-3 p-3 rounded-[12px] border cursor-pointer transition-colors ${
-                    paymentMethod === 'online' ? 'border-primary bg-primary/5' : 'border-border hover:border-border-dark'
-                  }`}>
-                    <input type="radio" name="payment" checked={paymentMethod === 'online'} onChange={() => setPaymentMethod('online')} className="accent-primary" />
+                <div className="rounded-[12px] border border-primary bg-primary/5 p-3">
+                  <div className="flex items-center gap-3">
                     <div>
                       <p className="text-[13px] font-medium text-charcoal">Онлайн-оплата</p>
                       <p className="text-[12px] text-warm-gray">Банковской картой или через СБП — на защищённой странице ЮKassa</p>
                     </div>
-                  </label>
-                  <label className={`flex items-center gap-3 p-3 rounded-[12px] border cursor-pointer transition-colors ${
-                    paymentMethod === 'manager' ? 'border-primary bg-primary/5' : 'border-border hover:border-border-dark'
-                  }`}>
-                    <input type="radio" name="payment" checked={paymentMethod === 'manager'} onChange={() => setPaymentMethod('manager')} className="accent-primary" />
-                    <div>
-                      <p className="text-[13px] font-medium text-charcoal">После подтверждения заказа</p>
-                      <p className="text-[12px] text-warm-gray">Менеджер свяжется с вами и пришлёт реквизиты для оплаты</p>
-                    </div>
-                  </label>
+                  </div>
                 </div>
+              </div>
+
+              {/* Information source */}
+              <div className="card-m p-6">
+                <label htmlFor="information-source" className="block text-[12px] font-semibold text-charcoal mb-2">Источник получения информации</label>
+                <select id="information-source" value={informationSource} onChange={(event) => setInformationSource(event.target.value)} className={inputClass}>
+                  <option value="">Выберите вариант</option>
+                  {informationSources.map((source) => <option key={source.id} value={source.name}>{source.name}</option>)}
+                </select>
+              </div>
+
+              {/* Promo code */}
+              <div className="card-m p-6">
+                <label htmlFor="promo-code" className="block text-[12px] font-semibold text-charcoal mb-2">Промокод</label>
+                <div className="flex gap-2">
+                  <input id="promo-code" value={promoInput} onChange={(event) => setPromoInput(event.target.value.toUpperCase())} className={`${inputClass} flex-1`} placeholder="Введите промокод" />
+                  <button type="button" onClick={() => void applyPromoCode()} className="btn-m btn-m-outline shrink-0">Применить</button>
+                </div>
+                {promoCode && <p className="mt-2 text-[12px] text-success">Промокод применён: −{promoDiscount.toLocaleString('ru-RU')} ₽</p>}
+                {promoError && <p role="alert" className="mt-2 text-[12px] text-accent">{promoError}</p>}
               </div>
 
               {/* Comment */}
@@ -402,13 +432,11 @@ export function CheckoutPage() {
 
               <button type="submit" className="btn-m btn-m-red w-full disabled:opacity-60" disabled={submitting || loadingDelivery || !agreePdn || !agreeOffer}>
                 {submitting
-                  ? (paymentMethod === 'online' ? 'Переход к оплате…' : 'Оформление…')
+                  ? 'Переход к оплате…'
                   : `Оформить заказ — ${total.toLocaleString('ru-RU')} ₽`}
               </button>
               <p className="text-[11px] text-warm-gray text-center leading-snug">
-                {paymentMethod === 'online'
-                  ? 'После оформления заказа вы перейдёте на защищённую страницу оплаты ЮKassa.'
-                  : 'Оплата — после подтверждения заказа: менеджер свяжется с вами и пришлёт реквизиты.'}
+                После оформления заказа вы перейдёте на защищённую страницу оплаты ЮKassa.
               </p>
             </form>
           </div>
@@ -430,6 +458,13 @@ export function CheckoutPage() {
                 <div className="flex justify-between text-[13px] pt-2 border-t border-border">
                   <span className="text-warm-gray">Доставка ({selectedOption?.provider})</span>
                   <span className="text-charcoal font-medium">{deliveryCost.toLocaleString('ru-RU')} ₽</span>
+                </div>
+              )}
+
+              {promoDiscount > 0 && (
+                <div className="flex justify-between text-[13px] pt-2 border-t border-border">
+                  <span className="text-warm-gray">Скидка по промокоду</span>
+                  <span className="text-success font-medium">−{promoDiscount.toLocaleString('ru-RU')} ₽</span>
                 </div>
               )}
 

@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using EcoElement.Application.DTOs;
 using EcoElement.Application.Services;
 using EcoElement.Domain.Entities;
@@ -41,12 +43,33 @@ public static class AdminEndpoints
         });
 
         // Orders management
-        group.MapGet("/orders", async (OrderStatus? status, OrderService orderService, CancellationToken ct) =>
+        group.MapGet("/orders", async (OrderStatus? status, DateOnly? from, DateOnly? to, OrderService orderService, CancellationToken ct) =>
         {
-            var result = await orderService.GetAllAsync(status, ct);
+            if (from.HasValue && to.HasValue && from > to)
+                return Results.BadRequest(new { error = "Начальная дата позже конечной" });
+            var result = await orderService.GetAllAsync(status, ToUtcStart(from), ToUtcStart(to?.AddDays(1)), ct);
             return result.Match(
                 orders => Results.Ok(orders),
                 error => Results.BadRequest(new { error }));
+        });
+
+        group.MapGet("/orders/{id:int}", async (int id, OrderService orderService, CancellationToken ct) =>
+        {
+            var result = await orderService.GetByIdAsync(id, ct);
+            return result.Match(Results.Ok, error => Results.NotFound(new { error }));
+        });
+
+        group.MapGet("/orders/export", async (OrderStatus? status, DateOnly? from, DateOnly? to, OrderService orderService, CancellationToken ct) =>
+        {
+            if (from.HasValue && to.HasValue && from > to)
+                return Results.BadRequest(new { error = "Начальная дата позже конечной" });
+            var result = await orderService.GetAllAsync(status, ToUtcStart(from), ToUtcStart(to?.AddDays(1)), ct);
+            if (!result.IsSuccess)
+                return Results.BadRequest(new { error = result.Error });
+
+            var csv = BuildOrdersCsv(result.Value!);
+            var name = $"orders-{from?.ToString("yyyyMMdd", CultureInfo.InvariantCulture) ?? "all"}-{to?.ToString("yyyyMMdd", CultureInfo.InvariantCulture) ?? "all"}.csv";
+            return Results.File(Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(csv)).ToArray(), "text/csv; charset=utf-8", name);
         });
 
         group.MapPut("/orders/{id:int}/status", async (int id, UpdateOrderStatusDto dto, OrderService orderService, CancellationToken ct) =>
@@ -183,6 +206,32 @@ public static class AdminEndpoints
             .DisableAntiforgery()
             .WithMetadata(new RequestSizeLimitAttribute(MaxUploadRequestBytes));
     }
+
+    private static DateTime? ToUtcStart(DateOnly? date) =>
+        date?.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+
+    private static string BuildOrdersCsv(IReadOnlyList<AdminOrderDto> orders)
+    {
+        var builder = new StringBuilder();
+        builder.AppendLine("Номер;Дата;Клиент;Email;Телефон;Адрес;Источник;Товары;Сумма;Доставка;Скидка;Бонусы;Промокод;Способ оплаты;Статус");
+        foreach (var order in orders)
+        {
+            var items = string.Join(", ", order.Items.Select(item => $"{item.ProductName} x{item.Quantity} ({item.UnitPrice:0.##} ₽)"));
+            builder.AppendLine(string.Join(';',
+                Csv(order.Id.ToString(CultureInfo.InvariantCulture)),
+                Csv(order.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")),
+                Csv(order.CustomerName), Csv(order.CustomerEmail), Csv(order.Phone), Csv(order.ShippingAddress),
+                Csv(order.InformationSource), Csv(items),
+                Csv(order.TotalAmount.ToString("0.##", CultureInfo.InvariantCulture)),
+                Csv(order.DeliveryCost.ToString("0.##", CultureInfo.InvariantCulture)),
+                Csv(order.DiscountAmount.ToString("0.##", CultureInfo.InvariantCulture)),
+                Csv(order.BonusUsed.ToString("0.##", CultureInfo.InvariantCulture)),
+                Csv(order.PromoCode), Csv(order.PaymentMethod), Csv(order.Status)));
+        }
+        return builder.ToString();
+    }
+
+    private static string Csv(string? value) => $"\"{(value ?? string.Empty).Replace("\"", "\"\"")}\"";
 
     /// <summary>
     /// Stores an uploaded product photo under <c>wwwroot/products</c> and returns its public URL.

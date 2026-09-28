@@ -31,6 +31,7 @@ public static partial class DbSeeder
         await SeedImportedReviewPhotosAsync(db);
         await SeedImportedReviewGroupsAsync(db);
         await SeedImportedDoctorMaterialsAsync(db);
+        await SeedInformationSourcesAsync(db);
         await SeedSiteTextsAsync(db);
 
         // Seed admin user. Password must be configured (Admin:Password) outside Development —
@@ -364,6 +365,9 @@ public static partial class DbSeeder
         // 0 = ManagerConfirmation (legacy flow), 1 = Online (YooKassa).
         await EnsureColumnAsync(db, "Orders", "PaymentMethod", "INTEGER NOT NULL DEFAULT 0");
         await EnsureColumnAsync(db, "Orders", "PaymentAccessTokenHash", "TEXT NULL");
+        await EnsureColumnAsync(db, "Orders", "InformationSource", "TEXT NULL");
+        await EnsureColumnAsync(db, "Orders", "PromoCode", "TEXT NULL");
+        await EnsureColumnAsync(db, "Orders", "DiscountAmount", "decimal(10,2) NOT NULL DEFAULT 0");
 
         await db.Database.ExecuteSqlRawAsync("""
             CREATE TABLE IF NOT EXISTS "OrderItems" (
@@ -427,6 +431,33 @@ public static partial class DbSeeder
             );
             """);
         await db.Database.ExecuteSqlRawAsync("""CREATE UNIQUE INDEX IF NOT EXISTS "IX_AudienceProducts_AudienceKey_ProductId" ON "AudienceProducts" ("AudienceKey", "ProductId");""");
+
+        await db.Database.ExecuteSqlRawAsync("""
+            CREATE TABLE IF NOT EXISTS "InformationSources" (
+                "Id" INTEGER NOT NULL CONSTRAINT "PK_InformationSources" PRIMARY KEY AUTOINCREMENT,
+                "Name" TEXT NOT NULL,
+                "SortOrder" INTEGER NOT NULL DEFAULT 0,
+                "IsActive" INTEGER NOT NULL DEFAULT 1
+            );
+            """);
+        await db.Database.ExecuteSqlRawAsync("""CREATE UNIQUE INDEX IF NOT EXISTS "IX_InformationSources_Name" ON "InformationSources" ("Name");""");
+
+        await db.Database.ExecuteSqlRawAsync("""
+            CREATE TABLE IF NOT EXISTS "PromoCodes" (
+                "Id" INTEGER NOT NULL CONSTRAINT "PK_PromoCodes" PRIMARY KEY AUTOINCREMENT,
+                "Code" TEXT NOT NULL,
+                "Description" TEXT NULL,
+                "DiscountPercent" decimal(5,2) NULL,
+                "DiscountAmount" decimal(10,2) NULL,
+                "MinimumOrderAmount" decimal(10,2) NOT NULL DEFAULT 0,
+                "StartsAt" TEXT NULL,
+                "EndsAt" TEXT NULL,
+                "IsActive" INTEGER NOT NULL DEFAULT 1,
+                "UsageLimit" INTEGER NULL,
+                "UsedCount" INTEGER NOT NULL DEFAULT 0
+            );
+            """);
+        await db.Database.ExecuteSqlRawAsync("""CREATE UNIQUE INDEX IF NOT EXISTS "IX_PromoCodes_Code" ON "PromoCodes" ("Code");""");
 
         // Markers for one-shot data imports: an import that already ran must not
         // run again, or content the admin deleted would come back on every boot.
@@ -777,6 +808,21 @@ public static partial class DbSeeder
             new SiteText { Key = "consultation.description", Value = "Наши специалисты помогут подобрать оптимальный курс с учётом ваших индивидуальных потребностей.", Description = "Описание секции консультации" },
             new SiteText { Key = "footer.about", Value = "Фармацевтическая компания, Новосибирск. Хитозановые препараты с трансдермальной доставкой.", Description = "Текст в футере о компании" });
 
+        await db.SaveChangesAsync();
+    }
+
+    private static async Task SeedInformationSourcesAsync(AppDbContext db)
+    {
+        if (await db.InformationSources.AnyAsync())
+            return;
+
+        db.InformationSources.AddRange(
+            new InformationSource { Name = "Рекомендация знакомых", SortOrder = 10 },
+            new InformationSource { Name = "Врач или специалист", SortOrder = 20 },
+            new InformationSource { Name = "Социальные сети", SortOrder = 30 },
+            new InformationSource { Name = "Поиск в интернете", SortOrder = 40 },
+            new InformationSource { Name = "Уже пользовался(ась) продуктами EcoElement", SortOrder = 50 },
+            new InformationSource { Name = "Другое", SortOrder = 60 });
         await db.SaveChangesAsync();
     }
 }

@@ -22,7 +22,7 @@ public sealed class OrderRepository(AppDbContext db) : IOrderRepository
             .OrderByDescending(o => o.CreatedAt)
             .ToListAsync(ct);
 
-    public Task<List<Order>> GetAllAsync(OrderStatus? status = null, CancellationToken ct = default)
+    public Task<List<Order>> GetAllAsync(OrderStatus? status = null, DateTime? fromUtc = null, DateTime? toUtcExclusive = null, CancellationToken ct = default)
     {
         var query = db.Orders
             .AsNoTracking()
@@ -32,6 +32,10 @@ public sealed class OrderRepository(AppDbContext db) : IOrderRepository
 
         if (status.HasValue)
             query = query.Where(o => o.Status == status.Value);
+        if (fromUtc.HasValue)
+            query = query.Where(o => o.CreatedAt >= fromUtc.Value);
+        if (toUtcExclusive.HasValue)
+            query = query.Where(o => o.CreatedAt < toUtcExclusive.Value);
 
         return query.OrderByDescending(o => o.CreatedAt).ToListAsync(ct);
     }

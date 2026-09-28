@@ -26,7 +26,10 @@ public sealed class YandexDeliveryService
 
         try
         {
-            using var request = new HttpRequestMessage(HttpMethod.Post, "https://b2b.taxi.yandex.net/b2b/cargo/integration/v2/check-price")
+            // The offers endpoint returns selectable delivery options. check-price only
+            // gives a preliminary estimate and may return suitable_offer_not_found for
+            // routes that still have valid local offers.
+            using var request = new HttpRequestMessage(HttpMethod.Post, "https://b2b.taxi.yandex.net/b2b/cargo/integration/v2/offers/calculate")
             {
                 Content = JsonContent.Create(new
                 {
@@ -37,22 +40,25 @@ public sealed class YandexDeliveryService
                             quantity = 1,
                             size = new { height = 0.1, length = 0.2, width = 0.15 },
                             weight = weightKg,
+                            pickup_point = 1,
+                            dropoff_point = 2,
                         }
                     },
                     route_points = new[]
                     {
                         new
                         {
+                            id = 1,
                             coordinates = new[] { 82.9346f, 55.0084f }, // Новосибирск
                             fullname = "Новосибирск",
                         },
                         new
                         {
+                            id = 2,
                             coordinates,
                             fullname = cityName,
                         }
                     },
-                    tariff = "courier",
                 }),
             };
             request.Headers.Add("Authorization", $"Bearer {_token}");
@@ -63,14 +69,14 @@ public sealed class YandexDeliveryService
 
             var json = await resp.Content.ReadFromJsonAsync<JsonElement>(ct);
 
-            if (TryGetPrice(json, out var price))
+            foreach (var offer in ParseOffers(json).Take(5))
             {
                 results.Add(new DeliveryOptionDto
                 {
                     Provider = "Яндекс",
-                    Name = "Яндекс Доставка",
-                    Price = price,
-                    DeliveryDays = "1-3 дн.",
+                    Name = $"Яндекс Доставка ({offer.TaxiClass})",
+                    Price = offer.Price,
+                    DeliveryDays = offer.DeliveryDays,
                 });
             }
         }
@@ -84,23 +90,42 @@ public sealed class YandexDeliveryService
         return results;
     }
 
-    private static bool TryGetPrice(JsonElement response, out decimal price)
+    private static IEnumerable<(decimal Price, string TaxiClass, string DeliveryDays)> ParseOffers(JsonElement response)
     {
-        price = 0;
-        if (response.ValueKind != JsonValueKind.Object
-            || !response.TryGetProperty("price", out var details)
-            || details.ValueKind != JsonValueKind.Object
-            || !details.TryGetProperty("total_price", out var total))
-            return false;
+        if (response.ValueKind != JsonValueKind.Object || !response.TryGetProperty("offers", out var offers) || offers.ValueKind != JsonValueKind.Array)
+            yield break;
 
-        var parsed = total.ValueKind switch
+        foreach (var offer in offers.EnumerateArray())
         {
-            JsonValueKind.String => decimal.TryParse(total.GetString(), NumberStyles.Float, CultureInfo.InvariantCulture, out price),
-            JsonValueKind.Number => total.TryGetDecimal(out price),
-            _ => false,
-        };
+            if (!offer.TryGetProperty("price", out var details) || details.ValueKind != JsonValueKind.Object
+                || !details.TryGetProperty("total_price", out var total))
+                continue;
 
-        return parsed && price > 0;
+            var parsed = total.ValueKind switch
+            {
+                JsonValueKind.String => decimal.TryParse(total.GetString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ? value : 0,
+                JsonValueKind.Number => total.TryGetDecimal(out var value) ? value : 0,
+                _ => 0,
+            };
+            if (parsed <= 0) continue;
+
+            var taxiClass = offer.TryGetProperty("taxi_class", out var taxi) ? taxi.GetString() : null;
+            var deliveryDays = GetDeliveryDays(offer);
+            yield return (parsed, string.IsNullOrWhiteSpace(taxiClass) ? "курьер" : taxiClass, deliveryDays);
+        }
+    }
+
+    private static string GetDeliveryDays(JsonElement offer)
+    {
+        if (!offer.TryGetProperty("delivery_interval", out var interval)
+            || !interval.TryGetProperty("from", out var from)
+            || !interval.TryGetProperty("to", out var to)
+            || !DateTimeOffset.TryParse(from.GetString(), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var fromAt)
+            || !DateTimeOffset.TryParse(to.GetString(), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var toAt))
+            return "1–3 дн.";
+
+        var days = Math.Max(1, (int)Math.Ceiling((toAt - fromAt).TotalDays));
+        return $"до {days} дн.";
     }
 
     private static float[]? GetCityCoordinates(string city)

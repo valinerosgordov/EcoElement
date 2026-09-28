@@ -9,6 +9,7 @@ import { AudienceLinksPanel } from './admin/AudienceLinksPanel';
 import { ContentTab } from './admin/ContentTab';
 import { AdminDoctorsPanel } from './admin/AdminDoctorsPanel';
 import { ReviewGroupEditor } from './admin/ReviewGroupEditor';
+import { CheckoutOptionsPanel } from './admin/CheckoutOptionsPanel';
 import type { Dashboard, AdminOrder, Product, Review, User } from '../types';
 import { ProductCategory } from '../types';
 
@@ -32,6 +33,40 @@ function StatCard({ label, value, accent }: { label: string; value: string | num
     <div className="bg-white rounded-2xl border border-sage/30 p-6">
       <p className="text-xs uppercase tracking-wider text-warm-gray mb-2">{label}</p>
       <p className={`text-2xl font-heading font-bold ${accent || 'text-charcoal'}`}>{value}</p>
+    </div>
+  );
+}
+
+function OrderDetailsModal({ order, onClose }: { order: AdminOrder; onClose: () => void }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label={`Заказ №${order.id}`}>
+      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
+        <div className="mb-5 flex items-start justify-between gap-4">
+          <div><h2 className="font-heading text-xl font-bold text-charcoal">Заказ №{order.id}</h2><p className="mt-1 text-xs text-warm-gray">{new Date(order.createdAt).toLocaleString('ru-RU')}</p></div>
+          <button type="button" onClick={onClose} className="text-2xl leading-none text-warm-gray" aria-label="Закрыть">×</button>
+        </div>
+        <div className="grid gap-3 text-sm sm:grid-cols-2">
+          <p><span className="text-warm-gray">Клиент:</span> {order.customerName}</p>
+          <p><span className="text-warm-gray">Email:</span> {order.customerEmail || '—'}</p>
+          <p><span className="text-warm-gray">Телефон:</span> {order.phone || '—'}</p>
+          <p><span className="text-warm-gray">Источник:</span> {order.informationSource || '—'}</p>
+          <p><span className="text-warm-gray">Статус:</span> {statusLabels[order.status] || order.status}</p>
+          <p><span className="text-warm-gray">Оплата:</span> {order.paymentStatus || order.paymentMethod || '—'}</p>
+          <p className="sm:col-span-2"><span className="text-warm-gray">Адрес:</span> {order.shippingAddress || '—'}</p>
+          <p className="sm:col-span-2"><span className="text-warm-gray">Комментарий:</span> {order.comment || '—'}</p>
+        </div>
+        <div className="my-5 border-t border-sage/20 pt-4">
+          <h3 className="mb-2 font-medium text-charcoal">Состав заказа</h3>
+          <div className="space-y-2 text-sm">{order.items.map((item) => <div key={`${item.productId}-${item.productName}`} className="flex justify-between gap-3"><span>{item.productName} × {item.quantity}</span><span>{(item.unitPrice * item.quantity).toLocaleString('ru-RU')} ₽</span></div>)}</div>
+        </div>
+        <div className="space-y-1 border-t border-sage/20 pt-4 text-sm">
+          <p>Доставка: {order.deliveryCost.toLocaleString('ru-RU')} ₽</p>
+          {order.discountAmount > 0 && <p>Скидка: −{order.discountAmount.toLocaleString('ru-RU')} ₽ {order.promoCode ? `(${order.promoCode})` : ''}</p>}
+          {order.bonusUsed > 0 && <p>Списано бонусами: −{order.bonusUsed.toLocaleString('ru-RU')} ₽</p>}
+          {order.bonusEarned > 0 && <p>Начислено бонусов: {order.bonusEarned.toLocaleString('ru-RU')} ₽</p>}
+          <p className="pt-2 text-base font-semibold">Итого: {order.totalAmount.toLocaleString('ru-RU')} ₽</p>
+        </div>
+      </div>
     </div>
   );
 }
@@ -60,9 +95,13 @@ function AdminWorkspace() {
   const [users, setUsers] = useState<User[]>([]);
   const [editingProduct, setEditingProduct] = useState<Partial<Product> | null>(null);
   const [texts, setTexts] = useState<SiteText[]>([]);
+  const [selectedOrder, setSelectedOrder] = useState<AdminOrder | null>(null);
+  const [orderFrom, setOrderFrom] = useState('');
+  const [orderTo, setOrderTo] = useState('');
+  const [orderFilter, setOrderFilter] = useState<{ from?: string; to?: string }>({});
   const [retryRevision, setRetryRevision] = useState(0);
   const [loadResult, setLoadResult] = useState<TabLoadResult | null>(null);
-  const requestKey = `${tab}:${retryRevision}`;
+  const requestKey = `${tab}:${retryRevision}:${tab === 'orders' ? `${orderFilter.from ?? ''}:${orderFilter.to ?? ''}` : ''}`;
   const activeResult = loadResult?.requestKey === requestKey ? loadResult : null;
   const selfLoading = tab === 'blog' || tab === 'doctors';
   const isTabLoading = !selfLoading && activeResult === null;
@@ -87,13 +126,13 @@ function AdminWorkspace() {
     };
 
     if (tab === 'dashboard') load(api.admin.getDashboard(), setDashboard);
-    if (tab === 'orders') load(api.admin.getOrders(), setOrders);
+    if (tab === 'orders') load(api.admin.getOrders(undefined, orderFilter.from, orderFilter.to), setOrders);
     if (tab === 'products') load(api.admin.getProducts(), setProducts);
     if (tab === 'reviews') load(api.admin.getReviews(), setReviews);
     if (tab === 'users') load(api.admin.getUsers(), setUsers);
     if (tab === 'content') load(api.admin.getTexts(), setTexts);
     return () => { active = false; };
-  }, [tab, requestKey]);
+  }, [tab, requestKey, orderFilter.from, orderFilter.to]);
 
   const tabs: { key: Tab; label: string }[] = [
     { key: 'dashboard', label: 'Дашборд' },
@@ -109,8 +148,27 @@ function AdminWorkspace() {
   const handleStatusChange = async (orderId: number, status: number) => {
     try {
       await api.admin.updateOrderStatus(orderId, status);
-      api.admin.getOrders().then(setOrders);
+      api.admin.getOrders(undefined, orderFilter.from, orderFilter.to).then(setOrders);
     } catch { /* */ }
+  };
+
+  const applyOrderFilter = () => {
+    setOrderFilter({ from: orderFrom || undefined, to: orderTo || undefined });
+    setRetryRevision((revision) => revision + 1);
+  };
+
+  const exportOrders = async () => {
+    try {
+      const blob = await api.admin.exportOrders(orderFilter.from, orderFilter.to);
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = 'orders.csv';
+      anchor.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      alert(err instanceof ApiError ? err.message : 'Не удалось скачать заказы');
+    }
   };
 
   const handleDeleteProduct = async (id: number) => {
@@ -234,7 +292,15 @@ function AdminWorkspace() {
 
           {/* Orders */}
           {tab === 'orders' && (
-            <div className="bg-white rounded-2xl border border-sage/30 overflow-x-auto">
+            <div>
+              <div className="mb-4 flex flex-wrap items-end gap-3 rounded-2xl border border-sage/30 bg-white p-4">
+                <label className="text-xs text-warm-gray">С даты<input type="date" value={orderFrom} onChange={(event) => setOrderFrom(event.target.value)} className="mt-1 block rounded-lg border border-sage/40 px-3 py-2 text-sm" /></label>
+                <label className="text-xs text-warm-gray">По дату<input type="date" value={orderTo} onChange={(event) => setOrderTo(event.target.value)} className="mt-1 block rounded-lg border border-sage/40 px-3 py-2 text-sm" /></label>
+                <Button size="sm" onClick={applyOrderFilter}>Показать</Button>
+                <Button size="sm" onClick={() => void exportOrders()}>Скачать CSV</Button>
+                {(orderFilter.from || orderFilter.to) && <button type="button" className="text-xs text-warm-gray underline" onClick={() => { setOrderFrom(''); setOrderTo(''); setOrderFilter({}); setRetryRevision((revision) => revision + 1); }}>Сбросить</button>}
+              </div>
+              <div className="bg-white rounded-2xl border border-sage/30 overflow-x-auto">
               <table className="w-full text-sm">
                 <thead className="bg-cream/60">
                   <tr>
@@ -243,6 +309,7 @@ function AdminWorkspace() {
                     <th className="text-left p-4 font-medium text-warm-gray">Товары</th>
                     <th className="text-left p-4 font-medium text-warm-gray">Сумма</th>
                     <th className="text-left p-4 font-medium text-warm-gray">Статус</th>
+                    <th className="text-left p-4 font-medium text-warm-gray">Дата</th>
                     <th className="text-left p-4 font-medium text-warm-gray">Действия</th>
                   </tr>
                 </thead>
@@ -273,6 +340,7 @@ function AdminWorkspace() {
                           </span>
                         )}
                       </td>
+                      <td className="p-4 text-warm-gray">{new Date(order.createdAt).toLocaleString('ru-RU')}</td>
                       <td className="p-4">
                         <select
                           value={order.status}
@@ -288,12 +356,15 @@ function AdminWorkspace() {
                             <option key={s} value={s}>{statusLabels[s]}</option>
                           ))}
                         </select>
+                        <button type="button" className="ml-2 text-xs text-forest underline" onClick={() => { void api.admin.getOrder(order.id).then(setSelectedOrder).catch(() => alert('Не удалось загрузить заказ')); }}>Подробнее</button>
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
               {orders.length === 0 && <p className="p-8 text-center text-warm-gray">Заказов пока нет</p>}
+              </div>
+              {selectedOrder && <OrderDetailsModal order={selectedOrder} onClose={() => setSelectedOrder(null)} />}
             </div>
           )}
 
@@ -530,6 +601,7 @@ function AdminWorkspace() {
                   )
                 }
               />
+              <CheckoutOptionsPanel />
             </>
           )}
         </motion.div>}

@@ -5,14 +5,15 @@ import { TEXT_REGISTRY, TEXT_SECTIONS, type TextEntry } from '../../content/text
 interface SavedText {
   key: string;
   value: string;
+  description?: string;
 }
 
 /**
  * Вкладка «Контент» — редактирование текстов сайта.
  *
- * Поля берутся из TEXT_REGISTRY (а не из базы), поэтому список всегда полный,
- * даже когда ничего ещё не меняли. Значение поля — сохранённое в базе, иначе
- * дефолт из реестра; «Вернуть исходный» записывает дефолт обратно.
+ * Поля берутся из TEXT_REGISTRY, а ключи, которые уже есть в базе, но ещё не
+ * добавлены в реестр, показываются в секции «Дополнительные тексты».
+ * Значение поля — сохранённое в базе, иначе дефолт из реестра.
  */
 export function ContentTab({
   texts,
@@ -29,23 +30,40 @@ export function ContentTab({
   const [error, setError] = useState<string | null>(null);
 
   const saved = useMemo(() => Object.fromEntries(texts.map((t) => [t.key, t.value])), [texts]);
+  const entries = useMemo<TextEntry[]>(() => {
+    const registryKeys = new Set(TEXT_REGISTRY.map((entry) => entry.key));
+    const dynamicEntries = texts
+      .filter((text) => !registryKeys.has(text.key))
+      .map((text) => ({
+        key: text.key,
+        label: text.description || text.key,
+        section: 'Дополнительные тексты',
+        value: text.value,
+        multiline: text.value.includes('\n'),
+      }));
+    return [...TEXT_REGISTRY, ...dynamicEntries];
+  }, [texts]);
   const currentValue = (e: TextEntry) => drafts[e.key] ?? saved[e.key] ?? e.value;
   const isChanged = (e: TextEntry) => (saved[e.key] ?? e.value) !== e.value;
   const isDirty = (e: TextEntry) => drafts[e.key] !== undefined && drafts[e.key] !== (saved[e.key] ?? e.value);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return TEXT_REGISTRY;
-    return TEXT_REGISTRY.filter(
+    if (!q) return entries;
+    return entries.filter(
       (e) =>
         e.label.toLowerCase().includes(q) ||
         e.section.toLowerCase().includes(q) ||
         (saved[e.key] ?? e.value).toLowerCase().includes(q),
     );
-  }, [query, saved]);
+  }, [entries, query, saved]);
 
   const sections = useMemo(
-    () => TEXT_SECTIONS.filter((s) => filtered.some((e) => e.section === s)),
+    () => {
+      const knownSections = TEXT_SECTIONS.filter((s) => filtered.some((e) => e.section === s));
+      if (filtered.some((e) => e.section === 'Дополнительные тексты')) knownSections.push('Дополнительные тексты');
+      return knownSections;
+    },
     [filtered],
   );
 

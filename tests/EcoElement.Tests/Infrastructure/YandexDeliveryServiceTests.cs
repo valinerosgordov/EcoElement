@@ -16,7 +16,7 @@ public sealed class YandexDeliveryServiceTests
     [InlineData("   ")]
     public async Task CalculateAsync_UnknownCity_DoesNotRequestATariffForAnotherCity(string city)
     {
-        var handler = new ResponseHandler("{\"price\":{\"total_price\":\"450.50\"}}");
+        var handler = new ResponseHandler("{\"offers\":[]}");
         using var http = new HttpClient(handler);
         var service = CreateService(http);
 
@@ -29,7 +29,7 @@ public sealed class YandexDeliveryServiceTests
     [Fact]
     public async Task CalculateAsync_KnownCity_SendsItsCoordinates()
     {
-        var handler = new ResponseHandler("{\"price\":{\"total_price\":\"450.50\"}}");
+        var handler = new ResponseHandler("{\"offers\":[{\"price\":{\"total_price\":\"450.50\"},\"taxi_class\":\"courier\"}]}");
         using var http = new HttpClient(handler);
 
         var result = await CreateService(http).CalculateAsync("  казань  ", 0.5m);
@@ -51,7 +51,7 @@ public sealed class YandexDeliveryServiceTests
         try
         {
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
-            using var http = new HttpClient(new ResponseHandler($"{{\"price\":{{\"total_price\":{priceJson}}}}}"));
+            using var http = new HttpClient(new ResponseHandler($"{{\"offers\":[{{\"price\":{{\"total_price\":{priceJson}}}}}]}}"));
 
             var result = await CreateService(http).CalculateAsync("Москва", 0.5m);
 
@@ -65,16 +65,15 @@ public sealed class YandexDeliveryServiceTests
 
     [Theory]
     [InlineData("{}")]
-    [InlineData("{\"price\":null}")]
-    [InlineData("{\"price\":{}}")]
-    [InlineData("{\"price\":{\"total_price\":null}}")]
-    [InlineData("{\"price\":{\"total_price\":\"invalid\"}}")]
-    [InlineData("{\"price\":{\"total_price\":\"450,50\"}}")]
-    [InlineData("{\"price\":{\"total_price\":0}}")]
-    [InlineData("{\"price\":{\"total_price\":-10}}")]
-    public async Task CalculateAsync_MissingOrInvalidPrice_DoesNotOfferFreeDelivery(string response)
+    [InlineData("null")]
+    [InlineData("{\"total_price\":null}")]
+    [InlineData("{\"total_price\":\"invalid\"}")]
+    [InlineData("{\"total_price\":\"450,50\"}")]
+    [InlineData("{\"total_price\":0}")]
+    [InlineData("{\"total_price\":-10}")]
+    public async Task CalculateAsync_MissingOrInvalidPrice_DoesNotOfferFreeDelivery(string price)
     {
-        using var http = new HttpClient(new ResponseHandler(response));
+        using var http = new HttpClient(new ResponseHandler($"{{\"offers\":[{{\"price\":{price}}}]}}"));
 
         var result = await CreateService(http).CalculateAsync("Москва", 0.5m);
 

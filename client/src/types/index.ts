@@ -188,9 +188,13 @@ export interface Order {
   paymentAccessToken?: string | null;
   status: string;
   totalAmount: number;
+  deliveryCost: number;
   shippingAddress: string | null;
   phone: string | null;
   comment: string | null;
+  informationSource: string | null;
+  promoCode: string | null;
+  discountAmount: number;
   createdAt: string;
   items: OrderItem[];
 }
@@ -201,7 +205,9 @@ export interface CreateOrderData {
   comment?: string;
   bonusToSpend?: number;
   deliveryCost?: number;
-  paymentMethod?: 'manager' | 'online';
+  paymentMethod?: 'online';
+  informationSource?: string;
+  promoCode?: string;
   agreePersonalData?: boolean;
   agreeOffer?: boolean;
   items: { productId: number; quantity: number }[];
@@ -214,7 +220,9 @@ export interface CreateGuestOrderData {
   shippingAddress: string;
   comment?: string;
   deliveryCost?: number;
-  paymentMethod?: 'manager' | 'online';
+  paymentMethod?: 'online';
+  informationSource?: string;
+  promoCode?: string;
   agreePersonalData?: boolean;
   agreeOffer?: boolean;
   items: { productId: number; quantity: number }[];
@@ -223,8 +231,34 @@ export interface CreateGuestOrderData {
 export interface AdminOrder extends Order {
   customerName: string;
   customerEmail: string;
-  /** Online payment state: null when the order uses the manager-confirmation flow. */
+  /** Online payment state: null until a payment row is created. */
   paymentStatus: 'pending' | 'waiting_for_capture' | 'succeeded' | 'canceled' | null;
+  deliveryCost: number;
+  bonusUsed: number;
+  bonusEarned: number;
+  paymentMethod: string;
+  informationSource: string | null;
+}
+
+export interface InformationSource {
+  id: number;
+  name: string;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export interface PromoCode {
+  id: number;
+  code: string;
+  description: string | null;
+  discountPercent: number | null;
+  discountAmount: number | null;
+  minimumOrderAmount: number;
+  startsAt: string | null;
+  endsAt: string | null;
+  isActive: boolean;
+  usageLimit: number | null;
+  usedCount: number;
 }
 
 // Online payment types (YooKassa)

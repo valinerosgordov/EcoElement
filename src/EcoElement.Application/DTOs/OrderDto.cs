@@ -13,6 +13,9 @@ public sealed record OrderDto
     public string? ShippingAddress { get; init; }
     public string? Phone { get; init; }
     public string? Comment { get; init; }
+    public string? InformationSource { get; init; }
+    public string? PromoCode { get; init; }
+    public decimal DiscountAmount { get; init; }
     public DateTime CreatedAt { get; init; }
     public required List<OrderItemDto> Items { get; init; }
 }
@@ -34,8 +37,10 @@ public sealed record CreateOrderDto
     public string? Comment { get; init; }
     public decimal BonusToSpend { get; init; }
     public decimal DeliveryCost { get; init; }
-    /// <summary>"online" maps to the YooKassa flow; anything else (or absent) keeps the legacy manager flow.</summary>
+    /// <summary>Payment method is kept for API compatibility; new orders always use the YooKassa online flow.</summary>
     public string? PaymentMethod { get; init; }
+    public string? InformationSource { get; init; }
+    public string? PromoCode { get; init; }
     public bool AgreePersonalData { get; init; }
     public bool AgreeOffer { get; init; }
     public required List<CreateOrderItemDto> Items { get; init; }
@@ -48,8 +53,10 @@ public sealed record CreateGuestOrderDto
     public string? Email { get; init; }
     public required string ShippingAddress { get; init; }
     public string? Comment { get; init; }
+    public string? InformationSource { get; init; }
+    public string? PromoCode { get; init; }
     public decimal DeliveryCost { get; init; }
-    /// <summary>"online" maps to the YooKassa flow; anything else (or absent) keeps the legacy manager flow.</summary>
+    /// <summary>Payment method is kept for API compatibility; new orders always use the YooKassa online flow.</summary>
     public string? PaymentMethod { get; init; }
     public bool AgreePersonalData { get; init; }
     public bool AgreeOffer { get; init; }
@@ -72,13 +79,20 @@ public sealed record AdminOrderDto
     public int Id { get; init; }
     public required string Status { get; init; }
     public decimal TotalAmount { get; init; }
+    public decimal DeliveryCost { get; init; }
+    public decimal DiscountAmount { get; init; }
+    public decimal BonusUsed { get; init; }
+    public decimal BonusEarned { get; init; }
+    public required string PaymentMethod { get; init; }
     public string? ShippingAddress { get; init; }
     public string? Phone { get; init; }
     public string? Comment { get; init; }
+    public string? InformationSource { get; init; }
+    public string? PromoCode { get; init; }
     public DateTime CreatedAt { get; init; }
     public required string CustomerName { get; init; }
     public required string CustomerEmail { get; init; }
-    /// <summary>Online payment state (null when the order has no payment row — manager flow).</summary>
+    /// <summary>Online payment state (null until a payment row is created).</summary>
     public string? PaymentStatus { get; init; }
     public required List<OrderItemDto> Items { get; init; }
 }

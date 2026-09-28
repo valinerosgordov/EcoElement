@@ -12,7 +12,8 @@ public sealed class OrderService(
     IUserRepository userRepository,
     IPaymentRepository paymentRepository,
     BonusService bonusService,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork,
+    PromoCodeService? promoCodeService = null)
 {
     public async Task<Result<OrderDto>> CreateAsync(int userId, CreateOrderDto dto, CancellationToken ct = default)
     {
@@ -36,6 +37,7 @@ public sealed class OrderService(
             ShippingAddress = dto.ShippingAddress,
             Phone = dto.Phone,
             Comment = dto.Comment,
+            InformationSource = dto.InformationSource,
             PaymentMethod = ParsePaymentMethod(dto.PaymentMethod),
             AgreePersonalData = dto.AgreePersonalData,
             AgreeOffer = dto.AgreeOffer,
@@ -67,6 +69,18 @@ public sealed class OrderService(
         }
 
         var deliveryCost = Math.Max(0, dto.DeliveryCost);
+        PromoCodeValidation? promo = null;
+        if (!string.IsNullOrWhiteSpace(dto.PromoCode))
+        {
+            if (promoCodeService is null)
+                return Result<OrderDto>.Failure("Промокоды временно недоступны");
+            var promoResult = await promoCodeService.ValidateAsync(dto.PromoCode, subtotal, ct);
+            if (!promoResult.IsSuccess)
+                return Result<OrderDto>.Failure(promoResult.Error!);
+            promo = promoResult.Value;
+            order.PromoCode = promo.PromoCode.Code;
+            order.DiscountAmount = promo.DiscountAmount;
+        }
 
         // Order creation, bonus spend and bonus earn must be atomic: a failure in any
         // step must not leave the user's balance debited without a persisted order
@@ -75,27 +89,29 @@ public sealed class OrderService(
         return await unitOfWork.ExecuteInTransactionAsync(async token =>
         {
             order.DeliveryCost = deliveryCost;
-            order.TotalAmount = subtotal + deliveryCost;
+            order.TotalAmount = subtotal + deliveryCost - order.DiscountAmount;
             var created = await orderRepository.AddAsync(order, token);
 
             decimal bonusUsed = 0;
             if (dto.BonusToSpend > 0)
             {
                 // Bonus spend is capped at a share of the goods subtotal (not delivery).
-                var spendResult = await bonusService.SpendAsync(userId, dto.BonusToSpend, created.Id, subtotal, token);
+                var spendResult = await bonusService.SpendAsync(userId, dto.BonusToSpend, created.Id, subtotal - created.DiscountAmount, token);
                 if (!spendResult.IsSuccess)
                     return Result<OrderDto>.Failure(spendResult.Error ?? "Ошибка списания бонусов");
 
                 bonusUsed = dto.BonusToSpend;
                 created.BonusUsed = bonusUsed;
-                created.TotalAmount = subtotal + deliveryCost - bonusUsed;
+                created.TotalAmount = subtotal + deliveryCost - created.DiscountAmount - bonusUsed;
             }
 
             // Earn bonuses on the goods actually paid for — delivery cost excluded.
-            var goodsPaid = subtotal - bonusUsed;
+            var goodsPaid = subtotal - created.DiscountAmount - bonusUsed;
             await bonusService.EarnAsync(userId, created.Id, goodsPaid, token);
             created.BonusEarned = Math.Round(goodsPaid * BonusService.EarnRate, 2);
             await orderRepository.UpdateAsync(created, token);
+            if (promo is not null)
+                await promoCodeService!.IncrementUsageAsync(promo.PromoCode, token);
 
             return Result<OrderDto>.Success(MapToDto(created, productMap) with { PaymentAccessToken = paymentToken });
         }, ct);
@@ -123,6 +139,7 @@ public sealed class OrderService(
             ShippingAddress = dto.ShippingAddress,
             Phone = dto.Phone,
             Comment = dto.Comment,
+            InformationSource = dto.InformationSource,
             GuestName = dto.Name,
             GuestEmail = dto.Email,
             PaymentMethod = ParsePaymentMethod(dto.PaymentMethod),
@@ -156,10 +173,24 @@ public sealed class OrderService(
         }
 
         var deliveryCost = Math.Max(0, dto.DeliveryCost);
+        PromoCodeValidation? promo = null;
+        if (!string.IsNullOrWhiteSpace(dto.PromoCode))
+        {
+            if (promoCodeService is null)
+                return Result<OrderDto>.Failure("Промокоды временно недоступны");
+            var promoResult = await promoCodeService.ValidateAsync(dto.PromoCode, total, ct);
+            if (!promoResult.IsSuccess)
+                return Result<OrderDto>.Failure(promoResult.Error!);
+            promo = promoResult.Value;
+            order.PromoCode = promo.PromoCode.Code;
+            order.DiscountAmount = promo.DiscountAmount;
+        }
         order.DeliveryCost = deliveryCost;
-        order.TotalAmount = total + deliveryCost;
+        order.TotalAmount = total + deliveryCost - order.DiscountAmount;
 
         var created = await orderRepository.AddAsync(order, ct);
+        if (promo is not null)
+            await promoCodeService!.IncrementUsageAsync(promo.PromoCode, ct);
         return Result<OrderDto>.Success(MapToDto(created, productMap) with { PaymentAccessToken = paymentToken });
     }
 
@@ -176,9 +207,9 @@ public sealed class OrderService(
         return Result<List<OrderDto>>.Success(dtos);
     }
 
-    public async Task<Result<List<AdminOrderDto>>> GetAllAsync(OrderStatus? status = null, CancellationToken ct = default)
+    public async Task<Result<List<AdminOrderDto>>> GetAllAsync(OrderStatus? status = null, DateTime? fromUtc = null, DateTime? toUtcExclusive = null, CancellationToken ct = default)
     {
-        var orders = await orderRepository.GetAllAsync(status, ct);
+        var orders = await orderRepository.GetAllAsync(status, fromUtc, toUtcExclusive, ct);
         var products = await productRepository.GetAllIncludingUnavailableAsync(ct);
         var productMap = products.ToDictionary(p => p.Id);
         var payments = await paymentRepository.GetLatestByOrderIdsAsync([.. orders.Select(o => o.Id)], ct);
@@ -188,6 +219,18 @@ public sealed class OrderService(
             dtos.Add(MapToAdminDto(order, productMap, payments.GetValueOrDefault(order.Id)));
 
         return Result<List<AdminOrderDto>>.Success(dtos);
+    }
+
+    public async Task<Result<AdminOrderDto>> GetByIdAsync(int orderId, CancellationToken ct = default)
+    {
+        var order = await orderRepository.GetByIdAsync(orderId, ct);
+        if (order is null)
+            return Result<AdminOrderDto>.Failure("Заказ не найден");
+
+        var products = await productRepository.GetAllIncludingUnavailableAsync(ct);
+        var productMap = products.ToDictionary(p => p.Id);
+        var payments = await paymentRepository.GetLatestByOrderIdsAsync([order.Id], ct);
+        return Result<AdminOrderDto>.Success(MapToAdminDto(order, productMap, payments.GetValueOrDefault(order.Id)));
     }
 
     public async Task<Result<AdminOrderDto>> UpdateStatusAsync(int orderId, OrderStatus status, CancellationToken ct = default)
@@ -230,10 +273,7 @@ public sealed class OrderService(
         });
     }
 
-    private static PaymentMethod ParsePaymentMethod(string? paymentMethod) =>
-        string.Equals(paymentMethod, "online", StringComparison.OrdinalIgnoreCase)
-            ? PaymentMethod.Online
-            : PaymentMethod.ManagerConfirmation;
+    private static PaymentMethod ParsePaymentMethod(string? paymentMethod) => PaymentMethod.Online;
 
     private static OrderDto MapToDto(Order order, IReadOnlyDictionary<int, Product> productMap)
     {
@@ -261,6 +301,9 @@ public sealed class OrderService(
             ShippingAddress = order.ShippingAddress,
             Phone = order.Phone,
             Comment = order.Comment,
+            InformationSource = order.InformationSource,
+            PromoCode = order.PromoCode,
+            DiscountAmount = order.DiscountAmount,
             CreatedAt = order.CreatedAt,
             Items = items,
         };
@@ -284,9 +327,16 @@ public sealed class OrderService(
             Id = dto.Id,
             Status = dto.Status,
             TotalAmount = dto.TotalAmount,
+            DeliveryCost = dto.DeliveryCost,
+            DiscountAmount = dto.DiscountAmount,
+            BonusUsed = order.BonusUsed,
+            BonusEarned = order.BonusEarned,
+            PaymentMethod = order.PaymentMethod.ToString(),
             ShippingAddress = dto.ShippingAddress,
             Phone = dto.Phone,
             Comment = dto.Comment,
+            InformationSource = dto.InformationSource,
+            PromoCode = dto.PromoCode,
             CreatedAt = dto.CreatedAt,
             CustomerName = customerName,
             CustomerEmail = customerEmail,
