@@ -11,6 +11,8 @@ namespace EcoElement.Api.Endpoints;
 
 public static class AdminEndpoints
 {
+    private static readonly TimeZoneInfo AdminTimeZone = ResolveAdminTimeZone();
+
     /// <summary>Hard cap on the stored image itself.</summary>
     private const long MaxImageBytes = 8 * 1024 * 1024;
 
@@ -207,8 +209,30 @@ public static class AdminEndpoints
             .WithMetadata(new RequestSizeLimitAttribute(MaxUploadRequestBytes));
     }
 
-    private static DateTime? ToUtcStart(DateOnly? date) =>
-        date?.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+    private static DateTime? ToUtcStart(DateOnly? date)
+    {
+        if (!date.HasValue)
+            return null;
+
+        var localStart = date.Value.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified);
+        return TimeZoneInfo.ConvertTimeToUtc(localStart, AdminTimeZone);
+    }
+
+    private static TimeZoneInfo ResolveAdminTimeZone()
+    {
+        try
+        {
+            return TimeZoneInfo.FindSystemTimeZoneById("Europe/Moscow");
+        }
+        catch (TimeZoneNotFoundException)
+        {
+            return TimeZoneInfo.FindSystemTimeZoneById("Russian Standard Time");
+        }
+        catch (InvalidTimeZoneException)
+        {
+            return TimeZoneInfo.Utc;
+        }
+    }
 
     private static string BuildOrdersCsv(IReadOnlyList<AdminOrderDto> orders)
     {
