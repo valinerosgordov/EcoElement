@@ -320,6 +320,10 @@ public static partial class DbSeeder
         // Products is EF EnsureCreated-managed; add v2 detail columns for existing DBs.
         await EnsureColumnAsync(db, "Products", "ActionDescription", "TEXT NULL");
         await EnsureColumnAsync(db, "Products", "Indications", "TEXT NULL");
+        await EnsureColumnAsync(db, "Products", "ActionTitle", "TEXT NULL");
+        await EnsureColumnAsync(db, "Products", "IndicationsTitle", "TEXT NULL");
+        await EnsureColumnAsync(db, "Products", "IngredientsTitle", "TEXT NULL");
+        await EnsureColumnAsync(db, "Products", "UsageTitle", "TEXT NULL");
 
         await db.Database.ExecuteSqlRawAsync("""
             CREATE TABLE IF NOT EXISTS "SiteTexts" (

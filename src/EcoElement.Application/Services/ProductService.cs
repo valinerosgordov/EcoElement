@@ -13,12 +13,18 @@ public sealed class ProductService(IProductRepository repository)
             return Result<string>.Failure("Укажите название товара");
         if (dto.Price < 0)
             return Result<string>.Failure("Цена не может быть отрицательной");
+        if (dto.ActionTitle?.Trim().Length > 120 || dto.IndicationsTitle?.Trim().Length > 120
+            || dto.IngredientsTitle?.Trim().Length > 120 || dto.UsageTitle?.Trim().Length > 120)
+            return Result<string>.Failure("Заголовок раздела товара должен содержать не более 120 символов");
         var slug = SlugHelper.ToSlug(string.IsNullOrWhiteSpace(dto.Slug) ? dto.Name : dto.Slug);
         var existing = await repository.GetBySlugAsync(slug, ct).ConfigureAwait(false);
         return existing is not null && existing.Id != productId
             ? Result<string>.Failure("Такой адрес товара уже используется. Укажите другой адрес.")
             : Result<string>.Success(slug);
     }
+
+    public static string? NormalizeSectionTitle(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     public async Task<Result<IReadOnlyList<ProductListDto>>> GetAllAsync(
         ProductCategory? category = null, CancellationToken ct = default)
@@ -44,7 +50,8 @@ public sealed class ProductService(IProductRepository repository)
             product.Id, product.Name, product.Slug, product.ShortDescription,
             product.Description, product.Category, product.ActionDescription,
             product.Indications, product.Ingredients, product.UsageInstructions,
-            product.ImageUrls, product.Price, product.IsAvailable
+            product.ImageUrls, product.Price, product.IsAvailable,
+            product.ActionTitle, product.IndicationsTitle, product.IngredientsTitle, product.UsageTitle
         );
 
         return Result<ProductDto>.Success(dto);

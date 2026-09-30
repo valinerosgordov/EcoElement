@@ -69,6 +69,10 @@ public sealed class DbSeederTests
             await oldDb.Database.ExecuteSqlRawAsync("DROP INDEX [IX_Payments_IdempotenceKey]");
             await oldDb.Database.ExecuteSqlRawAsync("ALTER TABLE [Payments] DROP COLUMN [IdempotenceKey]");
             await oldDb.Database.ExecuteSqlRawAsync("ALTER TABLE [Payments] DROP COLUMN [RequestJson]");
+            await oldDb.Database.ExecuteSqlRawAsync("ALTER TABLE [Products] DROP COLUMN [ActionTitle]", TestContext.Current.CancellationToken);
+            await oldDb.Database.ExecuteSqlRawAsync("ALTER TABLE [Products] DROP COLUMN [IndicationsTitle]", TestContext.Current.CancellationToken);
+            await oldDb.Database.ExecuteSqlRawAsync("ALTER TABLE [Products] DROP COLUMN [IngredientsTitle]", TestContext.Current.CancellationToken);
+            await oldDb.Database.ExecuteSqlRawAsync("ALTER TABLE [Products] DROP COLUMN [UsageTitle]", TestContext.Current.CancellationToken);
         }
 
         await DbSeeder.SeedAsync(provider);
@@ -79,6 +83,15 @@ public sealed class DbSeederTests
         var smallPacks = await db.Products.Where(p => p.Slug.EndsWith("-50g")).ToListAsync();
         smallPacks.Should().HaveCount(3).And.OnlyContain(p => p.Price == 350m && p.Name.EndsWith("50 г"));
         (await db.Products.SingleAsync(p => p.Slug == "pastila-malina")).Price.Should().Be(599m);
+        var renamedProduct = await db.Products.SingleAsync(p => p.Slug == "sorbent-600", TestContext.Current.CancellationToken);
+        renamedProduct.ActionTitle.Should().BeNull();
+        renamedProduct.IndicationsTitle.Should().BeNull();
+        renamedProduct.IngredientsTitle.Should().BeNull();
+        renamedProduct.UsageTitle.Should().BeNull();
+        renamedProduct.ActionTitle = "Полезные свойства";
+        renamedProduct.IndicationsTitle = "Когда принимать";
+        renamedProduct.IngredientsTitle = "Компоненты";
+        renamedProduct.UsageTitle = "Как принимать";
         var reviews = await db.Reviews.Include(review => review.Product).ToListAsync();
         reviews.Should().HaveCount(106);
         reviews.Where(review => review.ProductId.HasValue).Should().OnlyContain(review => review.Product != null);
@@ -116,6 +129,11 @@ public sealed class DbSeederTests
         (await db.Products.CountAsync()).Should().Be(16);
         (await db.Products.AsNoTracking().SingleAsync(p => p.Id == smallPacks[0].Id)).Price.Should().Be(375m);
         (await db.Products.AnyAsync(p => p.Id == smallPacks[1].Id)).Should().BeFalse();
+        var persistedTitles = await db.Products.AsNoTracking().SingleAsync(p => p.Id == renamedProduct.Id, TestContext.Current.CancellationToken);
+        persistedTitles.ActionTitle.Should().Be("Полезные свойства");
+        persistedTitles.IndicationsTitle.Should().Be("Когда принимать");
+        persistedTitles.IngredientsTitle.Should().Be("Компоненты");
+        persistedTitles.UsageTitle.Should().Be("Как принимать");
         (await db.BlogArticles.AsNoTracking().SingleAsync(a => a.Id == video.Id)).Title.Should().Be("Название от администратора");
         (await db.BlogArticles.AsNoTracking().SingleAsync(a => a.Id == video.Id)).IsPublished.Should().BeFalse();
         (await db.BlogArticles.AnyAsync(a => a.Slug == deletedDocument.Slug)).Should().BeFalse();

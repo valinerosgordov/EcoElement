@@ -15,7 +15,11 @@ public sealed record ProductDto(
     string? UsageInstructions,
     List<string> ImageUrls,
     decimal? Price,
-    bool IsAvailable);
+    bool IsAvailable,
+    string? ActionTitle = null,
+    string? IndicationsTitle = null,
+    string? IngredientsTitle = null,
+    string? UsageTitle = null);
 
 public sealed record ProductListDto(
     int Id,

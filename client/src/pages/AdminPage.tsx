@@ -12,6 +12,7 @@ import { ReviewGroupEditor } from './admin/ReviewGroupEditor';
 import { CheckoutOptionsPanel } from './admin/CheckoutOptionsPanel';
 import type { Dashboard, AdminOrder, Product, Review, User } from '../types';
 import { ProductCategory } from '../types';
+import { productDetailSections } from '../content/productDetails';
 
 type Tab = 'dashboard' | 'orders' | 'products' | 'blog' | 'doctors' | 'reviews' | 'users' | 'content';
 
@@ -425,33 +426,39 @@ function AdminWorkspace() {
                     onChange={(e) => setEditingProduct({ ...editingProduct, description: e.target.value })}
                     className="w-full px-4 py-2.5 rounded-xl border border-sage/40 bg-offwhite text-sm focus:outline-none focus:border-forest resize-none"
                   />
-                  <textarea
-                    placeholder="Действие"
-                    rows={2}
-                    value={editingProduct.actionDescription || ''}
-                    onChange={(e) => setEditingProduct({ ...editingProduct, actionDescription: e.target.value })}
-                    className="w-full px-4 py-2.5 rounded-xl border border-sage/40 bg-offwhite text-sm focus:outline-none focus:border-forest resize-none"
-                  />
-                  <textarea
-                    placeholder="Показания"
-                    rows={2}
-                    value={editingProduct.indications || ''}
-                    onChange={(e) => setEditingProduct({ ...editingProduct, indications: e.target.value })}
-                    className="w-full px-4 py-2.5 rounded-xl border border-sage/40 bg-offwhite text-sm focus:outline-none focus:border-forest resize-none"
-                  />
-                  <input
-                    placeholder="Состав"
-                    value={editingProduct.ingredients || ''}
-                    onChange={(e) => setEditingProduct({ ...editingProduct, ingredients: e.target.value })}
-                    className="w-full px-4 py-2.5 rounded-xl border border-sage/40 bg-offwhite text-sm focus:outline-none focus:border-forest"
-                  />
-                  <textarea
-                    placeholder="Инструкция по применению"
-                    rows={2}
-                    value={editingProduct.usageInstructions || ''}
-                    onChange={(e) => setEditingProduct({ ...editingProduct, usageInstructions: e.target.value })}
-                    className="w-full px-4 py-2.5 rounded-xl border border-sage/40 bg-offwhite text-sm focus:outline-none focus:border-forest resize-none"
-                  />
+                  <div className="space-y-4">
+                    <div>
+                      <h4 className="font-medium text-charcoal">Раскрывающиеся блоки карточки</h4>
+                      <p className="mt-1 text-sm text-warm-gray">
+                        Заголовки и тексты меняются только у этого товара. Если текст пустой, блок не показывается.
+                      </p>
+                    </div>
+                    {productDetailSections.map(({ titleKey, contentKey, defaultTitle }) => (
+                      <fieldset key={contentKey} className="rounded-xl border border-sage/30 p-4 space-y-3">
+                        <legend className="px-1 text-sm font-medium text-charcoal">Блок «{defaultTitle}»</legend>
+                        <label className="block text-sm text-charcoal">
+                          Заголовок блока «{defaultTitle}»
+                          <input
+                            value={editingProduct[titleKey] ?? defaultTitle}
+                            onChange={(e) => setEditingProduct({ ...editingProduct, [titleKey]: e.target.value })}
+                            placeholder={defaultTitle}
+                            maxLength={120}
+                            className="mt-1 w-full px-4 py-2.5 rounded-xl border border-sage/40 bg-offwhite text-sm focus:outline-none focus:border-forest"
+                          />
+                        </label>
+                        <p className="text-xs text-warm-gray">Пустой заголовок вернёт название «{defaultTitle}».</p>
+                        <label className="block text-sm text-charcoal">
+                          Текст блока «{defaultTitle}»
+                          <textarea
+                            rows={3}
+                            value={editingProduct[contentKey] || ''}
+                            onChange={(e) => setEditingProduct({ ...editingProduct, [contentKey]: e.target.value })}
+                            className="mt-1 w-full px-4 py-2.5 rounded-xl border border-sage/40 bg-offwhite text-sm focus:outline-none focus:border-forest resize-y"
+                          />
+                        </label>
+                      </fieldset>
+                    ))}
+                  </div>
                   <ImageUploadField
                     label="Фото товара"
                     value={editingProduct.imageUrls?.[0] || ''}

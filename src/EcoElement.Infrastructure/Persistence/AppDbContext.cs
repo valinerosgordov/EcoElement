@@ -37,6 +37,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             entity.Property(e => e.Name).IsRequired().HasMaxLength(200);
             entity.Property(e => e.Slug).IsRequired().HasMaxLength(200);
             entity.Property(e => e.Description).IsRequired();
+            entity.Property(e => e.ActionTitle).HasMaxLength(120);
+            entity.Property(e => e.IndicationsTitle).HasMaxLength(120);
+            entity.Property(e => e.IngredientsTitle).HasMaxLength(120);
+            entity.Property(e => e.UsageTitle).HasMaxLength(120);
             entity.Property(e => e.Price).HasColumnType("decimal(10,2)");
             entity.Property(e => e.ImageUrls).HasConversion(
                 v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),

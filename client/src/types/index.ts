@@ -5,6 +5,10 @@ export interface Product {
   shortDescription: string;
   description: string;
   category: ProductCategory;
+  actionTitle?: string | null;
+  indicationsTitle?: string | null;
+  ingredientsTitle?: string | null;
+  usageTitle?: string | null;
   actionDescription?: string | null;
   indications?: string | null;
   ingredients: string;

@@ -8,6 +8,7 @@ import { api } from '../services/api';
 import { ProductCardV2 } from '../components/product/ProductCardV2';
 import { SealBadge } from '../components/ui/SealBadge';
 import { ProductReviews } from '../components/product/ProductReviews';
+import { productDetailSections } from '../content/productDetails';
 
 /** Parsed volume suffix of a product name, e.g. "Энтеросорбент-регенерант, 600 мл". */
 type VolumeInfo = { base: string; volume: number; label: string };
@@ -122,12 +123,10 @@ export function ProductDetailPage() {
     <p className="t-body text-subtle">Изображение скоро появится</p>
   );
 
-  const blocks = [
-    product.actionDescription   ? { title: 'Действие',   content: product.actionDescription } : null,
-    product.indications         ? { title: 'Показания',  content: product.indications } : null,
-    product.ingredients         ? { title: 'Состав',     content: product.ingredients } : null,
-    product.usageInstructions   ? { title: 'Инструкция', content: product.usageInstructions } : null,
-  ].filter((b): b is { title: string; content: string } => b !== null);
+  const blocks = productDetailSections.flatMap(({ titleKey, contentKey, defaultTitle }) => {
+    const content = product[contentKey];
+    return content ? [{ key: contentKey, title: product[titleKey]?.trim() || defaultTitle, content }] : [];
+  });
 
   return (
     <main className="bg-surface-soft pb-20">
@@ -200,7 +199,7 @@ export function ProductDetailPage() {
               <div className="mt-10 flex flex-col gap-3">
                 {blocks.map((b, i) => (
                   <DetailBlock
-                    key={b.title}
+                    key={b.key}
                     title={b.title}
                     content={b.content}
                     tone="gradient"

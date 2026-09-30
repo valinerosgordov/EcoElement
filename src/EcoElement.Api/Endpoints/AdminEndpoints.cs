@@ -100,9 +100,13 @@ public static class AdminEndpoints
                 ShortDescription = dto.ShortDescription,
                 Description = dto.Description,
                 Category = dto.Category,
+                ActionTitle = ProductService.NormalizeSectionTitle(dto.ActionTitle),
                 ActionDescription = dto.ActionDescription,
+                IndicationsTitle = ProductService.NormalizeSectionTitle(dto.IndicationsTitle),
                 Indications = dto.Indications,
+                IngredientsTitle = ProductService.NormalizeSectionTitle(dto.IngredientsTitle),
                 Ingredients = dto.Ingredients,
+                UsageTitle = ProductService.NormalizeSectionTitle(dto.UsageTitle),
                 UsageInstructions = dto.UsageInstructions,
                 ImageUrls = dto.ImageUrls ?? [],
                 Price = dto.Price,
@@ -128,6 +132,15 @@ public static class AdminEndpoints
             product.ShortDescription = dto.ShortDescription;
             product.Description = dto.Description;
             product.Category = dto.Category;
+            // Older admin clients omit headings; only an explicit string changes or resets one.
+            if (dto.ActionTitle is not null)
+                product.ActionTitle = ProductService.NormalizeSectionTitle(dto.ActionTitle);
+            if (dto.IndicationsTitle is not null)
+                product.IndicationsTitle = ProductService.NormalizeSectionTitle(dto.IndicationsTitle);
+            if (dto.IngredientsTitle is not null)
+                product.IngredientsTitle = ProductService.NormalizeSectionTitle(dto.IngredientsTitle);
+            if (dto.UsageTitle is not null)
+                product.UsageTitle = ProductService.NormalizeSectionTitle(dto.UsageTitle);
             product.ActionDescription = dto.ActionDescription;
             product.Indications = dto.Indications;
             product.Ingredients = dto.Ingredients;
