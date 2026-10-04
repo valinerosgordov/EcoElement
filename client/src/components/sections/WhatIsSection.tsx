@@ -53,7 +53,6 @@ export function WhatIsSection() {
 
               <p className="t-body text-white/90 mt-5 max-w-[492px]">
                 {t('home.whatis.description')}
-                Дар океана с уникальными сорбционными и регенеративными свойствами.
               </p>
 
               <ul className="list-none p-0 mt-8 lg:mt-12 flex flex-col gap-4">

@@ -50,7 +50,7 @@ export function BenefitsSection() {
           <div className="text-white">
             <span className="chip chip-light">{t('home.benefits.chip')}</span>
             <h2 className="text-white mt-4 lg:mt-6 m-0 max-w-[691px]" style={{ fontSize: 'clamp(32px, 3.8vw, 72px)' }}>
-              Решения для каждой задачи
+              {t('home.benefits.title')}
             </h2>
 
             <div className="mt-8 lg:mt-12 grid grid-cols-1 md:grid-cols-2 gap-x-16 gap-y-10">

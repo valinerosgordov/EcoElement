@@ -114,7 +114,7 @@ export const TEXT_REGISTRY: TextEntry[] = [
     value: 'Все наши продукты прошли сертификацию и клинические испытания',
   },
   { key: 'home.cta.chip', label: 'Баннер — метка', section: 'Главная — «Как работают формулы»', value: 'Сибирское качество' },
-  { key: 'home.cta.title', label: 'Баннер — заголовок', section: 'Главная — «Как работают формулы»', value: 'Начните трансформацию сегодня' },
+  { key: 'home.cta.title', label: 'Баннер — заголовок', section: 'Главная — «Как работают формулы»', multiline: true, value: 'Начните\nтрансформацию сегодня' },
   {
     key: 'home.cta.description',
     label: 'Баннер — описание',
@@ -126,7 +126,7 @@ export const TEXT_REGISTRY: TextEntry[] = [
 
   // ── Заявка на консультацию ───────────────────────────────────────────────
   { key: 'home.consultation.chip', label: 'Метка над заголовком', section: 'Главная — «Заявка на консультацию»', value: 'Бесплатная консультация' },
-  { key: 'home.consultation.title', label: 'Заголовок слева', section: 'Главная — «Заявка на консультацию»', value: 'Не знаете, какой продукт выбрать?' },
+  { key: 'home.consultation.title', label: 'Заголовок слева', section: 'Главная — «Заявка на консультацию»', multiline: true, value: 'Не знаете, какой\nпродукт выбрать?' },
   {
     key: 'home.consultation.description',
     label: 'Описание слева',

@@ -1,25 +1,42 @@
 import { create } from 'zustand';
-import { api } from '../services/api';
-import { TEXT_DEFAULTS } from '../content/textRegistry';
+import { api } from '../services/api.ts';
+import { TEXT_DEFAULTS } from '../content/textRegistry.ts';
 
 interface TextsState {
   texts: Record<string, string>;
   loaded: boolean;
   load: () => Promise<void>;
+  updateText: (key: string, value: string) => void;
 }
 
-export const useTextsStore = create<TextsState>((set) => ({
-  texts: {},
-  loaded: false,
-  load: async () => {
-    try {
-      const texts = await api.texts.getAll();
-      set({ texts, loaded: true });
-    } catch {
-      set({ loaded: true });
-    }
-  },
-}));
+export const useTextsStore = create<TextsState>((set) => {
+  let revision = 0;
+  const savedRevisions = new Map<string, number>();
+
+  return {
+    texts: {},
+    loaded: false,
+    updateText: (key, value) => {
+      savedRevisions.set(key, ++revision);
+      set((state) => ({ texts: { ...state.texts, [key]: value } }));
+    },
+    load: async () => {
+      const startedAtRevision = revision;
+      try {
+        const texts = await api.texts.getAll();
+        set((state) => {
+          // A read started before an admin save must not undo that saved edit.
+          const newerEdits = Object.entries(state.texts).filter(
+            ([key]) => (savedRevisions.get(key) ?? 0) > startedAtRevision,
+          );
+          return { texts: { ...texts, ...Object.fromEntries(newerEdits) }, loaded: true };
+        });
+      } catch {
+        set({ loaded: true });
+      }
+    },
+  };
+});
 
 /**
  * Хук чтения редактируемых текстов: const t = useText(); ... t('home.hero.description')

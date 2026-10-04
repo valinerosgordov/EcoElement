@@ -2,65 +2,48 @@ import { useState, useEffect, useCallback } from 'react';
 import { SealBadge } from '../ui/SealBadge';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useText } from '../../store/useTextsStore';
 
 interface Slide {
+  id: string;
   image: string;
-  label: string;
-  title: string;
-  subtitle: string;
   href: string;
 }
 
 /** Пять слайдов первого экрана — состав и порядок из макета. */
 const slides: Slide[] = [
   {
+    id: 'slide1',
     image: '/images/hero-1-crab.jpg',
-    label: 'Энтеросорбент-регенерант',
-    title: 'Умный детокс и регенерация',
-    subtitle: 'хитозан — эликсир долголетия',
     href: '/products/sorbent-600',
   },
   {
+    id: 'slide2',
     image: '/images/hero-2-drops.jpg',
-    label: 'Гигиенический спрей для носа и полости рта',
-    title: 'Коллоидное серебро и хитозан',
-    subtitle: 'двойная формула защиты',
     href: '/products/angirin',
   },
   {
+    id: 'slide3',
     image: '/images/hero-3-pastila.jpg',
-    label: 'Хрустящая пастила без сахара',
-    title: 'Удовольствие с пользой',
-    subtitle: 'пастила с хитозаном и кордицепсом',
     href: '/products/pastila-klassika',
   },
   {
+    id: 'slide4',
     image: '/images/hero-4-gel.jpg',
-    label: 'Гель-бальзам для мышц и суставов',
-    title: 'Коктейль для суставов и мышц',
-    subtitle: 'хитозан, глюкозамин, хондроитин',
     href: '/products/gel-balzam',
   },
   {
+    id: 'slide5',
     image: '/images/hero-5-chaga.jpg',
-    label: 'Чага + хитозан',
-    title: 'Суперфуд сибирских долгожителей',
-    subtitle: 'сублимированный экстракт чаги',
     href: '/products/chaga',
   },
 ];
 
-const stats = [
-  { value: '99.9%', label: 'Эффективность' },
-  { value: '0.01μ', label: 'Размер частиц' },
-  { value: '20',    label: 'Патентов' },
-];
-
-const DESCRIPTION =
-  'EcoElement — это результат многолетней работы команды врачей и учёных Новосибирска по созданию интеллектуальных форм хитозана.';
+const stats = ['stat1', 'stat2', 'stat3'];
 
 /** Первый экран: градиентный блок 1896×841 (r24) с текстом слева и карточкой-слайдером справа. */
 export function HeroSection() {
+  const t = useText();
   const [active, setActive] = useState(0);
 
   const go = useCallback((next: number) => setActive((next + slides.length) % slides.length), []);
@@ -89,18 +72,18 @@ export function HeroSection() {
           <div className="flex flex-col text-white">
             <AnimatePresence mode="wait">
               <motion.div
-                key={active}
+                key={slide.id}
                 initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
                 transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
               >
-                <h1 className="t-hero text-white m-0">{slide.title}</h1>
-                <p className="t-hero-sub text-white m-0 mt-4 lg:mt-6">{slide.subtitle}</p>
+                <h1 className="t-hero text-white m-0">{t(`home.hero.${slide.id}.title`)}</h1>
+                <p className="t-hero-sub text-white m-0 mt-4 lg:mt-6">{t(`home.hero.${slide.id}.subtitle`)}</p>
               </motion.div>
             </AnimatePresence>
 
-            <p className="t-body-lg text-white mt-6 lg:mt-10 max-w-[700px]">{DESCRIPTION}</p>
+            <p className="t-body-lg text-white mt-6 lg:mt-10 max-w-[700px]">{t('home.hero.description')}</p>
 
             <div className="mt-7 lg:mt-10">
               <Link to="/products" className="btn-m btn-m-primary px-6 py-3 lg:px-6 lg:py-3">
@@ -110,10 +93,10 @@ export function HeroSection() {
 
             {/* Показатели */}
             <div className="mt-10 lg:mt-auto lg:pt-16 flex flex-wrap gap-6 lg:gap-12">
-              {stats.map((s) => (
-                <div key={s.label} className="pl-6 border-l border-white/40">
-                  <div className="t-num text-white tabular-nums">{s.value}</div>
-                  <div className="t-body-lg text-white mt-3">{s.label}</div>
+              {stats.map((id) => (
+                <div key={id} className="pl-6 border-l border-white/40">
+                  <div className="t-num text-white tabular-nums">{t(`home.hero.${id}.value`)}</div>
+                  <div className="t-body-lg text-white mt-3">{t(`home.hero.${id}.label`)}</div>
                 </div>
               ))}
             </div>
@@ -123,9 +106,9 @@ export function HeroSection() {
           <div className="relative rounded-[12px] overflow-hidden aspect-[888/745] bg-white/20">
             <AnimatePresence mode="wait">
               <motion.img
-                key={active}
+                key={slide.id}
                 src={slide.image}
-                alt={slide.label}
+                alt={t(`home.hero.${slide.id}.label`)}
                 initial={{ opacity: 0, scale: 1.03 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0 }}
@@ -140,7 +123,7 @@ export function HeroSection() {
             {/* Плашка с названием продукта */}
             <AnimatePresence mode="wait">
               <motion.div
-                key={active}
+                key={slide.id}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
@@ -148,7 +131,7 @@ export function HeroSection() {
                 className="absolute left-3 top-3 lg:left-6 lg:top-6 max-w-[70%]"
               >
                 <span className="block rounded-[12px] bg-surface-tint/80 backdrop-blur-sm px-4 py-3 lg:px-5 lg:py-5 font-display font-semibold text-ink text-[15px] lg:text-[30px] leading-none">
-                  {slide.label}
+                  {t(`home.hero.${slide.id}.label`)}
                 </span>
               </motion.div>
             </AnimatePresence>
@@ -163,9 +146,9 @@ export function HeroSection() {
 
             {/* Точки слайдера */}
             <div className="absolute right-4 bottom-5 lg:right-6 lg:bottom-6 flex items-center gap-1.5">
-              {slides.map((_, i) => (
+              {slides.map(({ id }, i) => (
                 <button
-                  key={i}
+                  key={id}
                   type="button"
                   onClick={() => go(i)}
                   aria-label={`Слайд ${i + 1}`}

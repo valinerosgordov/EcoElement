@@ -45,11 +45,11 @@ export function ConsultationSection() {
           {/* Текст */}
           <div>
             <span className="chip text-white/75 lg:text-subtle">{t('home.consultation.chip')}</span>
-            <h2 className="mt-4 lg:mt-6 m-0 text-white lg:text-ink" style={{ fontSize: 'clamp(32px, 3.8vw, 72px)' }}>
-              Не знаете, какой<br />продукт выбрать?
+            <h2 className="mt-4 lg:mt-6 m-0 text-white lg:text-ink whitespace-pre-line" style={{ fontSize: 'clamp(32px, 3.8vw, 72px)' }}>
+              {t('home.consultation.title')}
             </h2>
             <p className="t-body mt-6 max-w-[640px] text-white lg:text-muted">
-              Наши специалисты помогут подобрать оптимальный курс с учётом ваших индивидуальных потребностей.
+              {t('home.consultation.description')}
             </p>
           </div>
 
@@ -93,7 +93,7 @@ export function ConsultationSection() {
                 {error && <p className="text-accent max-lg:text-white text-[14px] m-0">{error}</p>}
 
                 <button type="submit" className="btn-m btn-m-primary w-full mt-3" disabled={loading}>
-                  {loading ? 'Отправка…' : 'Получить консультацию'}
+                  {loading ? 'Отправка…' : t('home.consultation.submit')}
                 </button>
               </form>
             )}

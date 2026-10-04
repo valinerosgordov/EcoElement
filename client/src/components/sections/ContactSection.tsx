@@ -39,10 +39,10 @@ export function ContactSection() {
           <div className="text-white">
             <span className="chip chip-light">{t('home.contact.chip')}</span>
             <h2 className="text-white mt-4 lg:mt-6 m-0" style={{ fontSize: 'clamp(32px, 3.8vw, 72px)' }}>
-              Остались вопросы?
+              {t('home.contact.title')}
             </h2>
             <p className="t-body text-white mt-6 max-w-[640px]">
-              Напишите нам — мы ответим в течение рабочего дня.
+              {t('home.contact.description')}
             </p>
 
             {submitted ? (
@@ -80,7 +80,7 @@ export function ContactSection() {
                 {submitError && <p className="text-white text-[14px] m-0">Не удалось отправить заявку. Попробуйте позже.</p>}
 
                 <button type="submit" className="btn-m btn-m-primary w-full mt-3" disabled={loading}>
-                  {loading ? 'Отправка…' : 'Задать вопрос'}
+                  {loading ? 'Отправка…' : t('home.contact.submit')}
                 </button>
               </form>
             )}
@@ -99,13 +99,13 @@ export function ContactSection() {
             <div className="relative h-full flex flex-col items-end justify-between gap-4 p-4 lg:p-6">
               <div className="grad-card rounded-[12px] p-6 w-full max-w-[384px] text-white">
                 <h3 className="text-white text-[24px] lg:text-[32px] leading-none m-0">Телефон</h3>
-                <a href="tel:+79853949091" className="block no-underline text-white text-[17px] lg:text-[22px] mt-6">+7 (985) 394-90-91</a>
-                <a href="tel:+79858770058" className="block no-underline text-white text-[17px] lg:text-[22px] mt-2">+7 (985) 877-00-58</a>
+                <a href={`tel:${t('contacts.phone1').replace(/[^+\d]/g, '')}`} className="block no-underline text-white text-[17px] lg:text-[22px] mt-6">{t('contacts.phone1')}</a>
+                <a href={`tel:${t('contacts.phone2').replace(/[^+\d]/g, '')}`} className="block no-underline text-white text-[17px] lg:text-[22px] mt-2">{t('contacts.phone2')}</a>
               </div>
 
               <div className="grad-card rounded-[12px] p-6 w-full max-w-[384px] text-white">
                 <h3 className="text-white text-[24px] lg:text-[32px] leading-none m-0">Email</h3>
-                <a href="mailto:ecoelement@inbox.ru" className="block no-underline text-white text-[17px] lg:text-[22px] mt-6">ecoelement@inbox.ru</a>
+                <a href={`mailto:${t('contacts.email')}`} className="block no-underline text-white text-[17px] lg:text-[22px] mt-6">{t('contacts.email')}</a>
               </div>
 
               <div className="grad-card rounded-[12px] p-6 w-full max-w-[384px] text-white">

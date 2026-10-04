@@ -18,9 +18,11 @@ interface SavedText {
 export function ContentTab({
   texts,
   onSaved,
+  onOpenProducts,
 }: {
   texts: SavedText[];
   onSaved: (key: string, value: string) => void;
+  onOpenProducts: () => void;
 }) {
   const [query, setQuery] = useState('');
   const [openSection, setOpenSection] = useState<string | null>(TEXT_SECTIONS[0] ?? null);
@@ -92,9 +94,18 @@ export function ContentTab({
       <div className="card-m p-6 mb-4">
         <h3 className="t-h3 m-0">Тексты сайта</h3>
         <p className="t-body text-muted mt-3 m-0">
-          Здесь меняются надписи на сайте: заголовки разделов, описания, контакты. После сохранения
-          обновите страницу сайта, чтобы увидеть изменения.
+          Здесь меняются надписи на сайте: заголовки разделов, описания, контакты. Сохранённые
+          изменения сразу видны при переходе на страницу сайта.
         </p>
+        <div className="mt-4 rounded-xl border border-line p-4">
+          <p className="t-body-sm text-muted m-0">
+            Заголовки «Действие», «Показания», «Состав» и «Способ применения» меняются у каждого
+            товара отдельно: «Товары» → «Ред.» → «Раскрывающиеся блоки карточки».
+          </p>
+          <button type="button" onClick={onOpenProducts} className="btn-m btn-m-outline btn-m-sm mt-3">
+            Перейти к товарам
+          </button>
+        </div>
         <input
           type="search"
           value={query}

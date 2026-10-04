@@ -3,6 +3,7 @@ import { Navigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Button } from '../components/ui/Button';
 import { useAuthStore } from '../store/useAuthStore';
+import { useTextsStore } from '../store/useTextsStore';
 import { api, ApiError } from '../services/api';
 import { AdminBlogPanel, ImageUploadField } from './admin/AdminBlogPanel';
 import { AudienceLinksPanel } from './admin/AudienceLinksPanel';
@@ -88,6 +89,7 @@ export function AdminPage() {
 }
 
 function AdminWorkspace() {
+  const updateText = useTextsStore((state) => state.updateText);
   const [tab, setTab] = useState<Tab>('dashboard');
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [orders, setOrders] = useState<AdminOrder[]>([]);
@@ -600,13 +602,15 @@ function AdminWorkspace() {
               <AudienceLinksPanel />
               <ContentTab
                 texts={texts}
-                onSaved={(key, value) =>
+                onOpenProducts={() => setTab('products')}
+                onSaved={(key, value) => {
+                  updateText(key, value);
                   setTexts((prev) =>
                     prev.some((t) => t.key === key)
                       ? prev.map((t) => (t.key === key ? { ...t, value } : t))
                       : [...prev, { key, value }],
-                  )
-                }
+                  );
+                }}
               />
               <CheckoutOptionsPanel />
             </>

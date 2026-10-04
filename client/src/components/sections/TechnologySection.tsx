@@ -41,7 +41,7 @@ export function TechnologySection() {
           {/* Технология */}
           <span className="chip chip-light">{t('home.technology.chip')}</span>
           <h2 className="text-white mt-4 lg:mt-6 m-0" style={{ fontSize: 'clamp(32px, 3.8vw, 72px)' }}>
-            Как работают наши формулы
+            {t('home.technology.title')}
           </h2>
 
           <div className="mt-10 lg:mt-12 grid grid-cols-1 md:grid-cols-3 gap-x-16 gap-y-10">
@@ -62,10 +62,10 @@ export function TechnologySection() {
           <div className="mt-16 lg:mt-24">
             <span className="chip chip-light">{t('home.certificates.chip')}</span>
             <h2 className="text-white mt-4 lg:mt-6 m-0" style={{ fontSize: 'clamp(32px, 3.8vw, 72px)' }}>
-              Качество подтверждено
+              {t('home.certificates.title')}
             </h2>
             <p className="text-white mt-6 m-0 max-w-[480px] text-[17px] lg:text-[22px] leading-[1.35]">
-              Все наши продукты прошли сертификацию и клинические испытания
+              {t('home.certificates.description')}
             </p>
 
             <div className="mt-10 lg:mt-12 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
@@ -94,15 +94,14 @@ export function TechnologySection() {
             <div className="relative grid grid-cols-1 lg:grid-cols-2 gap-8 p-0 lg:p-12 lg:min-h-[720px]">
               <div className="flex flex-col">
                 <span className="chip self-start text-white/75 lg:text-subtle">{t('home.cta.chip')}</span>
-                <h2 className="mt-4 lg:mt-6 m-0 text-white lg:text-muted" style={{ fontSize: 'clamp(30px, 3.6vw, 72px)' }}>
-                  Начните<br />трансформацию сегодня
+                <h2 className="mt-4 lg:mt-6 m-0 text-white lg:text-muted whitespace-pre-line" style={{ fontSize: 'clamp(30px, 3.6vw, 72px)' }}>
+                  {t('home.cta.title')}
                 </h2>
                 <p className="t-body mt-6 max-w-[604px] text-white lg:text-muted">
-                  Выберите интеллектуальный продукт, созданный в сердце российской науки, —
-                  и почувствуйте разницу уже с первого курса.
+                  {t('home.cta.description')}
                 </p>
                 <div className="mt-8">
-                  <Link to="/products" className="btn-m btn-m-primary w-full sm:w-auto">Перейти в каталог</Link>
+                  <Link to="/products" className="btn-m btn-m-primary w-full sm:w-auto">{t('home.cta.button')}</Link>
                 </div>
               </div>
 
