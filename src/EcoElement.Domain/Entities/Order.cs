@@ -29,4 +29,5 @@ public sealed class Order
     public DateTime? UpdatedAt { get; set; }
 
     public ICollection<OrderItem> Items { get; set; } = [];
+    public OrderDelivery? Delivery { get; set; }
 }

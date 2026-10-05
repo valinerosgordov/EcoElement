@@ -1,3 +1,4 @@
+import { OrderDeliveryDetails } from '../components/OrderDeliveryDetails';
 import { useState, useEffect } from 'react';
 import { Navigate, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -203,6 +204,7 @@ export function CabinetPage() {
                           ))}
                         </div>
 
+                        <OrderDeliveryDetails delivery={order.delivery} />
                         <div className="mt-5 pt-4 border-t border-line flex justify-between items-baseline">
                           <span className="text-[12px] uppercase tracking-[0.14em] text-muted">Итого</span>
                           <span className="font-display text-lg font-semibold text-ink tabular-nums">

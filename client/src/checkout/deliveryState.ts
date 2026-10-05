@@ -1,8 +1,8 @@
-import type { DeliveryOption, DeliveryPoint } from '../types';
+import type { CdekSelection, DeliveryOption, DeliveryPoint } from '../types';
 
-export type DeliveryMethod = 'cdek' | 'yandex' | 'dalli' | 'pickup';
+export type DeliveryMethod = 'cdek' | 'yandex' | 'dalli';
 
-export const PROVIDER_BY_METHOD: Record<Exclude<DeliveryMethod, 'pickup'>, string> = {
+export const PROVIDER_BY_METHOD: Record<DeliveryMethod, string> = {
   cdek: 'СДЭК',
   yandex: 'Яндекс',
   dalli: 'Dalli',
@@ -40,7 +40,7 @@ export const initialDeliveryState: DeliveryState = {
 };
 
 function pickOption(options: DeliveryOption[], method: DeliveryMethod): DeliveryOption | null {
-  return method === 'pickup' ? null : options.find(option => option.provider === PROVIDER_BY_METHOD[method]) ?? null;
+  return options.find(option => option.provider === PROVIDER_BY_METHOD[method] && isValidOption(option)) ?? null;
 }
 
 export function deliveryReducer(state: DeliveryState, action: DeliveryAction): DeliveryState {
@@ -73,11 +73,35 @@ export function deliveryReducer(state: DeliveryState, action: DeliveryAction): D
         error: action.options.length === 0,
       };
     case 'optionSelected':
-      if (state.method === 'pickup' || state.loading || !state.options.includes(action.option)
+      if (state.loading || !isValidOption(action.option) || !state.options.includes(action.option)
         || action.option.provider !== PROVIDER_BY_METHOD[state.method]) return state;
-      return { ...state, selectedOption: action.option };
+      return { ...state, selectedOption: action.option, selectedPoint: null };
     case 'pointSelected':
-      if (state.method !== 'pickup' || state.loading || !state.pickupPoints.includes(action.point)) return state;
+      if (state.method !== 'cdek' || state.loading || !state.pickupPoints.includes(action.point)
+        || !pointMatchesOption(action.point, state.selectedOption)) return state;
       return { ...state, selectedPoint: action.point };
   }
+}
+
+export function isValidOption(option: DeliveryOption): boolean {
+  return option.provider !== 'СДЭК' || (Number.isInteger(option.tariffCode) && (option.tariffCode ?? 0) > 0
+    && Number.isInteger(option.cityCode) && (option.cityCode ?? 0) > 0 && [3, 4, 7].includes(option.deliveryMode ?? 0));
+}
+
+export function requiresDeliveryPoint(option: DeliveryOption | null): boolean {
+  return option?.provider === 'СДЭК' && (option.deliveryMode === 4 || option.deliveryMode === 7);
+}
+
+export function pointMatchesOption(point: DeliveryPoint, option: DeliveryOption | null): boolean {
+  return requiresDeliveryPoint(option) && point.code.trim().length > 0 && point.provider === 'СДЭК' && point.cityCode === option?.cityCode
+    && point.type === (option?.deliveryMode === 7 ? 'POSTAMAT' : 'PVZ');
+}
+
+export function buildCdekSelection(option: DeliveryOption | null, point: DeliveryPoint | null, address: string): CdekSelection | null {
+  if (!option || option.provider !== 'СДЭК' || !isValidOption(option)) return null;
+  if (requiresDeliveryPoint(option) ? !point || !pointMatchesOption(point, option) : !address.trim()) return null;
+  return {
+    tariffCode: option.tariffCode!, deliveryMode: option.deliveryMode!, cityCode: option.cityCode!,
+    ...(requiresDeliveryPoint(option) ? { pointCode: point!.code } : { address: address.trim() }),
+  };
 }

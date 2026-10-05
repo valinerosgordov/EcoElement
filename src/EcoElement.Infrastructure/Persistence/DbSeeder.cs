@@ -373,6 +373,40 @@ public static partial class DbSeeder
         await EnsureColumnAsync(db, "Orders", "PromoCode", "TEXT NULL");
         await EnsureColumnAsync(db, "Orders", "DiscountAmount", "decimal(10,2) NOT NULL DEFAULT 0");
 
+        // Existing orders deliberately have no delivery row: only checkouts with a
+        // verified CDEK selection can enter automatic shipment submission.
+        await db.Database.ExecuteSqlRawAsync("""
+            CREATE TABLE IF NOT EXISTS "OrderDeliveries" (
+                "OrderId" INTEGER NOT NULL CONSTRAINT "PK_OrderDeliveries" PRIMARY KEY,
+                "TariffCode" INTEGER NOT NULL,
+                "DeliveryMode" INTEGER NOT NULL,
+                "CityCode" INTEGER NOT NULL,
+                "PointCode" TEXT NULL,
+                "RecipientName" TEXT NULL,
+                "Address" TEXT NOT NULL,
+                "ShipmentPoint" TEXT NOT NULL,
+                "WeightGrams" INTEGER NOT NULL,
+                "LengthCm" INTEGER NOT NULL,
+                "WidthCm" INTEGER NOT NULL,
+                "HeightCm" INTEGER NOT NULL,
+                "Cost" decimal(10,2) NOT NULL,
+                "Status" TEXT NOT NULL,
+                "RequestJson" TEXT NULL,
+                "Uuid" TEXT NULL,
+                "TrackingNumber" TEXT NULL,
+                "LastError" TEXT NULL,
+                "Attempts" INTEGER NOT NULL DEFAULT 0,
+                "NextAttemptAt" TEXT NULL,
+                "LeaseUntil" TEXT NULL,
+                "UpdatedAt" TEXT NOT NULL,
+                CONSTRAINT "FK_OrderDeliveries_Orders_OrderId" FOREIGN KEY ("OrderId")
+                    REFERENCES "Orders" ("Id") ON DELETE CASCADE
+            );
+            CREATE INDEX IF NOT EXISTS "IX_OrderDeliveries_Status_NextAttemptAt"
+                ON "OrderDeliveries" ("Status", "NextAttemptAt");
+            """);
+        await EnsureColumnAsync(db, "OrderDeliveries", "RecipientName", "TEXT NULL");
+
         await db.Database.ExecuteSqlRawAsync("""
             CREATE TABLE IF NOT EXISTS "OrderItems" (
                 "Id" INTEGER NOT NULL CONSTRAINT "PK_OrderItems" PRIMARY KEY AUTOINCREMENT,

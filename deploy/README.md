@@ -84,6 +84,49 @@ new frontend, and swaps `app` / `app.prev` while restarting `eco-api`.
 The workflow replaces `wwwroot/assets` wholesale. A failed service or
 `/health` check triggers rollback to `app.prev`.
 
+## CDEK shipments
+
+The checkout supports warehouse-to-door (mode 3), warehouse-to-pickup-point
+(mode 4), and warehouse-to-postamat (mode 7). The server verifies the tariff,
+destination and current price before saving an order. Delivery is prepaid
+with the goods on the website; the CDEK request collects nothing from the
+recipient. Each order uses one 1000 g, 10 × 10 × 10 cm parcel, regardless of
+item count (the merchant's temporary rule).
+
+The origin is **MSK600**, Moscow, Fortunatovskaya 33/44 (city code 44).
+`Cdek:Sender` in `src/EcoElement.Api/appsettings.Example.json` contains the
+confirmed company details. The example contains no API credentials.
+
+Automatic registration is off unless `Cdek:ShipmentEnabled=true` is set in
+the production configuration. Before enabling, verify `Cdek:ClientId`,
+`Cdek:ClientSecret`, `Cdek:ShipmentPoint`, `Cdek:OriginCityCode` and
+`Cdek:Sender` in `/opt/eco/app/appsettings.json`, then restart `eco-api`.
+Deployment preserves that file, so changing the example does not configure
+production. Setting the flag to false and restarting pauses the worker;
+it does not cancel shipments already registered in CDEK.
+
+The worker polls every 30 seconds and submits only orders with a saved CDEK
+delivery selection and a confirmed successful payment. Existing orders
+without `OrderDeliveries` records are not backfilled or sent. New eligible
+orders paid while the worker is disabled will be processed when enabled.
+
+The request is saved before submission. After a timeout or restart, the
+worker searches by UUID or store number `eco-<orderId>` instead of submitting
+again. A CDEK 202 response means acceptance for processing; registration
+is confirmed separately. After 12 unsuccessful checks, the order needs
+manual review in the CDEK account. Do not blindly submit it again.
+
+The customer account and admin orders show the recipient, delivery mode,
+address, registration status and tracking number. Diagnostic messages are
+visible to admins only. Cancelling an order on the website does not cancel
+the CDEK shipment; staff must cancel it separately in CDEK when needed.
+
+Release verification covered mocked submission/reconciliation, SQLite
+bootstrap on an existing database, payment receipt totals and checkout
+state. Production API authentication, the origin point and tariff quotes
+were checked without creating a shipment. Confirm the first genuine paid
+order in the admin panel and CDEK account after activation.
+
 ## Runtime updates and verification
 
 Restart `eco-api` after updating the system .NET runtime. A running process

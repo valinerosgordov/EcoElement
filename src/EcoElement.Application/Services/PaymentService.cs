@@ -208,23 +208,24 @@ public sealed class PaymentService(
     {
         static long Kopecks(decimal value) => (long)Math.Round(value * 100m, MidpointRounding.AwayFromZero);
 
-        long discount = Kopecks(order.BonusUsed);
+        long discount = Kopecks(order.BonusUsed + order.DiscountAmount);
         long goods = order.Items.Sum(i => Kopecks(i.UnitPrice) * i.Quantity);
 
-        // Per-line totals after a proportional bonus discount. The last goods line takes
-        // the remainder so the lines sum up to (goods - discount) exactly.
-        long allocated = 0;
+        // Allocate the amount paid cumulatively: rounding each discount separately
+        // can make the last line negative when almost all goods are discounted.
+        long allocated = 0, cumulative = 0;
         var lineTotals = new List<(string Name, int Qty, long TotalK)>(order.Items.Count);
         var items = order.Items.ToList();
         for (int i = 0; i < items.Count; i++)
         {
             var item = items[i];
             long gross = Kopecks(item.UnitPrice) * item.Quantity;
-            long lineK = discount > 0 && goods > 0 ? gross - discount * gross / goods : gross;
-            if (i == items.Count - 1)
-                lineK = goods - discount - allocated;
-            else
-                allocated += lineK;
+            cumulative += gross;
+            long target = goods > 0
+                ? (long)Math.Round((decimal)(goods - discount) * cumulative / goods, MidpointRounding.AwayFromZero)
+                : 0;
+            long lineK = target - allocated;
+            allocated = target;
 
             productMap.TryGetValue(item.ProductId, out var product);
             lineTotals.Add((product?.Name ?? $"Товар {item.ProductId}", item.Quantity, lineK));
@@ -234,40 +235,17 @@ public sealed class PaymentService(
         if (delivery > 0)
             lineTotals.Add(("Доставка", 1, delivery));
 
-        // Unit prices floor to whole kopecks; the global deficit (always < total quantity)
-        // is covered kopeck-by-kopeck. A leftover smaller than every quantity is absorbed
-        // by splitting one line into (qty-1) + 1 units — the single unit is freely adjustable.
+        // Split a line between adjacent kopeck prices to preserve its exact total.
+        // Goods rounding must never change the separately quoted delivery cost.
         var result = new List<GatewayReceiptLine>(lineTotals.Count);
-        long deficit = 0;
         foreach (var (name, qty, totalK) in lineTotals)
         {
             long unit = totalK / qty;
-            deficit += totalK - unit * qty;
-            result.Add(new GatewayReceiptLine(name, qty, unit / 100m,
-                name == "Доставка" ? GatewayPaymentSubjects.Service : GatewayPaymentSubjects.Commodity));
-        }
-
-        for (int i = 0; i < result.Count; i++)
-        {
-            while (deficit >= lineTotals[i].Qty)
-            {
-                result[i] = result[i] with { UnitAmount = result[i].UnitAmount + 0.01m };
-                deficit -= lineTotals[i].Qty;
-            }
-        }
-
-        if (deficit > 0)
-        {
-            var last = result[^1];
-            if (last.Quantity == 1)
-            {
-                result[^1] = last with { UnitAmount = last.UnitAmount + deficit / 100m };
-            }
-            else
-            {
-                result[^1] = last with { Quantity = last.Quantity - 1 };
-                result.Add(last with { Quantity = 1, UnitAmount = last.UnitAmount + deficit / 100m });
-            }
+            var remainder = (int)(totalK % qty);
+            var subject = name == "Доставка" ? GatewayPaymentSubjects.Service : GatewayPaymentSubjects.Commodity;
+            result.Add(new GatewayReceiptLine(name, qty - remainder, unit / 100m, subject));
+            if (remainder > 0)
+                result.Add(new GatewayReceiptLine(name, remainder, (unit + 1) / 100m, subject));
         }
 
         return result;

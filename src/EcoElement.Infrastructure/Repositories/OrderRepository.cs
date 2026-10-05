@@ -10,6 +10,7 @@ public sealed class OrderRepository(AppDbContext db) : IOrderRepository
 {
     public Task<Order?> GetByIdAsync(int id, CancellationToken ct = default) =>
         db.Orders
+            .Include(o => o.Delivery)
             .Include(o => o.Items)
             .Include(o => o.User)
             .FirstOrDefaultAsync(o => o.Id == id, ct);
@@ -17,6 +18,7 @@ public sealed class OrderRepository(AppDbContext db) : IOrderRepository
     public Task<List<Order>> GetByUserIdAsync(int userId, CancellationToken ct = default) =>
         db.Orders
             .AsNoTracking()
+            .Include(o => o.Delivery)
             .Include(o => o.Items)
             .Where(o => o.UserId == userId)
             .OrderByDescending(o => o.CreatedAt)
@@ -26,6 +28,7 @@ public sealed class OrderRepository(AppDbContext db) : IOrderRepository
     {
         var query = db.Orders
             .AsNoTracking()
+            .Include(o => o.Delivery)
             .Include(o => o.Items)
             .Include(o => o.User)
             .AsQueryable();
@@ -49,7 +52,9 @@ public sealed class OrderRepository(AppDbContext db) : IOrderRepository
 
     public Task UpdateAsync(Order order, CancellationToken ct = default)
     {
-        db.Orders.Update(order);
+        // Delivery state belongs to the dispatcher. Updating the whole graph here
+        // can overwrite a freshly submitted shipment with a stale payment snapshot.
+        db.Entry(order).State = EntityState.Modified;
         return db.SaveChangesAsync(ct);
     }
 

@@ -239,6 +239,67 @@ public sealed class PaymentServiceTests
     }
 
     [Fact]
+    public async Task InitiateAsync_PromoBonusAndDelivery_ReceiptMatchesTotalWithoutChangingShipping()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var order = new Order
+        {
+            Id = 1, Status = OrderStatus.Pending, TotalAmount = 549.99m,
+            DiscountAmount = 50.01m, BonusUsed = 30m, DeliveryCost = 330m,
+            Items = [new OrderItem { ProductId = 10, Quantity = 3, UnitPrice = 100m }],
+        };
+        GatewayPaymentRequest? captured = null;
+        _gateway.IsEnabled.Returns(true);
+        _orderRepo.GetByIdAsync(1, Arg.Any<CancellationToken>()).Returns(order);
+        _gateway.CreatePaymentAsync(Arg.Any<GatewayPaymentRequest>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                captured = call.Arg<GatewayPaymentRequest>();
+                return Result<GatewayPayment>.Success(GatewayPayment(status: PaymentStatus.Pending, amount: order.TotalAmount));
+            });
+
+        var result = await _sut.InitiateAsync(1, ct);
+
+        result.IsSuccess.Should().BeTrue();
+        captured!.ReceiptLines.Sum(x => x.Quantity * x.UnitAmount).Should().Be(order.TotalAmount);
+        captured.ReceiptLines.Single(x => x.Description == "Доставка").UnitAmount.Should().Be(330m);
+        captured.ReceiptLines.Where(x => x.Description != "Доставка").Sum(x => x.Quantity).Should().Be(3);
+    }
+
+    [Fact]
+    public async Task InitiateAsync_AlmostFullDiscount_KeepsReceiptNonnegativeAndShippingExact()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var order = new Order
+        {
+            Id = 1, Status = OrderStatus.Pending, TotalAmount = 200.01m,
+            DiscountAmount = 2.99m, DeliveryCost = 200m,
+            Items = [
+                new() { ProductId = 10, Quantity = 1, UnitPrice = 1m },
+                new() { ProductId = 11, Quantity = 1, UnitPrice = 1m },
+                new() { ProductId = 12, Quantity = 1, UnitPrice = 1m },
+            ],
+        };
+        GatewayPaymentRequest? captured = null;
+        _gateway.IsEnabled.Returns(true);
+        _orderRepo.GetByIdAsync(1, Arg.Any<CancellationToken>()).Returns(order);
+        _gateway.CreatePaymentAsync(Arg.Any<GatewayPaymentRequest>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                captured = call.Arg<GatewayPaymentRequest>();
+                return Result<GatewayPayment>.Success(GatewayPayment(status: PaymentStatus.Pending, amount: order.TotalAmount));
+            });
+
+        var result = await _sut.InitiateAsync(1, ct);
+
+        result.IsSuccess.Should().BeTrue();
+        captured!.ReceiptLines.Should().OnlyContain(x => x.UnitAmount >= 0 && x.Quantity > 0);
+        captured.ReceiptLines.Sum(x => x.Quantity * x.UnitAmount).Should().Be(order.TotalAmount);
+        captured.ReceiptLines.Single(x => x.Description == "Доставка").UnitAmount.Should().Be(200m);
+        captured.ReceiptLines.Where(x => x.Description != "Доставка").Sum(x => x.Quantity).Should().Be(3);
+    }
+
+    [Fact]
     public async Task HandleNotificationAsync_Succeeded_MarksPaidAndConfirmsOrder()
     {
         var order = PendingOrder();

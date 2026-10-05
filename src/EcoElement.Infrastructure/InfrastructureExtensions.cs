@@ -54,6 +54,10 @@ public static class InfrastructureExtensions
         // (default HttpClient.Timeout is 100s). Delivery endpoints apply their own budget too.
         static void ShortTimeout(HttpClient c) => c.Timeout = TimeSpan.FromSeconds(8);
         services.AddHttpClient<CdekService>(ShortTimeout);
+        services.AddScoped<ICdekCheckout>(sp => sp.GetRequiredService<CdekService>());
+        services.AddScoped<ICdekShipmentGateway>(sp => sp.GetRequiredService<CdekService>());
+        services.AddScoped<CdekShipmentDispatcher>();
+        services.AddHostedService<CdekShipmentWorker>();
         services.AddHttpClient<BoxberryService>(ShortTimeout);
         services.AddHttpClient<YandexDeliveryService>(ShortTimeout);
         // Online payments: the gateway stays unauthenticated-safe — PaymentService checks

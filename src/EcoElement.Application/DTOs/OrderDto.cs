@@ -4,6 +4,7 @@ namespace EcoElement.Application.DTOs;
 
 public sealed record OrderDto
 {
+    public OrderDeliveryDto? Delivery { get; init; }
     public int Id { get; init; }
     /// <summary>Issued only in the create response; never included in order listings.</summary>
     public string? PaymentAccessToken { get; init; }
@@ -32,6 +33,9 @@ public sealed record OrderItemDto
 
 public sealed record CreateOrderDto
 {
+    public string? RecipientName { get; init; }
+    public string? DeliveryProvider { get; init; }
+    public CdekSelectionDto? Cdek { get; init; }
     public required string ShippingAddress { get; init; }
     public required string Phone { get; init; }
     public string? Comment { get; init; }
@@ -48,6 +52,8 @@ public sealed record CreateOrderDto
 
 public sealed record CreateGuestOrderDto
 {
+    public string? DeliveryProvider { get; init; }
+    public CdekSelectionDto? Cdek { get; init; }
     public required string Name { get; init; }
     public required string Phone { get; init; }
     public string? Email { get; init; }
@@ -76,6 +82,7 @@ public sealed record UpdateOrderStatusDto
 
 public sealed record AdminOrderDto
 {
+    public OrderDeliveryDto? Delivery { get; init; }
     public int Id { get; init; }
     public required string Status { get; init; }
     public decimal TotalAmount { get; init; }

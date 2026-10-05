@@ -8,6 +8,8 @@ public sealed record DeliveryPointDto
     public string? Phone { get; init; }
     public string? WorkSchedule { get; init; }
     public string Provider { get; init; } = "";
+    public int? CityCode { get; init; }
+    public string? Type { get; init; }
 }
 
 public sealed record DeliveryCalcRequestDto
@@ -22,4 +24,30 @@ public sealed record DeliveryOptionDto
     public required string Name { get; init; }
     public decimal Price { get; init; }
     public string? DeliveryDays { get; init; }
+    public int? TariffCode { get; init; }
+    public int? DeliveryMode { get; init; }
+    public int? CityCode { get; init; }
+}
+
+public sealed record CdekSelectionDto
+{
+    public int TariffCode { get; init; }
+    public int DeliveryMode { get; init; }
+    public int CityCode { get; init; }
+    public string? PointCode { get; init; }
+    public string? Address { get; init; }
+}
+
+public sealed record OrderDeliveryDto
+{
+    public string Provider { get; init; } = "СДЭК";
+    public string? RecipientName { get; init; }
+    public int TariffCode { get; init; }
+    public int DeliveryMode { get; init; }
+    public int CityCode { get; init; }
+    public string? PointCode { get; init; }
+    public required string Address { get; init; }
+    public required string Status { get; init; }
+    public string? TrackingNumber { get; init; }
+    public string? Error { get; init; }
 }

@@ -190,6 +190,7 @@ export interface OrderItem {
 export interface Order {
   id: number;
   paymentAccessToken?: string | null;
+  delivery?: OrderDelivery | null;
   status: string;
   totalAmount: number;
   deliveryCost: number;
@@ -204,12 +205,15 @@ export interface Order {
 }
 
 export interface CreateOrderData {
+  recipientName?: string;
   shippingAddress: string;
   phone: string;
   comment?: string;
   bonusToSpend?: number;
   deliveryCost?: number;
   paymentMethod?: 'online';
+  deliveryProvider?: string;
+  cdek?: CdekSelection;
   informationSource?: string;
   promoCode?: string;
   agreePersonalData?: boolean;
@@ -225,6 +229,8 @@ export interface CreateGuestOrderData {
   comment?: string;
   deliveryCost?: number;
   paymentMethod?: 'online';
+  deliveryProvider?: string;
+  cdek?: CdekSelection;
   informationSource?: string;
   promoCode?: string;
   agreePersonalData?: boolean;
@@ -290,14 +296,35 @@ export interface Dashboard {
 }
 
 // Delivery types
+export interface CdekSelection {
+  tariffCode: number;
+  deliveryMode: number;
+  cityCode: number;
+  pointCode?: string;
+  address?: string;
+}
+
+export interface OrderDelivery extends CdekSelection {
+  provider: string;
+  recipientName?: string | null;
+  status: string;
+  trackingNumber?: string | null;
+  error?: string | null;
+}
+
 export interface DeliveryOption {
   provider: string;
   name: string;
   price: number;
   deliveryDays: string | null;
+  tariffCode?: number;
+  deliveryMode?: number;
+  cityCode?: number;
 }
 
 export interface DeliveryPoint {
+  type?: 'PVZ' | 'POSTAMAT';
+  cityCode?: number;
   code: string;
   name: string;
   address: string;

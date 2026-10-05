@@ -13,7 +13,8 @@ public sealed class OrderService(
     IPaymentRepository paymentRepository,
     BonusService bonusService,
     IUnitOfWork unitOfWork,
-    PromoCodeService? promoCodeService = null)
+    PromoCodeService? promoCodeService = null,
+    ICdekCheckout? cdekCheckout = null)
 {
     public async Task<Result<OrderDto>> CreateAsync(int userId, CreateOrderDto dto, CancellationToken ct = default)
     {
@@ -68,7 +69,11 @@ public sealed class OrderService(
             });
         }
 
-        var deliveryCost = Math.Max(0, dto.DeliveryCost);
+        var delivery = await ValidateDeliveryAsync(dto.DeliveryProvider, dto.Cdek, dto.DeliveryCost, order, dto.RecipientName, ct);
+        if (!delivery.IsSuccess)
+            return Result<OrderDto>.Failure(delivery.Error!);
+        order.Delivery = delivery.Value;
+        var deliveryCost = order.Delivery?.Cost ?? Math.Max(0, dto.DeliveryCost);
         PromoCodeValidation? promo = null;
         if (!string.IsNullOrWhiteSpace(dto.PromoCode))
         {
@@ -172,7 +177,11 @@ public sealed class OrderService(
             });
         }
 
-        var deliveryCost = Math.Max(0, dto.DeliveryCost);
+        var delivery = await ValidateDeliveryAsync(dto.DeliveryProvider, dto.Cdek, dto.DeliveryCost, order, dto.Name, ct);
+        if (!delivery.IsSuccess)
+            return Result<OrderDto>.Failure(delivery.Error!);
+        order.Delivery = delivery.Value;
+        var deliveryCost = order.Delivery?.Cost ?? Math.Max(0, dto.DeliveryCost);
         PromoCodeValidation? promo = null;
         if (!string.IsNullOrWhiteSpace(dto.PromoCode))
         {
@@ -273,6 +282,63 @@ public sealed class OrderService(
         });
     }
 
+    private async Task<Result<OrderDelivery?>> ValidateDeliveryAsync(
+        string? provider, CdekSelectionDto? selection, decimal cost, Order order, string? recipientName, CancellationToken ct)
+    {
+        var isCdek = string.Equals(provider, "cdek", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(provider, "СДЭК", StringComparison.OrdinalIgnoreCase);
+        var legacyCdek = order.ShippingAddress?.Contains("СДЭК", StringComparison.OrdinalIgnoreCase) == true
+            || order.ShippingAddress?.Contains("CDEK", StringComparison.OrdinalIgnoreCase) == true;
+        if (!isCdek && selection is null && !legacyCdek)
+            return Result<OrderDelivery?>.Success(null);
+        if (!isCdek || selection is null)
+            return Result<OrderDelivery?>.Failure("Повторно выберите тариф и адрес доставки СДЭК");
+        if (cdekCheckout is null)
+            return Result<OrderDelivery?>.Failure("Доставка СДЭК временно недоступна");
+
+        var recipient = recipientName?.Trim() ?? order.GuestName;
+        if (recipient is null && order.UserId is { } userId)
+        {
+            var user = await userRepository.GetByIdAsync(userId, ct);
+            recipient = $"{user?.FirstName} {user?.LastName}".Trim();
+        }
+        if (string.IsNullOrWhiteSpace(recipient))
+            return Result<OrderDelivery?>.Failure("Укажите имя получателя в профиле или данных заказа");
+        if (recipient.Length > 255)
+            return Result<OrderDelivery?>.Failure("Имя получателя слишком длинное");
+        var phone = new string((order.Phone ?? "").Where(char.IsAsciiDigit).ToArray());
+        if (phone.Length != 11 || phone[0] is not ('7' or '8'))
+            return Result<OrderDelivery?>.Failure("Укажите российский номер телефона получателя");
+        order.Phone = "+7" + phone[1..];
+        if (order.Items.Sum(i => (long)i.Quantity) > 1000)
+            return Result<OrderDelivery?>.Failure("Слишком много товаров для одной посылки СДЭК");
+
+        var result = await cdekCheckout.ValidateAsync(selection, cost, ct);
+        if (!result.IsSuccess || result.Value is not { } delivery)
+            return Result<OrderDelivery?>.Failure(result.Error ?? "Не удалось проверить доставку СДЭК");
+        delivery.RecipientName = recipient;
+        order.ShippingAddress = delivery.DeliveryMode switch
+        {
+            3 => $"Курьер СДЭК: {delivery.Address}",
+            7 => $"Постамат СДЭК {delivery.PointCode}: {delivery.Address}",
+            _ => $"ПВЗ СДЭК {delivery.PointCode}: {delivery.Address}",
+        };
+        return Result<OrderDelivery?>.Success(delivery);
+    }
+
+    private static OrderDeliveryDto? MapDelivery(OrderDelivery? delivery, bool includeError = false) => delivery is null ? null : new()
+    {
+        RecipientName = delivery.RecipientName,
+        TariffCode = delivery.TariffCode,
+        DeliveryMode = delivery.DeliveryMode,
+        CityCode = delivery.CityCode,
+        PointCode = delivery.PointCode,
+        Address = delivery.Address,
+        Status = delivery.Status,
+        TrackingNumber = delivery.TrackingNumber,
+        Error = includeError ? delivery.LastError : null,
+    };
+
     private static PaymentMethod ParsePaymentMethod(string? paymentMethod) => PaymentMethod.Online;
 
     private static OrderDto MapToDto(Order order, IReadOnlyDictionary<int, Product> productMap)
@@ -305,6 +371,7 @@ public sealed class OrderService(
             PromoCode = order.PromoCode,
             DiscountAmount = order.DiscountAmount,
             CreatedAt = order.CreatedAt,
+            Delivery = MapDelivery(order.Delivery),
             Items = items,
         };
     }
@@ -341,6 +408,7 @@ public sealed class OrderService(
             CustomerName = customerName,
             CustomerEmail = customerEmail,
             PaymentStatus = payment is null ? null : PaymentStatusNames.ToApiName(payment.Status),
+            Delivery = MapDelivery(order.Delivery, includeError: true),
             Items = dto.Items,
         };
     }

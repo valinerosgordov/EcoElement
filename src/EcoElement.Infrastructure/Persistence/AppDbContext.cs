@@ -19,6 +19,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<Promotion> Promotions => Set<Promotion>();
     public DbSet<User> Users => Set<User>();
     public DbSet<Order> Orders => Set<Order>();
+    public DbSet<OrderDelivery> OrderDeliveries => Set<OrderDelivery>();
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<SiteText> SiteTexts => Set<SiteText>();
@@ -140,6 +141,15 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
                   .WithMany()
                   .HasForeignKey(e => e.ProductId)
                   .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<OrderDelivery>(entity =>
+        {
+            entity.HasKey(e => e.OrderId);
+            entity.Property(e => e.Cost).HasColumnType("decimal(10,2)");
+            entity.HasIndex(e => new { e.Status, e.NextAttemptAt });
+            entity.HasOne(e => e.Order).WithOne(o => o.Delivery)
+                .HasForeignKey<OrderDelivery>(e => e.OrderId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<Payment>(entity =>

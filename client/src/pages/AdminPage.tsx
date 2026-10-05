@@ -1,3 +1,4 @@
+import { OrderDeliveryDetails } from '../components/OrderDeliveryDetails';
 import { useState, useEffect } from 'react';
 import { Navigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -57,6 +58,7 @@ function OrderDetailsModal({ order, onClose }: { order: AdminOrder; onClose: () 
           <p className="sm:col-span-2"><span className="text-warm-gray">Адрес:</span> {order.shippingAddress || '—'}</p>
           <p className="sm:col-span-2"><span className="text-warm-gray">Комментарий:</span> {order.comment || '—'}</p>
         </div>
+        <OrderDeliveryDetails delivery={order.delivery} showError />
         <div className="my-5 border-t border-sage/20 pt-4">
           <h3 className="mb-2 font-medium text-charcoal">Состав заказа</h3>
           <div className="space-y-2 text-sm">{order.items.map((item) => <div key={`${item.productId}-${item.productName}`} className="flex justify-between gap-3"><span>{item.productName} × {item.quantity}</span><span>{(item.unitPrice * item.quantity).toLocaleString('ru-RU')} ₽</span></div>)}</div>

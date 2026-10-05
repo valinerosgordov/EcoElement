@@ -4,7 +4,7 @@ import { AddressInput } from '../components/ui/AddressInput';
 import { useAuthStore } from '../store/useAuthStore';
 import { useCartStore } from '../store/useCartStore';
 import { api, ApiError } from '../services/api';
-import { deliveryReducer, initialDeliveryState, PROVIDER_BY_METHOD } from '../checkout/deliveryState';
+import { buildCdekSelection, deliveryReducer, initialDeliveryState, isValidOption, pointMatchesOption, PROVIDER_BY_METHOD, requiresDeliveryPoint } from '../checkout/deliveryState';
 import {
   calculateEarnedBonuses, formatShippingAddress, getCheckoutBonuses, resolveCheckoutContact,
 } from '../checkout/orderSummary';
@@ -41,6 +41,9 @@ export function CheckoutPage() {
   const [bonusSelection, setBonusSelection] = useState<CheckoutBonusSelection | null>(null);
   const orderCompleted = useRef(false);
 
+  const needsPoint = requiresDeliveryPoint(selectedOption);
+  const availablePoints = pickupPoints.filter(point => pointMatchesOption(point, selectedOption));
+  const providerOptions = deliveryOptions.filter(option => option.provider === PROVIDER_BY_METHOD[deliveryMethod] && isValidOption(option));
   const deliveryCost = selectedOption?.price ?? 0;
   const subtotal = totalPrice;
   const activeUserId = isAuthenticated ? user?.id ?? null : null;
@@ -116,18 +119,24 @@ export function CheckoutPage() {
       return;
     }
 
-    if (deliveryMethod === 'pickup' && !selectedPoint) {
+    if (needsPoint && !selectedPoint) {
       setError('Выберите пункт выдачи');
       return;
     }
 
-    if (deliveryMethod !== 'pickup' && !selectedOption) {
+    if (!selectedOption) {
       setError('Выберите способ доставки');
       return;
     }
 
-    if (deliveryMethod !== 'pickup' && !form.shippingAddress.trim()) {
+    if (!needsPoint && !form.shippingAddress.trim()) {
       setError('Введите адрес доставки');
+      return;
+    }
+
+    const cdekSelection = deliveryMethod === 'cdek' ? buildCdekSelection(selectedOption, selectedPoint, form.shippingAddress) : null;
+    if (deliveryMethod === 'cdek' && !cdekSelection) {
+      setError('Выберите тариф СДЭК и подходящий пункт выдачи или укажите адрес доставки');
       return;
     }
 
@@ -138,15 +147,11 @@ export function CheckoutPage() {
 
     setSubmitting(true);
 
-    const address = deliveryMethod === 'pickup' && selectedPoint
-      ? `ПВЗ ${selectedPoint.provider}: ${formatShippingAddress(city, selectedPoint.address)}`
+    const address = needsPoint && selectedPoint
+      ? `${selectedOption?.deliveryMode === 7 ? 'Постамат' : 'ПВЗ'} ${selectedPoint.provider}: ${formatShippingAddress(city, selectedPoint.address)}`
       : formatShippingAddress(city, form.shippingAddress);
 
-    const deliveryInfo = selectedOption
-      ? `[${selectedOption.provider}] ${selectedOption.name} — ${selectedOption.price}₽`
-      : deliveryMethod === 'pickup' && selectedPoint
-        ? `Самовывоз: ${selectedPoint.provider} ${selectedPoint.name}`
-        : '';
+    const deliveryInfo = `[${selectedOption.provider}] ${selectedOption.name} — ${selectedOption.price}₽`;
 
     try {
       const orderItems = items.map((i) => ({ productId: i.product.id, quantity: i.quantity }));
@@ -154,11 +159,14 @@ export function CheckoutPage() {
 
       if (isAuthenticated) {
         createdOrder = await api.orders.create({
+          recipientName: contact.name,
           shippingAddress: address,
           phone: contact.phone,
           comment: [deliveryInfo, form.comment].filter(Boolean).join('\n'),
           bonusToSpend: bonusToSpend > 0 ? bonusToSpend : undefined,
           deliveryCost,
+          deliveryProvider: deliveryMethod,
+          cdek: cdekSelection ?? undefined,
           paymentMethod: 'online',
           informationSource: informationSource || undefined,
           promoCode: promoCode || undefined,
@@ -174,6 +182,8 @@ export function CheckoutPage() {
           shippingAddress: address,
           comment: [deliveryInfo, form.comment].filter(Boolean).join('\n'),
           deliveryCost,
+          deliveryProvider: deliveryMethod,
+          cdek: cdekSelection ?? undefined,
           paymentMethod: 'online',
           informationSource: informationSource || undefined,
           promoCode: promoCode || undefined,
@@ -267,7 +277,6 @@ export function CheckoutPage() {
                     { key: 'cdek' as const, label: 'СДЭК' },
                     { key: 'yandex' as const, label: 'Яндекс' },
                     { key: 'dalli' as const, label: 'Dalli' },
-                    { key: 'pickup' as const, label: 'Пункт выдачи' },
                   ]).map((m) => (
                     <button key={m.key} type="button" onClick={() => dispatchDelivery({ type: 'methodChanged', method: m.key })}
                       className={`px-5 py-3 text-[15px] rounded-[12px] transition-colors ${
@@ -281,17 +290,16 @@ export function CheckoutPage() {
 
                 {loadingDelivery && <p className="text-[13px] text-warm-gray py-2">Расчёт стоимости...</p>}
 
-                {!loadingDelivery && deliveryError && deliveryMethod !== 'pickup' && (
+                {!loadingDelivery && city.trim().length >= 2 && (deliveryError || providerOptions.length === 0) && (
                   <p className="text-[13px] text-red-600 py-2">
-                    Не удалось рассчитать доставку для этого города. Проверьте название города или выберите самовывоз.
+                    Не удалось рассчитать доставку для этого города. Проверьте название города или выберите другую службу доставки.
                   </p>
                 )}
 
                 {/* Delivery options */}
-                {deliveryMethod !== 'pickup' && deliveryOptions.length > 0 && (
+                {providerOptions.length > 0 && (
                   <div className="space-y-2 mb-4">
-                    {deliveryOptions
-                      .filter(o => o.provider === PROVIDER_BY_METHOD[deliveryMethod])
+                    {providerOptions
                       .map((opt, i) => (
                       <label key={i} className={`flex items-center justify-between p-3 rounded-[12px] border cursor-pointer transition-colors ${
                         selectedOption === opt ? 'border-primary bg-primary/5' : 'border-border hover:border-border-dark'
@@ -310,9 +318,11 @@ export function CheckoutPage() {
                 )}
 
                 {/* Pickup points */}
-                {deliveryMethod === 'pickup' && pickupPoints.length > 0 && (
+                {needsPoint && <p className="text-[13px] text-warm-gray mb-2">{selectedOption?.deliveryMode === 7 ? 'Выберите постамат' : 'Выберите пункт выдачи СДЭК'}</p>}
+                {needsPoint && availablePoints.length === 0 && !loadingDelivery && <p role="alert" className="text-[13px] text-red-600 mb-4">Для выбранного тарифа нет доступных пунктов. Выберите другой тариф или город.</p>}
+                {needsPoint && availablePoints.length > 0 && (
                   <div className="space-y-2 mb-4 max-h-60 overflow-y-auto">
-                    {pickupPoints.map((pt) => (
+                    {availablePoints.map((pt) => (
                       <label key={pt.code} className={`flex items-start gap-3 p-3 rounded-[12px] border cursor-pointer transition-colors ${
                         selectedPoint?.code === pt.code ? 'border-primary bg-primary/5' : 'border-border hover:border-border-dark'
                       }`}>
@@ -327,7 +337,7 @@ export function CheckoutPage() {
                   </div>
                 )}
 
-                {deliveryMethod !== 'pickup' && (
+                {!needsPoint && (
                   <div>
                     <AddressInput
                       label="Адрес доставки *"
@@ -379,7 +389,7 @@ export function CheckoutPage() {
                   <div className="flex items-center gap-3">
                     <div>
                       <p className="text-[13px] font-medium text-charcoal">Онлайн-оплата</p>
-                      <p className="text-[12px] text-warm-gray">Банковской картой или через СБП — на защищённой странице ЮKassa</p>
+                      <p className="text-[12px] text-warm-gray">Товары и доставка оплачиваются вместе банковской картой или через СБП — на защищённой странице ЮKassa</p>
                     </div>
                   </div>
                 </div>

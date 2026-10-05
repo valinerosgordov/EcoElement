@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { deliveryReducer, initialDeliveryState } from '../src/checkout/deliveryState.ts';
+import { buildCdekSelection, deliveryReducer, initialDeliveryState } from '../src/checkout/deliveryState.ts';
 import type { DeliveryOption, DeliveryPoint } from '../src/types/index.ts';
 
-const cdek: DeliveryOption = { provider: 'СДЭК', name: 'Курьер', price: 300, deliveryDays: '2 дня' };
+const cdek: DeliveryOption = { provider: 'СДЭК', name: 'ПВЗ', price: 300, deliveryDays: '2 дня', tariffCode: 136, deliveryMode: 4, cityCode: 44 };
 const yandex: DeliveryOption = { provider: 'Яндекс', name: 'Курьер', price: 450, deliveryDays: '1 день' };
 const point: DeliveryPoint = {
   provider: 'СДЭК', code: 'MSK1', name: 'Москва', address: 'Москва, ул. Ленина, 1',
-  phone: null, workSchedule: null,
+  phone: null, workSchedule: null, type: 'PVZ', cityCode: 44,
 };
 
 test('a delayed delivery response selects the current provider after a method switch', () => {
@@ -25,7 +25,6 @@ test('a delayed delivery response selects the current provider after a method sw
 test('changing city immediately clears the old tariff and pickup point during debounce', () => {
   let state = deliveryReducer(initialDeliveryState, { type: 'cityChanged', city: 'Москва' });
   state = deliveryReducer(state, { type: 'loaded', requestId: state.requestId, options: [cdek], pickupPoints: [point] });
-  state = deliveryReducer(state, { type: 'methodChanged', method: 'pickup' });
   state = deliveryReducer(state, { type: 'pointSelected', point });
   assert.equal(state.selectedPoint, point);
 
@@ -61,7 +60,6 @@ test('clearing a city clears selections without leaving an endless delivery spin
 test('switching methods clears pickup selection and never retains another provider tariff', () => {
   let state = deliveryReducer(initialDeliveryState, { type: 'cityChanged', city: 'Москва' });
   state = deliveryReducer(state, { type: 'loaded', requestId: state.requestId, options: [cdek], pickupPoints: [point] });
-  state = deliveryReducer(state, { type: 'methodChanged', method: 'pickup' });
   state = deliveryReducer(state, { type: 'pointSelected', point });
   state = deliveryReducer(state, { type: 'methodChanged', method: 'yandex' });
 
@@ -78,4 +76,35 @@ test('a failed points lookup does not discard a successful delivery calculation'
   assert.equal(loaded.selectedOption, cdek);
   assert.equal(loaded.error, false);
   assert.equal(loaded.loading, false);
+});
+
+const postamat: DeliveryOption = { ...cdek, tariffCode: 368, deliveryMode: 7 };
+const locker: DeliveryPoint = { ...point, code: 'MSK2', type: 'POSTAMAT' };
+
+test('CDEK pickup retains paid tariff and only accepts matching point type and city', () => {
+  let state = deliveryReducer(initialDeliveryState, { type: 'cityChanged', city: 'Москва' });
+  state = deliveryReducer(state, { type: 'loaded', requestId: state.requestId, options: [cdek, postamat], pickupPoints: [point, locker] });
+  assert.equal(deliveryReducer(state, { type: 'pointSelected', point: locker }).selectedPoint, null);
+  state = deliveryReducer(state, { type: 'pointSelected', point });
+  assert.equal(state.selectedOption?.price, 300);
+  assert.deepEqual(buildCdekSelection(state.selectedOption, state.selectedPoint, ''), { tariffCode: 136, deliveryMode: 4, cityCode: 44, pointCode: 'MSK1' });
+  state = deliveryReducer(state, { type: 'optionSelected', option: postamat });
+  assert.equal(state.selectedPoint, null);
+  assert.equal(buildCdekSelection(postamat, point, ''), null);
+  assert.equal(buildCdekSelection(postamat, { ...locker, cityCode: 270 }, ''), null);
+  state = deliveryReducer(state, { type: 'pointSelected', point: locker });
+  assert.equal(buildCdekSelection(postamat, state.selectedPoint, '')?.pointCode, 'MSK2');
+});
+
+test('door delivery requires address and never submits a stale pickup point', () => {
+  const door = { ...cdek, tariffCode: 137, deliveryMode: 3 };
+  assert.equal(buildCdekSelection(door, point, '  '), null);
+  assert.deepEqual(buildCdekSelection(door, point, ' Улица 1 '), { tariffCode: 137, deliveryMode: 3, cityCode: 44, address: 'Улица 1' });
+});
+
+test('legacy CDEK quotes without structured tariff metadata cannot be selected', () => {
+  const legacy = { provider: 'СДЭК', name: 'Курьер', price: 300, deliveryDays: null };
+  const state = deliveryReducer(initialDeliveryState, { type: 'loaded', requestId: 0, options: [legacy], pickupPoints: [] });
+  assert.equal(state.selectedOption, null);
+  assert.equal(buildCdekSelection(legacy, point, 'Улица 1'), null);
 });
