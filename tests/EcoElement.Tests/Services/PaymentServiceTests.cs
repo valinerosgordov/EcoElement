@@ -18,6 +18,8 @@ public sealed class PaymentServiceTests
     private readonly IPaymentGateway _gateway = Substitute.For<IPaymentGateway>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
     private readonly PaymentService _sut;
+    private readonly IBonusRepository _bonuses = Substitute.For<IBonusRepository>();
+    private readonly IUserRepository _users = Substitute.For<IUserRepository>();
 
     public PaymentServiceTests()
     {
@@ -32,8 +34,39 @@ public sealed class PaymentServiceTests
         _paymentRepo.GetOrAddAttemptAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>())
             .Returns(call => call.Arg<Payment>());
 
+        _bonuses.GetByOrderAsync(Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(new List<BonusTransaction>());
         _sut = new PaymentService(_orderRepo, _paymentRepo, _productRepo, _gateway, _unitOfWork,
-            Substitute.For<ILogger<PaymentService>>());
+            Substitute.For<ILogger<PaymentService>>(), new BonusService(_bonuses, _users));
+    }
+
+    [Fact]
+    public async Task SuccessfulNotification_AwardsPaidGoodsBonusesOnce_ExcludingDelivery()
+    {
+        var order = new Order { Id = 1, UserId = 7, TotalAmount = 1500m, DeliveryCost = 300m };
+        var payment = new Payment { OrderId = 1, GatewayPaymentId = "gtw-1", Amount = 1500m };
+        _orderRepo.GetByIdAsync(1, Arg.Any<CancellationToken>()).Returns(order);
+        _paymentRepo.GetByGatewayPaymentIdAsync("gtw-1", Arg.Any<CancellationToken>()).Returns(payment);
+        _users.GetByIdAsync(7, Arg.Any<CancellationToken>()).Returns(Build.User());
+        _gateway.GetPaymentAsync("gtw-1", Arg.Any<CancellationToken>()).Returns(Result<GatewayPayment>.Success(GatewayPayment()));
+        await _sut.HandleNotificationAsync("gtw-1", TestContext.Current.CancellationToken);
+        await _sut.HandleNotificationAsync("gtw-1", TestContext.Current.CancellationToken);
+        await _bonuses.Received(1).AdjustUserBalanceAsync(7, 60m, Arg.Any<CancellationToken>());
+        order.BonusEarned.Should().Be(60m);
+    }
+
+    [Fact]
+    public async Task Notification_WithStaleOrder_DoesNotReopenCancellation()
+    {
+        var order = new Order { Id = 1, UserId = 7, TotalAmount = 1500m };
+        var payment = new Payment { OrderId = 1, GatewayPaymentId = "gtw-1", Amount = 1500m };
+        _orderRepo.GetByIdAsync(1, Arg.Any<CancellationToken>()).Returns(order);
+        _paymentRepo.GetByGatewayPaymentIdAsync("gtw-1", Arg.Any<CancellationToken>()).Returns(payment);
+        _orderRepo.When(repo => repo.ReloadAsync(order, Arg.Any<CancellationToken>()))
+            .Do(_ => order.Status = OrderStatus.Cancelled);
+        _gateway.GetPaymentAsync("gtw-1", Arg.Any<CancellationToken>()).Returns(Result<GatewayPayment>.Success(GatewayPayment()));
+        (await _sut.HandleNotificationAsync("gtw-1", TestContext.Current.CancellationToken)).Should().BeTrue();
+        order.Status.Should().Be(OrderStatus.Cancelled);
+        await _bonuses.DidNotReceive().AdjustUserBalanceAsync(Arg.Any<int>(), Arg.Any<decimal>(), Arg.Any<CancellationToken>());
     }
 
     private static Order PendingOrder(int id = 1, decimal total = 1500m) => new()

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../store/useAuthStore';
 import { SealBadge } from '../components/ui/SealBadge';
-import { ApiError } from '../services/api';
+import { ApiError, AuthStorageError } from '../services/api';
 import { getLoginErrorMessage, getPostLoginPath } from '../auth/loginFlow';
 
 const inputCls =
@@ -28,7 +28,7 @@ export function LoginPage() {
       await login(form);
       navigate(getPostLoginPath(location.state, useAuthStore.getState().user?.role), { replace: true });
     } catch (error) {
-      setError(getLoginErrorMessage(
+      setError(error instanceof AuthStorageError ? error.message : getLoginErrorMessage(
         error instanceof ApiError ? error.status : undefined,
         error instanceof ApiError ? error.message : undefined,
       ));

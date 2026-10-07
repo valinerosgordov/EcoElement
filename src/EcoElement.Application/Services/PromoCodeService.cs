@@ -80,11 +80,8 @@ public sealed class PromoCodeService(IPromoCodeRepository repository)
         return Result<bool>.Success(true);
     }
 
-    public async Task IncrementUsageAsync(PromoCode promo, CancellationToken ct = default)
-    {
-        promo.UsedCount++;
-        await repository.UpdateAsync(promo, ct);
-    }
+    public Task<bool> TryReserveUsageAsync(PromoCode promo, CancellationToken ct = default) =>
+        repository.TryReserveUsageAsync(promo, DateTime.UtcNow, ct);
 
     private static string NormalizeCode(string code) => code.Trim().ToUpperInvariant();
 

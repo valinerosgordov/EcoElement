@@ -7,6 +7,8 @@ namespace EcoElement.Infrastructure.Repositories;
 
 public sealed class PaymentRepository(AppDbContext db) : IPaymentRepository
 {
+    public Task ReloadAsync(Payment payment, CancellationToken ct = default) => db.Entry(payment).ReloadAsync(ct);
+
     public Task<Payment?> GetByOrderIdAsync(int orderId, CancellationToken ct = default) =>
         db.Payments
             .Where(p => p.OrderId == orderId)

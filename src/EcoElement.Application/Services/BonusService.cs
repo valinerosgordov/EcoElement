@@ -41,9 +41,8 @@ public sealed class BonusService(IBonusRepository bonusRepo, IUserRepository use
 
         var user = await userRepo.GetByIdAsync(userId, ct);
         if (user is null) return Result<bool>.Failure("Пользователь не найден");
-        if (user.BonusBalance < amount) return Result<bool>.Failure("Недостаточно бонусов");
-
-        await bonusRepo.AdjustUserBalanceAsync(userId, -amount, ct);
+        if (!await bonusRepo.TrySpendBalanceAsync(userId, amount, ct))
+            return Result<bool>.Failure("Недостаточно бонусов");
         await bonusRepo.AddTransactionAsync(new BonusTransaction
         {
             UserId = userId,
@@ -58,6 +57,9 @@ public sealed class BonusService(IBonusRepository bonusRepo, IUserRepository use
 
     public async Task EarnAsync(int userId, int orderId, decimal orderTotal, CancellationToken ct = default)
     {
+        // Called within the payment transaction. Historical awards are also respected.
+        var transactions = await bonusRepo.GetByOrderAsync(orderId, ct);
+        if (transactions.Any(t => t.Type is BonusTransactionType.Earned or BonusTransactionType.Refunded)) return;
         var amount = Math.Round(orderTotal * EarnRate, 2);
         if (amount <= 0) return;
 
@@ -72,6 +74,22 @@ public sealed class BonusService(IBonusRepository bonusRepo, IUserRepository use
             Type = BonusTransactionType.Earned,
             OrderId = orderId,
             Description = $"Начисление за заказ #{orderId} (5%)",
+        }, ct);
+    }
+
+    public async Task RefundCancelledOrderAsync(int userId, int orderId, CancellationToken ct = default)
+    {
+        // The enclosing order transaction serializes cancellation and payment settlement.
+        var transactions = await bonusRepo.GetByOrderAsync(orderId, ct);
+        if (transactions.Any(t => t.Type == BonusTransactionType.Refunded)) return;
+        var adjustment = -transactions.Where(t => t.Type is BonusTransactionType.Spent or BonusTransactionType.Earned).Sum(t => t.Amount);
+        if (transactions.Count == 0) return;
+        await bonusRepo.AdjustUserBalanceAsync(userId, adjustment, ct);
+        await bonusRepo.AddTransactionAsync(new BonusTransaction
+        {
+            UserId = userId, OrderId = orderId, Amount = adjustment,
+            Type = BonusTransactionType.Refunded,
+            Description = $"Возврат списанных и отмена начисленных бонусов за заказ #{orderId}",
         }, ct);
     }
 

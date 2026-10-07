@@ -33,6 +33,18 @@ public sealed class HtmlSanitizerTests
     }
 
     [Fact]
+    public void Sanitize_MathMlMutationVector_RemovesForeignContentBeforeSerialization()
+    {
+        // GHSA-pgww-w46g-26qg: malformed foreign content can change meaning after serialization.
+        const string payload = "<math><annotation-xml encoding=\"text/html\"><title><a encoding=\"</title><img src=x onerror=alert()>\"></annotation-xml></math>";
+
+        var result = HtmlSanitizer.Sanitize(payload) ?? string.Empty;
+
+        result.Should().NotContainAny("<math", "<annotation-xml", "<title", "<img", "onerror", "encoding=");
+        (HtmlSanitizer.Sanitize(result) ?? string.Empty).Should().Be(result);
+    }
+
+    [Fact]
     public void Sanitize_AllowedFormattingTags_ArePreserved()
     {
         const string html = "<p>Текст <strong>жирный</strong> и <em>курсив</em></p><ul><li>раз</li></ul>";

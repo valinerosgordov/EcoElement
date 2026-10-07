@@ -87,12 +87,16 @@ public sealed class OrderService(
             order.DiscountAmount = promo.DiscountAmount;
         }
 
-        // Order creation, bonus spend and bonus earn must be atomic: a failure in any
-        // step must not leave the user's balance debited without a persisted order
-        // (previously the spend ran first with a hardcoded orderId=0, which both
-        // violated the BonusTransactions FK and burned bonuses on any later failure).
+        if (dto.ExpectedTotalAmount is decimal expected &&
+            Math.Round(expected, 2) != Math.Round(subtotal + deliveryCost - order.DiscountAmount - Math.Max(0, dto.BonusToSpend), 2))
+            return Result<OrderDto>.Failure("Сумма заказа изменилась. Обновите корзину и проверьте итог перед оплатой.");
+
+        // Persist the order and reserve spent bonuses in one transaction.
         return await unitOfWork.ExecuteInTransactionAsync(async token =>
         {
+            if (promo is not null && !await promoCodeService!.TryReserveUsageAsync(promo.PromoCode, token))
+                return Result<OrderDto>.Failure("Промокод изменился или больше недоступен. Обновите корзину и проверьте итог.");
+
             order.DeliveryCost = deliveryCost;
             order.TotalAmount = subtotal + deliveryCost - order.DiscountAmount;
             var created = await orderRepository.AddAsync(order, token);
@@ -110,13 +114,8 @@ public sealed class OrderService(
                 created.TotalAmount = subtotal + deliveryCost - created.DiscountAmount - bonusUsed;
             }
 
-            // Earn bonuses on the goods actually paid for — delivery cost excluded.
-            var goodsPaid = subtotal - created.DiscountAmount - bonusUsed;
-            await bonusService.EarnAsync(userId, created.Id, goodsPaid, token);
-            created.BonusEarned = Math.Round(goodsPaid * BonusService.EarnRate, 2);
+            // Bonuses are awarded only when the gateway confirms successful payment.
             await orderRepository.UpdateAsync(created, token);
-            if (promo is not null)
-                await promoCodeService!.IncrementUsageAsync(promo.PromoCode, token);
 
             return Result<OrderDto>.Success(MapToDto(created, productMap) with { PaymentAccessToken = paymentToken });
         }, ct);
@@ -197,10 +196,17 @@ public sealed class OrderService(
         order.DeliveryCost = deliveryCost;
         order.TotalAmount = total + deliveryCost - order.DiscountAmount;
 
-        var created = await orderRepository.AddAsync(order, ct);
-        if (promo is not null)
-            await promoCodeService!.IncrementUsageAsync(promo.PromoCode, ct);
-        return Result<OrderDto>.Success(MapToDto(created, productMap) with { PaymentAccessToken = paymentToken });
+        if (dto.ExpectedTotalAmount is decimal expected && Math.Round(expected, 2) != Math.Round(order.TotalAmount, 2))
+            return Result<OrderDto>.Failure("Сумма заказа изменилась. Обновите корзину и проверьте итог перед оплатой.");
+
+        return await unitOfWork.ExecuteInTransactionAsync(async token =>
+        {
+            if (promo is not null && !await promoCodeService!.TryReserveUsageAsync(promo.PromoCode, token))
+                return Result<OrderDto>.Failure("Промокод изменился или больше недоступен. Обновите корзину и проверьте итог.");
+
+            var created = await orderRepository.AddAsync(order, token);
+            return Result<OrderDto>.Success(MapToDto(created, productMap) with { PaymentAccessToken = paymentToken });
+        }, ct);
     }
 
     public async Task<Result<List<OrderDto>>> GetByUserAsync(int userId, CancellationToken ct = default)
@@ -248,9 +254,26 @@ public sealed class OrderService(
         if (order is null)
             return Result<AdminOrderDto>.Failure("Заказ не найден");
 
-        order.Status = status;
-        order.UpdatedAt = DateTime.UtcNow;
-        await orderRepository.UpdateAsync(order, ct);
+        var updated = await unitOfWork.ExecuteInTransactionAsync(async token =>
+        {
+            await orderRepository.ReloadAsync(order, token);
+            if (order.Status == OrderStatus.Cancelled && status != OrderStatus.Cancelled)
+                return Result<bool>.Failure("Отменённый заказ нельзя открыть повторно. Создайте новый заказ.");
+            if (status == OrderStatus.Cancelled)
+            {
+                var payment = await paymentRepository.GetByOrderIdAsync(orderId, token);
+                if (payment is not null) await paymentRepository.ReloadAsync(payment, token);
+                if (payment is { Status: PaymentStatus.Pending or PaymentStatus.WaitingForCapture })
+                    return Result<bool>.Failure("Сначала завершите или отмените платёж и обновите его статус — оплата ещё может поступить.");
+                if (order.UserId is int userId)
+                    await bonusService.RefundCancelledOrderAsync(userId, order.Id, token);
+            }
+            order.Status = status;
+            order.UpdatedAt = DateTime.UtcNow;
+            await orderRepository.UpdateAsync(order, token);
+            return Result<bool>.Success(true);
+        }, ct);
+        if (!updated.IsSuccess) return Result<AdminOrderDto>.Failure(updated.Error!);
 
         var products = await productRepository.GetAllIncludingUnavailableAsync(ct);
         var productMap = products.ToDictionary(p => p.Id);
@@ -370,7 +393,8 @@ public sealed class OrderService(
             InformationSource = order.InformationSource,
             PromoCode = order.PromoCode,
             DiscountAmount = order.DiscountAmount,
-            CreatedAt = order.CreatedAt,
+            // SQLite preserves UTC ticks but does not retain DateTime.Kind.
+            CreatedAt = DateTime.SpecifyKind(order.CreatedAt, DateTimeKind.Utc),
             Delivery = MapDelivery(order.Delivery),
             Items = items,
         };

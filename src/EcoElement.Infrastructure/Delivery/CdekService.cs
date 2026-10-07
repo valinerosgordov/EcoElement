@@ -80,6 +80,19 @@ public sealed class CdekService(HttpClient http, IConfiguration config) : ICdekC
         return results.OrderBy(x => x.Price).ToList();
     }
 
+    public async Task<List<DeliveryOptionDto>> CalculateAsync(int cityCode, CancellationToken ct = default)
+    {
+        return await GetCityAsync(cityCode, ct).ConfigureAwait(false) is null
+            ? [] : await CalculateCityAsync(cityCode, ct).ConfigureAwait(false);
+    }
+
+    public async Task<List<DeliveryPointDto>> GetPickupPointsAsync(int cityCode, CancellationToken ct = default)
+    {
+        if (await GetCityAsync(cityCode, ct).ConfigureAwait(false) is null) return [];
+        var points = await GetPointsAsync($"city_code={cityCode}&country_code=RU", ct).ConfigureAwait(false);
+        return points.Where(p => p.CityCode == cityCode).ToList();
+    }
+
     public async Task<List<DeliveryPointDto>> GetPickupPointsAsync(string cityName, CancellationToken ct = default)
     {
         var city = await GetCityCodeAsync(cityName, ct).ConfigureAwait(false);
@@ -106,13 +119,37 @@ public sealed class CdekService(HttpClient http, IConfiguration config) : ICdekC
 
     private async Task<int?> GetCityCodeAsync(string cityName, CancellationToken ct)
     {
-        using var response = await SendAsync(HttpMethod.Get, $"location/cities?country_codes=RU&city={Uri.EscapeDataString(cityName)}&size=100", null, ct).ConfigureAwait(false);
+        var cities = await SearchCitiesAsync(cityName, ct).ConfigureAwait(false);
+        var matches = cities.Where(x => string.Equals(x.City, cityName.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+        // An ambiguous city name must not silently select another region.
+        return matches.Count == 1 ? matches[0].Code : null;
+    }
+
+    public async Task<List<CdekCityDto>> SearchCitiesAsync(string cityName, CancellationToken ct = default)
+    {
+        cityName = cityName.Trim();
+        if (cityName.Length is < 2 or > 100) return [];
+        return await ReadCitiesAsync($"country_codes=RU&city={Uri.EscapeDataString(cityName)}&size=100", ct).ConfigureAwait(false);
+    }
+
+    private async Task<CdekCityDto?> GetCityAsync(int code, CancellationToken ct)
+    {
+        if (code <= 0) return null;
+        var cities = await ReadCitiesAsync($"code={code}&country_codes=RU", ct).ConfigureAwait(false);
+        return cities.FirstOrDefault(c => c.Code == code);
+    }
+
+    private async Task<List<CdekCityDto>> ReadCitiesAsync(string query, CancellationToken ct)
+    {
+        using var response = await SendAsync(HttpMethod.Get, "location/cities?" + query, null, ct).ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
         var json = await response.Content.ReadFromJsonAsync<JsonElement>(ct).ConfigureAwait(false);
-        if (json.ValueKind != JsonValueKind.Array) return null;
-        var matches = json.EnumerateArray().Where(x => string.Equals(Text(x, "city"), cityName.Trim(), StringComparison.OrdinalIgnoreCase) && Text(x, "country_code") == "RU").ToList();
-        // An ambiguous city name must not silently select another region.
-        return matches.Count == 1 ? Number(matches[0], "code") : null;
+        if (json.ValueKind != JsonValueKind.Array) return [];
+        return json.EnumerateArray()
+            .Where(c => Text(c, "country_code") == "RU" && Number(c, "code") > 0 && !string.IsNullOrWhiteSpace(Text(c, "city")))
+            .Select(c => new CdekCityDto { Code = Number(c, "code")!.Value, City = Text(c, "city")!,
+                Region = Text(c, "region"), SubRegion = Text(c, "sub_region") })
+            .DistinctBy(c => c.Code).Take(100).ToList();
     }
 
     public async Task<Result<OrderDelivery>> ValidateAsync(CdekSelectionDto selection, decimal expectedCost, CancellationToken ct = default)
@@ -124,13 +161,7 @@ public sealed class CdekService(HttpClient http, IConfiguration config) : ICdekC
             if (selection.DeliveryMode == 3)
             {
                 if (string.IsNullOrWhiteSpace(selection.Address) || selection.Address.Length > 255 || !string.IsNullOrEmpty(selection.PointCode)) return Result<OrderDelivery>.Failure("Укажите адрес курьерской доставки.");
-                using var cityResponse = await SendAsync(HttpMethod.Get, $"location/cities?code={selection.CityCode}&country_codes=RU", null, ct).ConfigureAwait(false);
-                cityResponse.EnsureSuccessStatusCode();
-                var cities = await cityResponse.Content.ReadFromJsonAsync<JsonElement>(ct).ConfigureAwait(false);
-                var city = cities.ValueKind == JsonValueKind.Array
-                    ? cities.EnumerateArray().FirstOrDefault(c => Number(c, "code") == selection.CityCode && Text(c, "country_code") == "RU")
-                    : default;
-                var cityName = Text(city, "city");
+                var cityName = (await GetCityAsync(selection.CityCode, ct).ConfigureAwait(false))?.City;
                 if (string.IsNullOrWhiteSpace(cityName)) return Result<OrderDelivery>.Failure("Выберите город доставки в России.");
                 address = selection.Address.Trim();
                 var cityPrefix = @"^(?:г\.?\s*)?" + System.Text.RegularExpressions.Regex.Escape(cityName) + @"(?:\s|,|$)";
@@ -217,19 +248,25 @@ public sealed class CdekService(HttpClient http, IConfiguration config) : ICdekC
         {
             using var response = await SendAsync(method, path, body, ct).ConfigureAwait(false);
             if (response.StatusCode == HttpStatusCode.NotFound && method == HttpMethod.Get) return new(CdekShipmentState.NotFound);
-            if (!response.IsSuccessStatusCode && response.StatusCode != HttpStatusCode.BadRequest) return new(CdekShipmentState.Unknown, Error: $"СДЭК HTTP {(int)response.StatusCode}; требуется проверка состояния.");
+            if (!response.IsSuccessStatusCode && response.StatusCode != HttpStatusCode.BadRequest) return new(CdekShipmentState.Unknown, Error: $"СДЭК HTTP {(int)response.StatusCode}; требуется проверка состояния.", Diagnostic: new((int)response.StatusCode, []));
             var json = await response.Content.ReadFromJsonAsync<JsonElement>(ct).ConfigureAwait(false);
             if (method == HttpMethod.Get && HasMissingEntityError(json)) return new(CdekShipmentState.NotFound);
-            if (!response.IsSuccessStatusCode) return new(CdekShipmentState.Unknown, Error: $"СДЭК HTTP {(int)response.StatusCode}; требуется проверка состояния.");
             var entity = json.TryGetProperty("entity", out var e) ? e : default;
             var uuid = Text(entity, "uuid");
             var tracking = Text(entity, "cdek_number");
+            if (!response.IsSuccessStatusCode)
+            {
+                var rejected = method == HttpMethod.Post && response.StatusCode == HttpStatusCode.BadRequest &&
+                    entity.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null && string.IsNullOrWhiteSpace(uuid);
+                return new(rejected ? CdekShipmentState.Rejected : CdekShipmentState.Unknown, uuid, tracking,
+                    ShipmentError(response.StatusCode, json, rejected), ShipmentDiagnostic(response.StatusCode, json));
+            }
             if (method == HttpMethod.Post && response.StatusCode == HttpStatusCode.Accepted)
                 return uuid is not null ? new(CdekShipmentState.Accepted, uuid, tracking) : new(CdekShipmentState.Unknown, Error: "Ответ СДЭК не содержит идентификатора отправления.");
             if (json.TryGetProperty("requests", out var requests) && requests.ValueKind == JsonValueKind.Array)
             {
                 var creates = requests.EnumerateArray().Where(x => Text(x, "type") == "CREATE").ToList();
-                if (creates.Any(x => Text(x, "state") == "INVALID")) return new(CdekShipmentState.Rejected, uuid, tracking, "СДЭК отклонил регистрацию. Проверьте данные заказа в личном кабинете СДЭК.");
+                if (creates.Any(x => Text(x, "state") == "INVALID")) return new(CdekShipmentState.Rejected, uuid, tracking, ShipmentError(response.StatusCode, json, true), ShipmentDiagnostic(response.StatusCode, json));
                 if (creates.Any(x => Text(x, "state") == "SUCCESSFUL") && uuid is not null && tracking is not null) return new(CdekShipmentState.Created, uuid, tracking);
             }
             if (method == HttpMethod.Get && uuid is not null && tracking is not null && entity.TryGetProperty("statuses", out var statuses) && statuses.ValueKind == JsonValueKind.Array && statuses.GetArrayLength() > 0)
@@ -238,6 +275,28 @@ public sealed class CdekService(HttpClient http, IConfiguration config) : ICdekC
         }
         catch (Exception ex) when (ex is HttpRequestException or JsonException or InvalidOperationException || ex is OperationCanceledException && !ct.IsCancellationRequested)
         { return new(CdekShipmentState.Unknown, Error: "Не удалось подтвердить результат запроса СДЭК; требуется повторная проверка."); }
+    }
+
+    private static string ShipmentError(HttpStatusCode status, JsonElement json, bool rejected)
+    {
+        return ShipmentDiagnostic(status, json).Summary + "; " + (rejected ? "регистрация отклонена." : "требуется проверка состояния.");
+    }
+
+    private static CdekShipmentDiagnostic ShipmentDiagnostic(HttpStatusCode status, JsonElement json) =>
+        new((int)status, ShipmentErrorCodes(json));
+
+    private static IEnumerable<string> ShipmentErrorCodes(JsonElement json)
+    {
+        if (json.ValueKind != JsonValueKind.Object) yield break;
+        if (json.TryGetProperty("errors", out var errors) && errors.ValueKind == JsonValueKind.Array)
+            foreach (var error in errors.EnumerateArray())
+            {
+                var code = Text(error, "code");
+                if (code is not null) yield return code;
+            }
+        if (json.TryGetProperty("requests", out var requests) && requests.ValueKind == JsonValueKind.Array)
+            foreach (var request in requests.EnumerateArray())
+                foreach (var code in ShipmentErrorCodes(request)) yield return code;
     }
 
     private static bool HasMissingEntityError(JsonElement json)

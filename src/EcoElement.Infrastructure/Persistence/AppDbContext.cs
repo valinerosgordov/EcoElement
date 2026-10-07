@@ -22,6 +22,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<OrderDelivery> OrderDeliveries => Set<OrderDelivery>();
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
     public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<EmailNotificationSettings> EmailNotificationSettings => Set<EmailNotificationSettings>();
+    public DbSet<OrderEmailDelivery> OrderEmailDeliveries => Set<OrderEmailDelivery>();
     public DbSet<SiteText> SiteTexts => Set<SiteText>();
     public DbSet<BonusTransaction> BonusTransactions => Set<BonusTransaction>();
     public DbSet<BlogArticle> BlogArticles => Set<BlogArticle>();
@@ -31,6 +33,14 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<EmailNotificationSettings>().HasKey(e => e.Id);
+        modelBuilder.Entity<OrderEmailDelivery>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => new { e.OrderId, e.EventType, e.Recipient }).IsUnique();
+            entity.HasIndex(e => new { e.Status, e.NextAttemptAt });
+            entity.HasOne<Order>().WithMany().HasForeignKey(e => e.OrderId).OnDelete(DeleteBehavior.Cascade);
+        });
         modelBuilder.Entity<Product>(entity =>
         {
             entity.HasKey(e => e.Id);

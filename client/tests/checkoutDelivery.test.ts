@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { buildCdekSelection, deliveryReducer, initialDeliveryState } from '../src/checkout/deliveryState.ts';
-import type { DeliveryOption, DeliveryPoint } from '../src/types/index.ts';
+import type { CdekCity, DeliveryOption, DeliveryPoint } from '../src/types/index.ts';
 
 const cdek: DeliveryOption = { provider: 'СДЭК', name: 'ПВЗ', price: 300, deliveryDays: '2 дня', tariffCode: 136, deliveryMode: 4, cityCode: 44 };
 const yandex: DeliveryOption = { provider: 'Яндекс', name: 'Курьер', price: 450, deliveryDays: '1 день' };
@@ -9,6 +9,13 @@ const point: DeliveryPoint = {
   provider: 'СДЭК', code: 'MSK1', name: 'Москва', address: 'Москва, ул. Ленина, 1',
   phone: null, workSchedule: null, type: 'PVZ', cityCode: 44,
 };
+
+const moscow: CdekCity = { code: 44, city: 'Москва', region: 'Москва', subRegion: null };
+function selectMoscow() {
+  let state = deliveryReducer(initialDeliveryState, { type: 'cityChanged', city: 'Москва' });
+  state = deliveryReducer(state, { type: 'citiesLoaded', requestId: state.requestId, cities: [moscow] });
+  return deliveryReducer(state, { type: 'citySelected', city: moscow });
+}
 
 test('a delayed delivery response selects the current provider after a method switch', () => {
   const fetching = deliveryReducer(initialDeliveryState, { type: 'cityChanged', city: 'Москва' });
@@ -23,7 +30,7 @@ test('a delayed delivery response selects the current provider after a method sw
 });
 
 test('changing city immediately clears the old tariff and pickup point during debounce', () => {
-  let state = deliveryReducer(initialDeliveryState, { type: 'cityChanged', city: 'Москва' });
+  let state = selectMoscow();
   state = deliveryReducer(state, { type: 'loaded', requestId: state.requestId, options: [cdek], pickupPoints: [point] });
   state = deliveryReducer(state, { type: 'pointSelected', point });
   assert.equal(state.selectedPoint, point);
@@ -58,7 +65,7 @@ test('clearing a city clears selections without leaving an endless delivery spin
 });
 
 test('switching methods clears pickup selection and never retains another provider tariff', () => {
-  let state = deliveryReducer(initialDeliveryState, { type: 'cityChanged', city: 'Москва' });
+  let state = selectMoscow();
   state = deliveryReducer(state, { type: 'loaded', requestId: state.requestId, options: [cdek], pickupPoints: [point] });
   state = deliveryReducer(state, { type: 'pointSelected', point });
   state = deliveryReducer(state, { type: 'methodChanged', method: 'yandex' });
@@ -69,7 +76,7 @@ test('switching methods clears pickup selection and never retains another provid
 });
 
 test('a failed points lookup does not discard a successful delivery calculation', () => {
-  const fetching = deliveryReducer(initialDeliveryState, { type: 'cityChanged', city: 'Москва' });
+  const fetching = selectMoscow();
   const loaded = deliveryReducer(fetching, {
     type: 'loaded', requestId: fetching.requestId, options: [cdek], pickupPoints: [],
   });
@@ -82,7 +89,7 @@ const postamat: DeliveryOption = { ...cdek, tariffCode: 368, deliveryMode: 7 };
 const locker: DeliveryPoint = { ...point, code: 'MSK2', type: 'POSTAMAT' };
 
 test('CDEK pickup retains paid tariff and only accepts matching point type and city', () => {
-  let state = deliveryReducer(initialDeliveryState, { type: 'cityChanged', city: 'Москва' });
+  let state = selectMoscow();
   state = deliveryReducer(state, { type: 'loaded', requestId: state.requestId, options: [cdek, postamat], pickupPoints: [point, locker] });
   assert.equal(deliveryReducer(state, { type: 'pointSelected', point: locker }).selectedPoint, null);
   state = deliveryReducer(state, { type: 'pointSelected', point });
@@ -107,4 +114,42 @@ test('legacy CDEK quotes without structured tariff metadata cannot be selected',
   const state = deliveryReducer(initialDeliveryState, { type: 'loaded', requestId: 0, options: [legacy], pickupPoints: [] });
   assert.equal(state.selectedOption, null);
   assert.equal(buildCdekSelection(legacy, point, 'Улица 1'), null);
+});
+
+test('ambiguous city results require explicit selection and never accept text-only quotes', () => {
+  const otherMoscow: CdekCity = { ...moscow, code: 999, region: 'Другой регион', subRegion: 'Район' };
+  let state = deliveryReducer(initialDeliveryState, { type: 'cityChanged', city: 'Москва' });
+  state = deliveryReducer(state, { type: 'citiesLoaded', requestId: state.requestId, cities: [moscow, otherMoscow] });
+  assert.equal(state.selectedCity, null);
+  assert.equal(state.loading, false);
+  state = deliveryReducer(state, { type: 'loaded', requestId: state.requestId, options: [cdek], pickupPoints: [point] });
+  assert.equal(state.selectedOption, null);
+  state = deliveryReducer(state, { type: 'citySelected', city: otherMoscow });
+  assert.equal(state.selectedCity?.code, 999);
+  state = deliveryReducer(state, { type: 'loaded', requestId: state.requestId, options: [cdek], pickupPoints: [point] });
+  assert.equal(state.selectedOption, null, 'a quote for a different city code must be rejected');
+  assert.equal(deliveryReducer(state, { type: 'pointSelected', point }).selectedPoint, null);
+});
+
+test('editing a selected city invalidates selection, quotes, and stale city search responses', () => {
+  const selected = selectMoscow();
+  const edited = deliveryReducer(selected, { type: 'cityChanged', city: 'Моск' });
+  assert.equal(edited.selectedCity, null);
+  assert.deepEqual(edited.cities, []);
+  assert.equal(edited.selectedOption, null);
+  assert.equal(deliveryReducer(edited, { type: 'citiesLoaded', requestId: selected.requestId, cities: [moscow] }), edited);
+  assert.equal(deliveryReducer(edited, { type: 'citySelected', city: moscow }), edited);
+  assert.equal(deliveryReducer(edited, { type: 'loaded', requestId: selected.requestId, options: [cdek], pickupPoints: [point] }), edited);
+});
+
+test('city lookup failure leaves no selectable old city and no endless spinner', () => {
+  const selected = selectMoscow();
+  const edited = deliveryReducer(selected, { type: 'cityChanged', city: 'Казань' });
+  const failed = deliveryReducer(edited, { type: 'citiesLoaded', requestId: edited.requestId, cities: [], error: true });
+  assert.equal(failed.citySearchError, true);
+  assert.equal(failed.searchingCities, false);
+  assert.equal(failed.loading, false);
+  assert.equal(failed.selectedCity, null);
+  assert.equal(failed.selectedOption, null);
+  assert.equal(deliveryReducer(failed, { type: 'citiesLoaded', requestId: selected.requestId, cities: [moscow] }), failed);
 });

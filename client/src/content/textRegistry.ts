@@ -101,6 +101,19 @@ export const TEXT_REGISTRY: TextEntry[] = [
     value: 'Наши продукты созданы для людей, которые заботятся о своём здоровье и красоте',
   },
 
+  { key: 'home.audience.families.label', label: 'Семья — заголовок', section: 'Главная — «Подходит каждому»', value: 'Семья' },
+  { key: 'home.audience.families.description', label: 'Семья — описание', section: 'Главная — «Подходит каждому»', multiline: true, value: 'Безопасно для всех возрастов' },
+  { key: 'home.audience.athletes.label', label: 'Спортсмены — заголовок', section: 'Главная — «Подходит каждому»', value: 'Спортсмены' },
+  { key: 'home.audience.athletes.description', label: 'Спортсмены — описание', section: 'Главная — «Подходит каждому»', multiline: true, value: 'Восстановление после нагрузок' },
+  { key: 'home.audience.seniors.label', label: 'Старшее поколение — заголовок', section: 'Главная — «Подходит каждому»', value: 'Старшее поколение' },
+  { key: 'home.audience.seniors.description', label: 'Старшее поколение — описание', section: 'Главная — «Подходит каждому»', multiline: true, value: 'Поддержка здоровья суставов' },
+  { key: 'home.audience.business.label', label: 'Деловые люди — заголовок', section: 'Главная — «Подходит каждому»', value: 'Деловые люди' },
+  { key: 'home.audience.business.description', label: 'Деловые люди — описание', section: 'Главная — «Подходит каждому»', multiline: true, value: 'Детокс и защита организма' },
+  { key: 'home.audience.travelers.label', label: 'Путешественники — заголовок', section: 'Главная — «Подходит каждому»', value: 'Путешественники' },
+  { key: 'home.audience.travelers.description', label: 'Путешественники — описание', section: 'Главная — «Подходит каждому»', multiline: true, value: 'Защита в любой точке мира' },
+  { key: 'home.audience.women45.label', label: 'Женщины 45+ — заголовок', section: 'Главная — «Подходит каждому»', value: 'Женщины 45+' },
+  { key: 'home.audience.women45.description', label: 'Женщины 45+ — описание', section: 'Главная — «Подходит каждому»', multiline: true, value: 'Омоложение на клеточном уровне' },
+
   // ── Технология и сертификаты ─────────────────────────────────────────────
   { key: 'home.technology.chip', label: 'Метка над заголовком', section: 'Главная — «Как работают формулы»', value: 'Технология' },
   { key: 'home.technology.title', label: 'Заголовок', section: 'Главная — «Как работают формулы»', value: 'Как работают наши формулы' },

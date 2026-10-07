@@ -2,24 +2,47 @@ import type {
   Product, Review, ReviewFormData, Inquiry, Certificate, Promotion,
   AuthResponse, LoginData, RegisterData, UpdateProfileData, User,
   Order, CreateOrderData, CreateGuestOrderData, AdminOrder, Dashboard,
-  DeliveryOption, DeliveryPoint, BlogArticleDetail, BlogArticlePagedResponse,
+  DeliveryOption, DeliveryPoint, CdekCity, BlogArticleDetail, BlogArticlePagedResponse,
   UpsertBlogArticleData, ParsedBlogArticle, ParseBlogArticleData, AudienceCard,
   PaymentInitiation, OrderPaymentStatus,
   InformationSource, PromoCode,
 } from '../types';
 import { orderPaymentHeaders } from '../checkout/paymentAccess.ts';
+import type { EmailSettings, OrderEmailDelivery } from '../types/emailSettings';
 
 const BASE_URL = '/api';
 export const AUTH_SESSION_EXPIRED_EVENT = 'ecoelement:auth-session-expired';
 
 export function clearAuthSession(): void {
-  localStorage.removeItem('accessToken');
-  localStorage.removeItem('refreshToken');
+  for (const key of ['accessToken', 'refreshToken']) {
+    try { localStorage.removeItem(key); } catch { /* Storage may be blocked by browser privacy settings. */ }
+  }
   window.dispatchEvent(new Event(AUTH_SESSION_EXPIRED_EVENT));
 }
 
+export function readAuthToken(key: 'accessToken' | 'refreshToken'): string | null {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+
+export class AuthStorageError extends Error {
+  constructor() {
+    super('Браузер не разрешает сохранить вход. Разрешите хранение данных сайта и повторите попытку.');
+    this.name = 'AuthStorageError';
+  }
+}
+
+export function saveAuthTokens(data: AuthResponse): void {
+  try {
+    localStorage.setItem('accessToken', data.accessToken);
+    localStorage.setItem('refreshToken', data.refreshToken);
+  } catch {
+    clearAuthSession();
+    throw new AuthStorageError();
+  }
+}
+
 function getAuthHeaders(): HeadersInit {
-  const token = localStorage.getItem('accessToken');
+  const token = readAuthToken('accessToken');
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
@@ -72,7 +95,7 @@ function tryRefreshToken(): Promise<boolean> {
 }
 
 async function doRefreshToken(): Promise<boolean> {
-  const refreshToken = localStorage.getItem('refreshToken');
+  const refreshToken = readAuthToken('refreshToken');
   if (!refreshToken) {
     clearAuthSession();
     return false;
@@ -90,7 +113,7 @@ async function doRefreshToken(): Promise<boolean> {
   }
 
   // A response from a previous session must not log out a newly signed-in user.
-  if (localStorage.getItem('refreshToken') !== refreshToken) return false;
+  if (readAuthToken('refreshToken') !== refreshToken) return false;
 
   if (response.status === 401 || response.status === 403) {
     clearAuthSession();
@@ -101,9 +124,8 @@ async function doRefreshToken(): Promise<boolean> {
   if (!response.ok) throw await parseError(response);
 
   const data: AuthResponse = await response.json();
-  if (localStorage.getItem('refreshToken') !== refreshToken) return false;
-  localStorage.setItem('accessToken', data.accessToken);
-  localStorage.setItem('refreshToken', data.refreshToken);
+  if (readAuthToken('refreshToken') !== refreshToken) return false;
+  saveAuthTokens(data);
   return true;
 }
 
@@ -122,9 +144,9 @@ async function request<T>(url: string, options: RequestInit = {}, auth = false):
         ...options.headers,
         ...getAuthHeaders(),
       };
-      const retryToken = localStorage.getItem('accessToken');
+      const retryToken = readAuthToken('accessToken');
       const retryResponse = await fetch(`${BASE_URL}${url}`, { ...options, headers: retryHeaders });
-      if (retryResponse.status === 401 && localStorage.getItem('accessToken') === retryToken) {
+      if (retryResponse.status === 401 && readAuthToken('accessToken') === retryToken) {
         clearAuthSession();
       }
       if (!retryResponse.ok) throw await parseError(retryResponse);
@@ -218,14 +240,20 @@ export const api = {
     }, true),
   },
   delivery: {
-    calculate: (city: string, weight?: number) =>
-      fetchJson<DeliveryOption[]>(`/delivery/calculate?city=${encodeURIComponent(city)}${weight ? `&weight=${weight}` : ''}`),
-    getCdekPoints: (city: string) =>
-      fetchJson<DeliveryPoint[]>(`/delivery/points/cdek?city=${encodeURIComponent(city)}`),
+    getCdekCities: (city: string) =>
+      fetchJson<CdekCity[]>(`/delivery/cities/cdek?city=${encodeURIComponent(city)}`),
+    calculate: (city: string, weight?: number, cityCode?: number) =>
+      fetchJson<DeliveryOption[]>(`/delivery/calculate?city=${encodeURIComponent(city)}${weight ? `&weight=${weight}` : ''}${cityCode ? `&cityCode=${cityCode}` : ''}`),
+    getCdekPoints: (city: string, cityCode?: number) =>
+      fetchJson<DeliveryPoint[]>(`/delivery/points/cdek?city=${encodeURIComponent(city)}${cityCode ? `&cityCode=${cityCode}` : ''}`),
     getBoxberryPoints: (city: string) =>
       fetchJson<DeliveryPoint[]>(`/delivery/points/boxberry?city=${encodeURIComponent(city)}`),
   },
   admin: {
+    getEmailSettings: () => fetchJson<EmailSettings>('/admin/email-settings', true),
+    updateEmailSettings: (data: Pick<EmailSettings, 'enabled' | 'recipients'>) =>
+      putJson<EmailSettings>('/admin/email-settings', data, true),
+    getEmailDeliveries: () => fetchJson<OrderEmailDelivery[]>('/admin/email-settings/deliveries', true),
     getDashboard: () => fetchJson<Dashboard>('/admin/dashboard', true),
     getOrders: (status?: string, from?: string, to?: string) => {
       const query = new URLSearchParams();

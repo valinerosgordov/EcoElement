@@ -53,6 +53,38 @@ public sealed class CdekShipmentDispatcherTests
     }
 
     [Fact]
+    public async Task RejectionPersistsSafeDiagnosticWithoutGatewayTextOrCustomerData()
+    {
+        await using var fixture = await Fixture.CreateAsync();
+        var id = await fixture.AddOrderAsync();
+        fixture.Gateway.Submit = () => Task.FromResult(new CdekShipmentResult(CdekShipmentState.Rejected,
+            Error: "private@example.com, private customer name, +79000000000",
+            Diagnostic: new(400, ["v2_field_is_empty", "private@example.com", "v2_phone_79000000000", "error_validate_sender_name"])));
+
+        await fixture.Dispatcher.ProcessBatchAsync(TestContext.Current.CancellationToken);
+
+        var result = await fixture.ReadAsync(id);
+        result.Status.Should().Be(DeliverySubmissionStatus.NeedsAttention);
+        result.LastError.Should().StartWith("СДЭК HTTP 400; коды: v2_field_is_empty, error_validate_sender_name.");
+        result.LastError.Should().NotContain("private").And.NotContain("79000000000");
+        await fixture.Dispatcher.ProcessBatchAsync(TestContext.Current.CancellationToken);
+        fixture.Gateway.SubmitCalls.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task UntrustedGatewayErrorWithoutDiagnosticIsNeverPersisted()
+    {
+        await using var fixture = await Fixture.CreateAsync();
+        var id = await fixture.AddOrderAsync();
+        fixture.Gateway.Submit = () => Task.FromResult(new CdekShipmentResult(CdekShipmentState.Rejected,
+            Error: "СДЭК HTTP 400; private@example.com"));
+
+        await fixture.Dispatcher.ProcessBatchAsync(TestContext.Current.CancellationToken);
+
+        (await fixture.ReadAsync(id)).LastError.Should().NotContain("private@example.com").And.NotContain("HTTP 400");
+    }
+
+    [Fact]
     public async Task TimeoutAfterPost_ReconcilesByStableNumber_WithoutResubmitting()
     {
         await using var fixture = await Fixture.CreateAsync();

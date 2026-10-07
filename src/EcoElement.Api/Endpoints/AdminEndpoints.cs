@@ -247,23 +247,28 @@ public static class AdminEndpoints
         }
     }
 
-    private static string BuildOrdersCsv(IReadOnlyList<AdminOrderDto> orders)
+    public static string BuildOrdersCsv(IReadOnlyList<AdminOrderDto> orders)
     {
         var builder = new StringBuilder();
-        builder.AppendLine("Номер;Дата;Клиент;Email;Телефон;Адрес;Источник;Товары;Сумма;Доставка;Скидка;Бонусы;Промокод;Способ оплаты;Статус");
+        builder.AppendLine("Номер;Дата;Клиент;Email;Телефон;Адрес;Источник;Товары;Сумма;Доставка;Скидка;Бонусы;Промокод;Способ оплаты;Статус;Служба доставки;Способ доставки;Тариф;Пункт выдачи;Адрес доставки;Получатель;Статус отправления;Трек-номер");
         foreach (var order in orders)
         {
             var items = string.Join(", ", order.Items.Select(item => $"{item.ProductName} x{item.Quantity} ({item.UnitPrice:0.##} ₽)"));
             builder.AppendLine(string.Join(';',
                 Csv(order.Id.ToString(CultureInfo.InvariantCulture)),
-                Csv(order.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")),
+                Csv(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(order.CreatedAt, DateTimeKind.Utc), AdminTimeZone).ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture)),
                 Csv(order.CustomerName), Csv(order.CustomerEmail), Csv(order.Phone), Csv(order.ShippingAddress),
                 Csv(order.InformationSource), Csv(items),
                 Csv(order.TotalAmount.ToString("0.##", CultureInfo.InvariantCulture)),
                 Csv(order.DeliveryCost.ToString("0.##", CultureInfo.InvariantCulture)),
                 Csv(order.DiscountAmount.ToString("0.##", CultureInfo.InvariantCulture)),
                 Csv(order.BonusUsed.ToString("0.##", CultureInfo.InvariantCulture)),
-                Csv(order.PromoCode), Csv(order.PaymentMethod), Csv(order.Status)));
+                Csv(order.PromoCode), Csv(order.PaymentMethod), Csv(order.Status),
+                Csv(order.Delivery?.Provider),
+                Csv(order.Delivery?.DeliveryMode switch { 3 => "Склад — дверь", 4 => "Склад — склад", 7 => "Склад — постамат", _ => null }),
+                Csv(order.Delivery?.TariffCode.ToString(CultureInfo.InvariantCulture)),
+                Csv(order.Delivery?.PointCode), Csv(order.Delivery?.Address), Csv(order.Delivery?.RecipientName),
+                Csv(order.Delivery?.Status), Csv(order.Delivery?.TrackingNumber)));
         }
         return builder.ToString();
     }

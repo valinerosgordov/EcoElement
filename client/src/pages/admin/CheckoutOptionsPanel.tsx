@@ -1,3 +1,4 @@
+import { fromLocalDateTimeInput, toLocalDateTimeInput } from './promoDateTime';
 import { useEffect, useState } from 'react';
 import { api, ApiError } from '../../services/api';
 import type { InformationSource, PromoCode } from '../../types';
@@ -92,8 +93,8 @@ export function CheckoutOptionsPanel() {
         <input type="number" min="0" value={promo.discountAmount ?? ''} onChange={(event) => setPromo({ ...promo, discountAmount: event.target.value ? Number(event.target.value) : null, discountPercent: null })} className={field} placeholder="Скидка, ₽" />
         <input type="number" min="0" value={promo.minimumOrderAmount ?? ''} onChange={(event) => setPromo({ ...promo, minimumOrderAmount: event.target.value ? Number(event.target.value) : 0 })} className={field} placeholder="Минимальная сумма заказа" />
         <input type="number" min="1" value={promo.usageLimit ?? ''} onChange={(event) => setPromo({ ...promo, usageLimit: event.target.value ? Number(event.target.value) : null })} className={field} placeholder="Лимит использований (необязательно)" />
-        <input type="datetime-local" value={promo.startsAt?.slice(0, 16) ?? ''} onChange={(event) => setPromo({ ...promo, startsAt: event.target.value || null })} className={field} />
-        <input type="datetime-local" value={promo.endsAt?.slice(0, 16) ?? ''} onChange={(event) => setPromo({ ...promo, endsAt: event.target.value || null })} className={field} />
+        <label className="text-sm text-muted">Начало действия (местное время)<input type="datetime-local" aria-label="Начало действия (местное время)" value={toLocalDateTimeInput(promo.startsAt)} onChange={(event) => setPromo({ ...promo, startsAt: fromLocalDateTimeInput(event.target.value) })} className={field} /></label>
+        <label className="text-sm text-muted">Окончание действия (местное время)<input type="datetime-local" aria-label="Окончание действия (местное время)" value={toLocalDateTimeInput(promo.endsAt)} onChange={(event) => setPromo({ ...promo, endsAt: fromLocalDateTimeInput(event.target.value) })} className={field} /></label>
       </div>
       <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={promo.isActive ?? true} onChange={(event) => setPromo({ ...promo, isActive: event.target.checked })} /> активно</label>
       <div className="mt-4 flex gap-3"><button type="button" disabled={busy} onClick={() => void savePromo()} className="btn-m btn-m-primary">{promo.id ? 'Сохранить промокод' : 'Добавить промокод'}</button>{promo.id && <button type="button" onClick={() => setPromo({ isActive: true })} className="btn-m btn-m-outline">Отмена</button>}</div>

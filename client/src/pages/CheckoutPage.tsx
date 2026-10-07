@@ -1,10 +1,12 @@
-import { useState, useRef, useEffect, useReducer } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Navigate, useNavigate, Link } from 'react-router-dom';
+import { CdekCityInput } from '../components/ui/CdekCityInput';
+import { useDelivery } from '../checkout/useDelivery';
 import { AddressInput } from '../components/ui/AddressInput';
 import { useAuthStore } from '../store/useAuthStore';
 import { useCartStore } from '../store/useCartStore';
 import { api, ApiError } from '../services/api';
-import { buildCdekSelection, deliveryReducer, initialDeliveryState, isValidOption, pointMatchesOption, PROVIDER_BY_METHOD, requiresDeliveryPoint } from '../checkout/deliveryState';
+import { buildCdekSelection, isValidOption, pointMatchesOption, PROVIDER_BY_METHOD, requiresDeliveryPoint } from '../checkout/deliveryState';
 import {
   calculateEarnedBonuses, formatShippingAddress, getCheckoutBonuses, resolveCheckoutContact,
 } from '../checkout/orderSummary';
@@ -15,7 +17,7 @@ import type { InformationSource } from '../types';
 export function CheckoutPage() {
   const navigate = useNavigate();
   const { isAuthenticated, user } = useAuthStore();
-  const { items, totalPrice, clearCart } = useCartStore();
+  const { items, totalPrice, clearCart, refreshProducts } = useCartStore();
   const [contactOverrides, setContactOverrides] = useState<Partial<CheckoutContact>>({});
   const contact = resolveCheckoutContact(isAuthenticated ? user : null, contactOverrides);
   const [form, setForm] = useState({
@@ -28,10 +30,11 @@ export function CheckoutPage() {
   const [promoCode, setPromoCode] = useState('');
   const [promoDiscount, setPromoDiscount] = useState(0);
   const [promoError, setPromoError] = useState('');
-  const [delivery, dispatchDelivery] = useReducer(deliveryReducer, initialDeliveryState);
+  const [delivery, dispatchDelivery] = useDelivery();
   const {
-    city, method: deliveryMethod, requestId, options: deliveryOptions, selectedOption,
+    city, method: deliveryMethod, options: deliveryOptions, selectedOption,
     pickupPoints, selectedPoint, loading: loadingDelivery, error: deliveryError,
+    selectedCity,
   } = delivery;
   const [agreePdn, setAgreePdn] = useState(false);
   const [agreeOffer, setAgreeOffer] = useState(false);
@@ -47,11 +50,16 @@ export function CheckoutPage() {
   const deliveryCost = selectedOption?.price ?? 0;
   const subtotal = totalPrice;
   const activeUserId = isAuthenticated ? user?.id ?? null : null;
+  const discountedSubtotal = Math.max(0, subtotal - promoDiscount);
   const { balance: bonusBalance, maxSpend: maxBonus, spend: bonusToSpend } = getCheckoutBonuses(
-    subtotal, activeUserId, bonusAccount, bonusSelection,
+    discountedSubtotal, activeUserId, bonusAccount, bonusSelection,
   );
   const total = Math.max(0, subtotal + deliveryCost - bonusToSpend - promoDiscount);
-  const earnedBonuses = calculateEarnedBonuses(subtotal, bonusToSpend);
+  const earnedBonuses = calculateEarnedBonuses(discountedSubtotal, bonusToSpend);
+
+  useEffect(() => {
+    api.products.getAll().then(refreshProducts).catch(() => {});
+  }, [refreshProducts]);
 
   // Load bonus balance for authenticated users
   useEffect(() => {
@@ -82,37 +90,17 @@ export function CheckoutPage() {
     }
   };
 
-  // Calculate delivery when city changes
-  useEffect(() => {
-    if (city.trim().length < 2) return;
-
-    let cancelled = false;
-    const timeout = setTimeout(async () => {
-      if (cancelled) return;
-      // allSettled: a failing points provider must not wipe successfully
-      // calculated delivery options (and vice versa).
-      const [optionsRes, cdekRes] = await Promise.allSettled([
-        api.delivery.calculate(city.trim()),
-        api.delivery.getCdekPoints(city.trim()),
-      ]);
-      if (cancelled) return;
-      const options = optionsRes.status === 'fulfilled' ? optionsRes.value : [];
-      const cdekPts = cdekRes.status === 'fulfilled' ? cdekRes.value : [];
-      dispatchDelivery({ type: 'loaded', requestId, options, pickupPoints: cdekPts });
-    }, 800);
-
-    return () => {
-      cancelled = true;
-      clearTimeout(timeout);
-    };
-  }, [city, requestId]);
-
   // Early return AFTER all hooks
   if (items.length === 0 && !orderCompleted.current) return <Navigate to="/products" replace />;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+
+    if (deliveryMethod === 'cdek' && !selectedCity) {
+      setError('Выберите город СДЭК с нужным регионом из списка');
+      return;
+    }
 
     if (city.trim().length < 2 || loadingDelivery) {
       setError('Укажите город и дождитесь расчёта доставки');
@@ -135,7 +123,7 @@ export function CheckoutPage() {
     }
 
     const cdekSelection = deliveryMethod === 'cdek' ? buildCdekSelection(selectedOption, selectedPoint, form.shippingAddress) : null;
-    if (deliveryMethod === 'cdek' && !cdekSelection) {
+    if (deliveryMethod === 'cdek' && (!cdekSelection || !selectedCity || cdekSelection.cityCode !== selectedCity.code)) {
       setError('Выберите тариф СДЭК и подходящий пункт выдачи или укажите адрес доставки');
       return;
     }
@@ -164,6 +152,7 @@ export function CheckoutPage() {
           phone: contact.phone,
           comment: [deliveryInfo, form.comment].filter(Boolean).join('\n'),
           bonusToSpend: bonusToSpend > 0 ? bonusToSpend : undefined,
+          expectedTotalAmount: total,
           deliveryCost,
           deliveryProvider: deliveryMethod,
           cdek: cdekSelection ?? undefined,
@@ -181,6 +170,7 @@ export function CheckoutPage() {
           email: contact.email || undefined,
           shippingAddress: address,
           comment: [deliveryInfo, form.comment].filter(Boolean).join('\n'),
+          expectedTotalAmount: total,
           deliveryCost,
           deliveryProvider: deliveryMethod,
           cdek: cdekSelection ?? undefined,
@@ -211,6 +201,9 @@ export function CheckoutPage() {
       // Surface the real reason (insufficient bonuses, unavailable product, missing
       // consent, etc.) instead of a generic message.
       setError(err instanceof ApiError ? err.message : 'Ошибка при оформлении заказа');
+      api.products.getAll().then(refreshProducts).catch(() => {});
+      setPromoCode('');
+      setPromoDiscount(0);
     } finally {
       setSubmitting(false);
     }
@@ -267,8 +260,7 @@ export function CheckoutPage() {
                 <h2 className="t-h3 mb-6">Доставка</h2>
 
                 <div className="mb-4">
-                  <label className="block text-[12px] font-semibold text-charcoal mb-1">Город *</label>
-                  <input type="text" required value={city} onChange={(e) => dispatchDelivery({ type: 'cityChanged', city: e.target.value })} className={inputClass} placeholder="Введите город" />
+                  <CdekCityInput delivery={delivery} dispatch={dispatchDelivery} className={inputClass} required />
                 </div>
 
                 {/* Method tabs */}
@@ -288,9 +280,9 @@ export function CheckoutPage() {
                   ))}
                 </div>
 
-                {loadingDelivery && <p className="text-[13px] text-warm-gray py-2">Расчёт стоимости...</p>}
+                {loadingDelivery && (selectedCity || deliveryMethod !== 'cdek') && <p className="text-[13px] text-warm-gray py-2">Расчёт стоимости...</p>}
 
-                {!loadingDelivery && city.trim().length >= 2 && (deliveryError || providerOptions.length === 0) && (
+                {!loadingDelivery && (selectedCity || deliveryMethod !== 'cdek') && city.trim().length >= 2 && (deliveryError || providerOptions.length === 0) && (
                   <p className="text-[13px] text-red-600 py-2">
                     Не удалось рассчитать доставку для этого города. Проверьте название города или выберите другую службу доставки.
                   </p>
@@ -343,7 +335,7 @@ export function CheckoutPage() {
                       label="Адрес доставки *"
                       value={form.shippingAddress}
                       onChange={(v) => setForm({ ...form, shippingAddress: v })}
-                      onCityDetected={(detectedCity) => { if (!city) dispatchDelivery({ type: 'cityChanged', city: detectedCity }); }}
+                      onCityDetected={(detectedCity) => { if (detectedCity.trim().toLocaleLowerCase('ru-RU') !== city.trim().toLocaleLowerCase('ru-RU')) dispatchDelivery({ type: 'cityChanged', city: detectedCity }); }}
                       required
                       className={inputClass}
                       placeholder="Начните вводить адрес..."

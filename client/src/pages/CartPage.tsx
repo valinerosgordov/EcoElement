@@ -1,10 +1,16 @@
+import { useEffect } from 'react';
+import { api } from '../services/api';
 import { Link, useNavigate } from 'react-router-dom';
 import { Trash2 } from 'lucide-react';
 import { useCartStore } from '../store/useCartStore';
 
 export function CartPage() {
   const navigate = useNavigate();
-  const { items, updateQuantity, removeItem, totalPrice } = useCartStore();
+  const { items, updateQuantity, removeItem, totalPrice, refreshProducts } = useCartStore();
+
+  useEffect(() => {
+    api.products.getAll().then(refreshProducts).catch(() => {});
+  }, [refreshProducts]);
 
   return (
     <main className="min-h-screen bg-surface-soft">

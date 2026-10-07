@@ -21,6 +21,7 @@ public static partial class DbSeeder
 
         await db.Database.EnsureCreatedAsync();
         await EnsureOperationalSchemaAsync(db);
+        await EnsureEmailSchemaAsync(db);
         await EnsureBlogArticlesTableAsync(db);
         // Imported reviews reference products, so the initial catalog must exist first.
         await SeedInitialCatalogAsync(db);

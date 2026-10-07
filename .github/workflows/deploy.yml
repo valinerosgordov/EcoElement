@@ -13,6 +13,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: ${{ vars.DEPLOY_HOST != '' && vars.DEPLOY_USER != '' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -58,16 +59,16 @@ jobs:
       - name: Reset incoming dir
         uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
         with:
-          host: ${{ vars.DEPLOY_HOST || '109.68.213.159' }}
-          username: ${{ vars.DEPLOY_USER || 'deploy' }}
+          host: ${{ vars.DEPLOY_HOST }}
+          username: ${{ vars.DEPLOY_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           script: sudo /usr/bin/rm -rf /opt/eco/incoming && mkdir -p /opt/eco/incoming
 
       - name: Upload artifacts
         uses: appleboy/scp-action@ff85246acaad7bdce478db94a363cd2bf7c90345 # v1.0.0
         with:
-          host: ${{ vars.DEPLOY_HOST || '109.68.213.159' }}
-          username: ${{ vars.DEPLOY_USER || 'deploy' }}
+          host: ${{ vars.DEPLOY_HOST }}
+          username: ${{ vars.DEPLOY_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           source: 'api.tgz,wwwroot.tgz'
           target: /opt/eco/incoming
@@ -75,8 +76,8 @@ jobs:
       - name: Deploy
         uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
         with:
-          host: ${{ vars.DEPLOY_HOST || '109.68.213.159' }}
-          username: ${{ vars.DEPLOY_USER || 'deploy' }}
+          host: ${{ vars.DEPLOY_HOST }}
+          username: ${{ vars.DEPLOY_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           script: |
             # Fail the deploy on the first error instead of silently continuing
@@ -84,9 +85,22 @@ jobs:
             set -euo pipefail
             cd /opt/eco
 
+            wait_for_app() {
+              for attempt in $(seq 1 20); do
+                if systemctl is-active --quiet eco-api \
+                  && curl -fsS -m 5 http://127.0.0.1:5050/health >/dev/null \
+                  && [ "$(curl -s -o /dev/null -w '%{http_code}' -m 5 http://127.0.0.1:5050/api/auth/me)" = 401 ] \
+                  && curl -fsS -m 5 http://127.0.0.1:5050/api/products >/dev/null; then
+                  return 0
+                fi
+                sleep 1
+              done
+              return 1
+            }
+
             # Database snapshot right before touching the app. Runs via sudo:
             # the WAL sidecars of the live database are writable by eco only.
-            sudo /usr/bin/bash /opt/eco/deploy/backup/eco-backup.sh
+            sudo /usr/local/bin/eco-backup
 
             sudo /usr/bin/rm -rf /opt/eco/app.new
             mkdir app.new
@@ -94,7 +108,8 @@ jobs:
 
             # wwwroot is an overlay: built assets are replaced wholesale, but
             # admin-uploaded images (wwwroot/products) must survive deploys.
-            cp -a app/wwwroot app.new/wwwroot
+            mkdir -p app.new/wwwroot
+            cp -a app/wwwroot/. app.new/wwwroot/
             rm -rf app.new/wwwroot/assets
             tar xzf incoming/wwwroot.tgz -C app.new/wwwroot
 
@@ -107,19 +122,18 @@ jobs:
             mv app app.prev
             mv app.new app
             sudo systemctl start eco-api || true
-            sleep 6
 
             # Health gate: roll back to the previous build instead of leaving
             # production down with a red checkmark only.
-            if ! systemctl is-active --quiet eco-api || ! curl -sf -m 10 http://127.0.0.1:5050/health; then
+            if ! wait_for_app; then
               echo "Deploy failed — rolling back to the previous build"
               sudo /usr/bin/journalctl -u eco-api -n 40 --no-pager || true
+              sudo systemctl stop eco-api
               sudo /usr/bin/rm -rf /opt/eco/app.failed
               mv app app.failed
               mv app.prev app
               sudo systemctl start eco-api
-              sleep 3
-              curl -sf -m 10 http://127.0.0.1:5050/health
+              wait_for_app
               exit 1
             fi
 

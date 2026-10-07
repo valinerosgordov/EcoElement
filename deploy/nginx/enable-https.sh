@@ -3,7 +3,7 @@
 # AFTER the A records for BOTH <domain> and www.<domain> point at this host
 # (certbot orders one certificate for both names and validates over :80).
 #
-#   scp -i ~/.ssh/konda_deploy -r deploy root@<host>:/opt/eco/      # once, from the workstation
+#   scp -r deploy root@<host>:/opt/eco/      # once, from the workstation
 #   bash /opt/eco/deploy/nginx/enable-https.sh <domain> <letsencrypt-email>
 #
 # What it does, in order:

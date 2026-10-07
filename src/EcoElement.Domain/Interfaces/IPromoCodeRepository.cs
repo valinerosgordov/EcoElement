@@ -9,5 +9,6 @@ public interface IPromoCodeRepository
     Task<PromoCode?> GetByCodeAsync(string code, CancellationToken ct = default);
     Task<PromoCode> AddAsync(PromoCode promoCode, CancellationToken ct = default);
     Task UpdateAsync(PromoCode promoCode, CancellationToken ct = default);
+    Task<bool> TryReserveUsageAsync(PromoCode validatedPromo, DateTime now, CancellationToken ct = default);
     Task DeleteAsync(PromoCode promoCode, CancellationToken ct = default);
 }

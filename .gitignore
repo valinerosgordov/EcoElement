@@ -27,8 +27,7 @@ Thumbs.db
 .env.*
 appsettings.Development.json
 
-# Claude
-.claude/
+# Local development files
 client/README.md
 *.bak-*
 

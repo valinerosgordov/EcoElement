@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { User, LoginData, RegisterData, UpdateProfileData } from '../types';
-import { api, ApiError, AUTH_SESSION_EXPIRED_EVENT, clearAuthSession } from '../services/api.ts';
+import { api, ApiError, AUTH_SESSION_EXPIRED_EVENT, clearAuthSession, readAuthToken, saveAuthTokens } from '../services/api.ts';
 
 interface AuthState {
   user: User | null;
@@ -37,16 +37,14 @@ export const useAuthStore = create<AuthState>((set) => {
     login: async (data) => {
       const response = await api.auth.login(data);
       sessionRevision += 1;
-      localStorage.setItem('accessToken', response.accessToken);
-      localStorage.setItem('refreshToken', response.refreshToken);
+      saveAuthTokens(response);
       set({ user: response.user, isAuthenticated: true, isLoading: false });
     },
 
     register: async (data) => {
       const response = await api.auth.register(data);
       sessionRevision += 1;
-      localStorage.setItem('accessToken', response.accessToken);
-      localStorage.setItem('refreshToken', response.refreshToken);
+      saveAuthTokens(response);
       set({ user: response.user, isAuthenticated: true, isLoading: false });
     },
 
@@ -55,7 +53,7 @@ export const useAuthStore = create<AuthState>((set) => {
     },
 
     loadUser: async () => {
-      const token = localStorage.getItem('accessToken');
+      const token = readAuthToken('accessToken');
       if (!token) {
         onSessionExpired();
         return;

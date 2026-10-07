@@ -1,5 +1,6 @@
 import { OrderDeliveryDetails } from '../components/OrderDeliveryDetails';
 import { useState, useEffect } from 'react';
+import { formatOrderDate } from '../checkout/orderDateTime';
 import { Navigate, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useAuthStore } from '../store/useAuthStore';
@@ -183,7 +184,7 @@ export function CabinetPage() {
                             </span>
                           </div>
                           <span className="text-[12px] text-muted tabular-nums">
-                            {new Date(order.createdAt).toLocaleDateString('ru-RU')}
+                            {formatOrderDate(order.createdAt)}
                           </span>
                         </div>
 
@@ -204,6 +205,11 @@ export function CabinetPage() {
                           ))}
                         </div>
 
+                        {order.status === 'Pending' && (
+                          <Link to={`/payment/result?orderId=${order.id}`} className="btn-primary inline-flex mt-4">
+                            Продолжить оплату
+                          </Link>
+                        )}
                         <OrderDeliveryDetails delivery={order.delivery} />
                         <div className="mt-5 pt-4 border-t border-line flex justify-between items-baseline">
                           <span className="text-[12px] uppercase tracking-[0.14em] text-muted">Итого</span>

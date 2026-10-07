@@ -1,21 +1,22 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import type { Product } from '../types';
 import { ProductCategory } from '../types';
 import { api } from '../services/api';
 import { ProductCardV2 } from '../components/product/ProductCardV2';
 
 /** Фильтры каталога — как в макете. Группы собираются по slug/категории товара. */
-const groups: { label: string; match: (p: Product) => boolean }[] = [
-  { label: 'Все',              match: () => true },
-  { label: 'Энтеросорбенты',   match: (p) => p.slug.startsWith('sorbent') },
-  { label: 'Гели и спреи',     match: (p) => p.slug === 'gel-balzam' || p.slug === 'angirin' },
-  { label: 'Косметика',        match: (p) => p.category === ProductCategory.Beauty },
-  { label: 'Здоровое питание', match: (p) => p.slug.startsWith('pastila') || p.slug === 'chaga' },
+const groups: { key: string; label: string; match: (p: Product) => boolean }[] = [
+  { key: 'all', label: 'Все',              match: () => true },
+  { key: 'sorbents', label: 'Энтеросорбенты',   match: (p) => p.slug.startsWith('sorbent') },
+  { key: 'gels', label: 'Гели и спреи',     match: (p) => p.slug === 'gel-balzam' || p.slug === 'angirin' },
+  { key: 'beauty', label: 'Косметика',        match: (p) => p.category === ProductCategory.Beauty },
+  { key: 'food', label: 'Здоровое питание', match: (p) => p.slug.startsWith('pastila') || p.slug === 'chaga' },
 ];
 
 export function ProductsPage() {
-  const [active, setActive] = useState(0);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const active = Math.max(0, groups.findIndex((group) => group.key === searchParams.get('category')));
   const [products, setProducts] = useState<Product[]>([]);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
 
@@ -53,7 +54,13 @@ export function ProductsPage() {
             <button
               key={g.label}
               type="button"
-              onClick={() => setActive(i)}
+              onClick={() => setSearchParams((previous) => {
+                const next = new URLSearchParams(previous);
+                if (g.key === 'all') next.delete('category');
+                else next.set('category', g.key);
+                return next;
+              })}
+              aria-pressed={i === active}
               className={`btn-m h-12 text-[16px] lg:text-[18px] ${
                 i === active ? 'btn-m-primary' : 'bg-white text-muted hover:text-primary'
               }`}

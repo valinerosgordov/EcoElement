@@ -6,19 +6,28 @@ function loadCart(): CartItem[] {
     const data = localStorage.getItem('cart');
     return data ? JSON.parse(data) : [];
   } catch {
-    localStorage.removeItem('cart');
+    removeSavedCart();
     return [];
   }
 }
 
 function saveCart(items: CartItem[]) {
-  localStorage.setItem('cart', JSON.stringify(items));
+  try {
+    localStorage.setItem('cart', JSON.stringify(items));
+  } catch { /* Keep the cart usable when browser storage is unavailable. */ }
+}
+
+function removeSavedCart() {
+  try {
+    localStorage.removeItem('cart');
+  } catch { /* Checkout must continue after the order has been created. */ }
 }
 
 interface CartState {
   items: CartItem[];
   isOpen: boolean;
 
+  refreshProducts: (products: Product[]) => void;
   addItem: (product: Product) => void;
   removeItem: (productId: number) => void;
   updateQuantity: (productId: number, quantity: number) => void;
@@ -39,12 +48,21 @@ export const useCartStore = create<CartState>((set, get) => {
     totalItems: initial.reduce((sum, i) => sum + i.quantity, 0),
     totalPrice: initial.reduce((sum, i) => sum + (i.product.price ?? 0) * i.quantity, 0),
 
+    refreshProducts: (products) => {
+      const items = get().items.map(item => ({
+        ...item,
+        product: products.find(product => product.id === item.product.id) ?? { ...item.product, isAvailable: false },
+      }));
+      saveCart(items);
+      set({ items, totalPrice: items.reduce((sum, item) => sum + (item.product.price ?? 0) * item.quantity, 0) });
+    },
+
     addItem: (product) => {
       const state = get();
       const existing = state.items.find((i) => i.product.id === product.id);
       const items = existing
         ? state.items.map((i) =>
-            i.product.id === product.id ? { ...i, quantity: i.quantity + 1 } : i
+            i.product.id === product.id ? { product, quantity: i.quantity + 1 } : i
           )
         : [...state.items, { product, quantity: 1 }];
 
@@ -84,7 +102,7 @@ export const useCartStore = create<CartState>((set, get) => {
     },
 
     clearCart: () => {
-      localStorage.removeItem('cart');
+      removeSavedCart();
       set({ items: [], totalItems: 0, totalPrice: 0 });
     },
 

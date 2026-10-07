@@ -5,8 +5,8 @@
 # The script needs its sibling files, so it cannot be piped through `bash -s`.
 # Ship the repo's deploy/ tree next to the app first, then run it from there:
 #
-#   scp -i ~/.ssh/konda_deploy -r deploy root@<host>:/opt/eco/
-#   ssh -i ~/.ssh/konda_deploy root@<host> 'bash /opt/eco/deploy/backup/install.sh'
+#   scp -r deploy root@<host>:/opt/eco/
+#   ssh root@<host> 'bash /opt/eco/deploy/backup/install.sh'
 #
 # /opt/eco/deploy sits outside the publish output (/opt/eco/app), so a redeploy
 # does not wipe it. Auto-detects the database and uploads directory under

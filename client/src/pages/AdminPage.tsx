@@ -1,3 +1,5 @@
+import { EmailSettingsPanel } from './admin/EmailSettingsPanel';
+import { AutoResizeTextarea } from '../components/AutoResizeTextarea';
 import { OrderDeliveryDetails } from '../components/OrderDeliveryDetails';
 import { useState, useEffect } from 'react';
 import { Navigate } from 'react-router-dom';
@@ -12,6 +14,8 @@ import { ContentTab } from './admin/ContentTab';
 import { AdminDoctorsPanel } from './admin/AdminDoctorsPanel';
 import { ReviewGroupEditor } from './admin/ReviewGroupEditor';
 import { CheckoutOptionsPanel } from './admin/CheckoutOptionsPanel';
+import { changeOrderStatus } from './admin/orderStatus';
+import { formatOrderDate, formatOrderDateTime } from '../checkout/orderDateTime';
 import type { Dashboard, AdminOrder, Product, Review, User } from '../types';
 import { ProductCategory } from '../types';
 import { productDetailSections } from '../content/productDetails';
@@ -45,7 +49,7 @@ function OrderDetailsModal({ order, onClose }: { order: AdminOrder; onClose: () 
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label={`Заказ №${order.id}`}>
       <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
         <div className="mb-5 flex items-start justify-between gap-4">
-          <div><h2 className="font-heading text-xl font-bold text-charcoal">Заказ №{order.id}</h2><p className="mt-1 text-xs text-warm-gray">{new Date(order.createdAt).toLocaleString('ru-RU')}</p></div>
+          <div><h2 className="font-heading text-xl font-bold text-charcoal">Заказ №{order.id}</h2><p className="mt-1 text-xs text-warm-gray">{formatOrderDateTime(order.createdAt)}</p></div>
           <button type="button" onClick={onClose} className="text-2xl leading-none text-warm-gray" aria-label="Закрыть">×</button>
         </div>
         <div className="grid gap-3 text-sm sm:grid-cols-2">
@@ -95,6 +99,8 @@ function AdminWorkspace() {
   const [tab, setTab] = useState<Tab>('dashboard');
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [orders, setOrders] = useState<AdminOrder[]>([]);
+  const [orderStatusError, setOrderStatusError] = useState<string | null>(null);
+  const [changingOrderStatus, setChangingOrderStatus] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [users, setUsers] = useState<User[]>([]);
@@ -151,10 +157,15 @@ function AdminWorkspace() {
   ];
 
   const handleStatusChange = async (orderId: number, status: number) => {
-    try {
-      await api.admin.updateOrderStatus(orderId, status);
-      api.admin.getOrders(undefined, orderFilter.from, orderFilter.to).then(setOrders);
-    } catch { /* */ }
+    setOrderStatusError(null);
+    setChangingOrderStatus(true);
+    const result = await changeOrderStatus(
+      () => api.admin.updateOrderStatus(orderId, status),
+      () => api.admin.getOrders(undefined, orderFilter.from, orderFilter.to),
+    );
+    if (result.orders !== null) setOrders(result.orders);
+    setOrderStatusError(result.error);
+    setChangingOrderStatus(false);
   };
 
   const applyOrderFilter = () => {
@@ -286,7 +297,7 @@ function AdminWorkspace() {
                             {statusLabels[order.status] || order.status}
                           </span>
                         </td>
-                        <td className="p-4 text-warm-gray">{new Date(order.createdAt).toLocaleDateString('ru-RU')}</td>
+                        <td className="p-4 text-warm-gray">{formatOrderDate(order.createdAt)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -298,6 +309,7 @@ function AdminWorkspace() {
           {/* Orders */}
           {tab === 'orders' && (
             <div>
+              {orderStatusError && <p role="alert" className="mb-4 rounded-xl bg-red-50 p-4 text-sm text-red-700">{orderStatusError}</p>}
               <div className="mb-4 flex flex-wrap items-end gap-3 rounded-2xl border border-sage/30 bg-white p-4">
                 <label className="text-xs text-warm-gray">С даты<input type="date" value={orderFrom} onChange={(event) => setOrderFrom(event.target.value)} className="mt-1 block rounded-lg border border-sage/40 px-3 py-2 text-sm" /></label>
                 <label className="text-xs text-warm-gray">По дату<input type="date" value={orderTo} onChange={(event) => setOrderTo(event.target.value)} className="mt-1 block rounded-lg border border-sage/40 px-3 py-2 text-sm" /></label>
@@ -345,10 +357,11 @@ function AdminWorkspace() {
                           </span>
                         )}
                       </td>
-                      <td className="p-4 text-warm-gray">{new Date(order.createdAt).toLocaleString('ru-RU')}</td>
+                      <td className="p-4 text-warm-gray">{formatOrderDateTime(order.createdAt)}</td>
                       <td className="p-4">
                         <select
                           value={order.status}
+                          disabled={changingOrderStatus}
                           onChange={(e) => {
                             const statusMap: Record<string, number> = {
                               Pending: 0, Confirmed: 1, Processing: 2, Shipped: 3, Delivered: 4, Cancelled: 5,
@@ -423,12 +436,12 @@ function AdminWorkspace() {
                     onChange={(e) => setEditingProduct({ ...editingProduct, shortDescription: e.target.value })}
                     className="w-full px-4 py-2.5 rounded-xl border border-sage/40 bg-offwhite text-sm focus:outline-none focus:border-forest"
                   />
-                  <textarea
+                  <AutoResizeTextarea
                     placeholder="Полное описание *"
                     rows={3}
                     value={editingProduct.description || ''}
                     onChange={(e) => setEditingProduct({ ...editingProduct, description: e.target.value })}
-                    className="w-full px-4 py-2.5 rounded-xl border border-sage/40 bg-offwhite text-sm focus:outline-none focus:border-forest resize-none"
+                    className="w-full px-4 py-2.5 rounded-xl border border-sage/40 bg-offwhite text-sm focus:outline-none focus:border-forest resize-y"
                   />
                   <div className="space-y-4">
                     <div>
@@ -453,7 +466,7 @@ function AdminWorkspace() {
                         <p className="text-xs text-warm-gray">Пустой заголовок вернёт название «{defaultTitle}».</p>
                         <label className="block text-sm text-charcoal">
                           Текст блока «{defaultTitle}»
-                          <textarea
+                          <AutoResizeTextarea
                             rows={3}
                             value={editingProduct[contentKey] || ''}
                             onChange={(e) => setEditingProduct({ ...editingProduct, [contentKey]: e.target.value })}
@@ -615,6 +628,7 @@ function AdminWorkspace() {
                 }}
               />
               <CheckoutOptionsPanel />
+          <EmailSettingsPanel />
             </>
           )}
         </motion.div>}

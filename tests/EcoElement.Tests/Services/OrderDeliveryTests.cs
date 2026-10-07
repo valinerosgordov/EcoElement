@@ -14,6 +14,7 @@ public sealed class OrderDeliveryTests
     private readonly ICdekCheckout _cdek = Substitute.For<ICdekCheckout>();
     private readonly IPaymentRepository _payments = Substitute.For<IPaymentRepository>();
     private readonly OrderService _service;
+    private readonly IBonusRepository _bonuses = Substitute.For<IBonusRepository>();
     private static CdekSelectionDto Selection => new() { TariffCode = 136, DeliveryMode = 4, CityCode = 44, PointCode = "MSK1" };
     private static OrderDelivery Delivery => new()
     {
@@ -28,6 +29,8 @@ public sealed class OrderDeliveryTests
         var transaction = Substitute.For<IUnitOfWork>();
         transaction.ExecuteInTransactionAsync(Arg.Any<Func<CancellationToken, Task<Result<OrderDto>>>>(), Arg.Any<CancellationToken>())
             .Returns(call => call.ArgAt<Func<CancellationToken, Task<Result<OrderDto>>>>(0)(call.ArgAt<CancellationToken>(1)));
+        transaction.ExecuteInTransactionAsync(Arg.Any<Func<CancellationToken, Task<Result<bool>>>>(), Arg.Any<CancellationToken>())
+            .Returns(call => call.ArgAt<Func<CancellationToken, Task<Result<bool>>>>(0)(call.ArgAt<CancellationToken>(1)));
         products.GetAllIncludingUnavailableAsync(Arg.Any<CancellationToken>()).Returns(new List<Product>
         {
             new() { Id = 1, Name = "Товар", Slug = "test", Description = "Тест", Price = 500m, IsAvailable = true },
@@ -36,7 +39,7 @@ public sealed class OrderDeliveryTests
         _orders.AddAsync(Arg.Any<Order>(), Arg.Any<CancellationToken>()).Returns(call => { var order = call.Arg<Order>(); order.Id = 10; return order; });
         _payments.GetLatestByOrderIdsAsync(Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<CancellationToken>()).Returns(new Dictionary<int, Payment>());
         _cdek.ValidateAsync(Arg.Any<CdekSelectionDto>(), Arg.Any<decimal>(), Arg.Any<CancellationToken>()).Returns(Result<OrderDelivery>.Success(Delivery));
-        _service = new OrderService(_orders, products, users, _payments, new BonusService(Substitute.For<IBonusRepository>(), users), transaction, cdekCheckout: _cdek);
+        _service = new OrderService(_orders, products, users, _payments, new BonusService(_bonuses, users), transaction, cdekCheckout: _cdek);
     }
 
     private static CreateGuestOrderDto Guest(string? provider = "cdek", CdekSelectionDto? selection = null) => new()
@@ -61,11 +64,45 @@ public sealed class OrderDeliveryTests
 
         result.IsSuccess.Should().BeTrue();
         result.Value!.TotalAmount.Should().Be(1350m);
+        await _bonuses.DidNotReceive().AdjustUserBalanceAsync(Arg.Any<int>(), Arg.Any<decimal>(), ct);
         result.Value.Delivery!.Address.Should().Be("Проверенный адрес ПВЗ");
         result.Value.ShippingAddress.Should().Be("ПВЗ СДЭК MSK1: Проверенный адрес ПВЗ");
         await _orders.Received(1).AddAsync(Arg.Is<Order>(o => o.Phone == "+79991234567" && o.Delivery != null
             && o.Delivery.RecipientName == "Иван Тестов"
             && o.Delivery.WeightGrams == 1000 && o.Delivery.ShipmentPoint == "MSK600" && o.Delivery.Status == "awaiting_payment"), ct);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Checkout_ChangedTotalIsRejectedBeforeSaving(bool guest)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var result = guest ? await _service.CreateGuestAsync(Guest(selection: Selection) with { ExpectedTotalAmount = 1250m }, ct)
+            : await _service.CreateAsync(42, new CreateOrderDto
+            {
+                Phone = "+79991234567", ShippingAddress = "Москва", AgreeOffer = true, AgreePersonalData = true,
+                Items = [new() { ProductId = 1, Quantity = 2 }], DeliveryProvider = "cdek", Cdek = Selection,
+                DeliveryCost = 350m, ExpectedTotalAmount = 1250m,
+            }, ct);
+        result.IsSuccess.Should().BeFalse();
+        result.Error.Should().Contain("Сумма заказа изменилась");
+        await _orders.DidNotReceive().AddAsync(Arg.Any<Order>(), ct);
+        await _bonuses.DidNotReceive().TrySpendBalanceAsync(Arg.Any<int>(), Arg.Any<decimal>(), ct);
+    }
+
+    [Theory]
+    [InlineData(EcoElement.Domain.Enums.PaymentStatus.Pending)]
+    [InlineData(EcoElement.Domain.Enums.PaymentStatus.WaitingForCapture)]
+    public async Task Cancel_ActivePaymentCannotReleaseReservedBonus(EcoElement.Domain.Enums.PaymentStatus status)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        _orders.GetByIdAsync(10, ct).Returns(new Order { Id = 10, UserId = 42 });
+        _payments.GetByOrderIdAsync(10, ct).Returns(new Payment { OrderId = 10, Status = status });
+        var result = await _service.UpdateStatusAsync(10, EcoElement.Domain.Enums.OrderStatus.Cancelled, ct);
+        result.IsSuccess.Should().BeFalse();
+        await _orders.DidNotReceive().UpdateAsync(Arg.Any<Order>(), ct);
+        await _bonuses.DidNotReceive().AdjustUserBalanceAsync(Arg.Any<int>(), Arg.Any<decimal>(), ct);
     }
 
     [Fact]

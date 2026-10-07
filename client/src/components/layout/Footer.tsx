@@ -2,10 +2,10 @@ import { Link } from 'react-router-dom';
 import { useText } from '../../store/useTextsStore';
 
 const productLinks: [string, string][] = [
-  ['Энтеросорбенты',   '/products'],
-  ['Гели и спреи',     '/products'],
-  ['Косметика',        '/products'],
-  ['Здоровое питание', '/products'],
+  ['Энтеросорбенты',   '/products?category=sorbents'],
+  ['Гели и спреи',     '/products?category=gels'],
+  ['Косметика',        '/products?category=beauty'],
+  ['Здоровое питание', '/products?category=food'],
 ];
 
 const supportLinks: [string, string][] = [

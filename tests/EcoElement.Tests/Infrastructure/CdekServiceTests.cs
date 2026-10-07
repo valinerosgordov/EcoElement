@@ -13,6 +13,80 @@ namespace EcoElement.Tests.Infrastructure;
 public sealed class CdekServiceTests
 {
     [Fact]
+    public async Task Cities_ExposeSameNameRegionsAndFilterForeignCities()
+    {
+        var service = Create(r =>
+        {
+            Uri.UnescapeDataString(r.RequestUri!.Query).Should().Contain("city=Москва&size=100");
+            return Task.FromResult(Json("""[{"code":44,"city":"Москва","region":"Москва","country_code":"RU"},{"code":1913777,"city":"Москва","region":"Тверская область","sub_region":"Район","country_code":"RU"},{"code":999,"city":"Москва","country_code":"KZ"}]"""));
+        });
+        var cities = await service.SearchCitiesAsync("  Москва  ", TestContext.Current.CancellationToken);
+        cities.Select(c => c.Code).Should().Equal(44, 1913777);
+        cities[1].Region.Should().Be("Тверская область");
+        cities[1].SubRegion.Should().Be("Район");
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(101)]
+    public async Task Cities_InvalidQueryDoesNotCallProvider(int length)
+    {
+        var service = Create(_ => throw new InvalidOperationException("No HTTP expected"));
+        (await service.SearchCitiesAsync(new string('а', length), TestContext.Current.CancellationToken)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task LegacyCity_AmbiguousNameDoesNotSelectFirstRegion()
+    {
+        var service = Create(r =>
+        {
+            r.RequestUri!.AbsolutePath.Should().EndWith("cities");
+            return Task.FromResult(Json("""[{"code":44,"city":"Москва","country_code":"RU"},{"code":1913777,"city":"Москва","country_code":"RU"}]"""));
+        });
+        (await service.CalculateAsync("Москва", 1, TestContext.Current.CancellationToken)).Should().BeEmpty();
+        (await service.GetPickupPointsAsync("Москва", TestContext.Current.CancellationToken)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task SelectedCity_UsesExactCodeForQuoteAndPoints()
+    {
+        var service = Create(async r =>
+        {
+            if (r.RequestUri!.AbsolutePath.EndsWith("cities"))
+            {
+                r.RequestUri.Query.Should().Contain("code=1913777&country_codes=RU");
+                return Json("""[{"code":1913777,"city":"Москва","country_code":"RU"}]""");
+            }
+            if (r.RequestUri.AbsolutePath.EndsWith("deliverypoints"))
+            {
+                r.RequestUri.Query.Should().Contain("city_code=1913777");
+                return Json("""[{"code":"P1","type":"PVZ","is_handout":true,"location":{"country_code":"RU","city_code":1913777}},{"code":"WRONG","type":"PVZ","is_handout":true,"location":{"country_code":"RU","city_code":44}}]""");
+            }
+            using var body = JsonDocument.Parse(await r.Content!.ReadAsStringAsync(TestContext.Current.CancellationToken));
+            body.RootElement.GetProperty("to_location").GetProperty("code").GetInt32().Should().Be(1913777);
+            return Json("""{"tariff_codes":[{"tariff_code":136,"delivery_mode":4,"delivery_sum":200}]}""");
+        });
+        (await service.CalculateAsync(1913777, TestContext.Current.CancellationToken)).Should().ContainSingle().Which.CityCode.Should().Be(1913777);
+        (await service.GetPickupPointsAsync(1913777, TestContext.Current.CancellationToken)).Should().ContainSingle().Which.Code.Should().Be("P1");
+    }
+
+    [Theory]
+    [InlineData("KZ", 44)]
+    [InlineData("RU", 45)]
+    public async Task SelectedCity_RejectsForeignOrMismatchedProviderResult(string country, int code)
+    {
+        var service = Create(r =>
+        {
+            r.RequestUri!.AbsolutePath.Should().EndWith("cities");
+            return Task.FromResult(Json(JsonSerializer.Serialize(new[] { new { code, city = "Москва", country_code = country } })));
+        });
+        (await service.CalculateAsync(44, TestContext.Current.CancellationToken)).Should().BeEmpty();
+        (await service.GetPickupPointsAsync(44, TestContext.Current.CancellationToken)).Should().BeEmpty();
+        (await service.ValidateAsync(new CdekSelectionDto { CityCode = 44, DeliveryMode = 3, TariffCode = 137, Address = "Улица, 1" }, 200, TestContext.Current.CancellationToken)).IsSuccess.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task Calculate_OnlyWarehouseModes_UsesFixedWholeParcelAndMoscow()
     {
         string? request = null;
@@ -121,6 +195,66 @@ public sealed class CdekServiceTests
         var result = await service.ValidateAsync(new CdekSelectionDto { CityCode = 44, DeliveryMode = 3, TariffCode = 137, Address = new string('а', 250) }, 200);
         result.IsSuccess.Should().BeFalse();
         result.Error.Should().Contain("255");
+    }
+
+    [Fact]
+    public async Task Submit_BadRequestWithoutEntityRejectsAndRetainsOnlySafeErrorCodes()
+    {
+        var service = Create(_ => Task.FromResult(Json("""
+            {"errors":[{"code":"v2_field_is_empty","message":"private@example.com"},
+                       {"code":"private@example.com"},{"code":"v2_phone_79000000000"}],
+             "requests":[{"type":"CREATE","state":"INVALID","errors":[
+               {"code":"error_validate_sender_name","message":"Private customer name"},
+               {"code":"v2_field_is_empty"}]}]}
+            """, HttpStatusCode.BadRequest)));
+
+        var result = await service.SubmitAsync("{}");
+
+        result.State.Should().Be(CdekShipmentState.Rejected);
+        result.Error.Should().Be("СДЭК HTTP 400; коды: v2_field_is_empty, error_validate_sender_name; регистрация отклонена.");
+        result.Diagnostic!.Summary.Should().Be("СДЭК HTTP 400; коды: v2_field_is_empty, error_validate_sender_name");
+        result.Uuid.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("{}", CdekShipmentState.Rejected)]
+    [InlineData("{\"entity\":null}", CdekShipmentState.Rejected)]
+    [InlineData("{\"entity\":{}}", CdekShipmentState.Unknown)]
+    [InlineData("{\"entity\":{\"uuid\":\"id\"}}", CdekShipmentState.Unknown)]
+    [InlineData("not json", CdekShipmentState.Unknown)]
+    [InlineData("[]", CdekShipmentState.Unknown)]
+    public async Task Submit_BadRequestPreservesAmbiguityWhenEntityExistsOrResponseIsMalformed(string body, CdekShipmentState expected)
+    {
+        var requests = 0;
+        var service = Create(_ => { requests++; return Task.FromResult(Json(body, HttpStatusCode.BadRequest)); });
+
+        var result = await service.SubmitAsync("{}");
+
+        result.State.Should().Be(expected);
+        requests.Should().Be(1);
+        if (body.Contains("\"uuid\"")) result.Uuid.Should().Be("id");
+    }
+
+    [Fact]
+    public async Task Submit_NetworkFailureRemainsUnknownWithoutRetryOrExceptionDetails()
+    {
+        var requests = 0;
+        var service = Create(_ => { requests++; throw new HttpRequestException("private@example.com"); });
+
+        var result = await service.SubmitAsync("{}");
+
+        result.State.Should().Be(CdekShipmentState.Unknown);
+        result.Error.Should().NotContain("private@example.com");
+        requests.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Submit_ServerFailureRemainsUnknownWithoutExposingBody()
+    {
+        var service = Create(_ => Task.FromResult(Json("private@example.com", HttpStatusCode.InternalServerError)));
+        var result = await service.SubmitAsync("{}");
+        result.State.Should().Be(CdekShipmentState.Unknown);
+        result.Error.Should().Contain("HTTP 500").And.NotContain("private@example.com");
     }
 
     [Fact]

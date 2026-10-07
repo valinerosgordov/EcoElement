@@ -184,7 +184,7 @@ app.MapWhen(
         && string.Equals(ctx.Request.Query["yookassa"], "callback", StringComparison.Ordinal),
     branch => branch.Run(async ctx =>
     {
-        (await PaymentEndpoints.HandleNotificationAsync(ctx)).ExecuteAsync(ctx);
+        await (await PaymentEndpoints.HandleNotificationAsync(ctx)).ExecuteAsync(ctx);
     }));
 // Files and video range requests must not consume API quotas or a 30-second API timeout.
 app.UseRequestTimeouts();
@@ -204,6 +204,7 @@ app.MapDocumentEndpoints();
 app.MapDeliveryEndpoints();
 app.MapSiteTextEndpoints();
 app.MapCheckoutOptionsEndpoints();
+app.MapEmailSettingsEndpoints();
 app.MapBonusEndpoints();
 app.MapBlogEndpoints();
 app.MapAdminBlogEndpoints();

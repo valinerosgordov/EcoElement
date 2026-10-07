@@ -17,7 +17,7 @@ public sealed class PaymentRetryTests
     private readonly IProductRepository products = Substitute.For<IProductRepository>();
     private readonly IPaymentGateway gateway = Substitute.For<IPaymentGateway>();
     private readonly IUnitOfWork transactions = Substitute.For<IUnitOfWork>();
-    private PaymentService CreateService() => new(orders, payments, products, gateway, transactions, Substitute.For<ILogger<PaymentService>>());
+    private PaymentService CreateService() => new(orders, payments, products, gateway, transactions, Substitute.For<ILogger<PaymentService>>(), new BonusService(Substitute.For<IBonusRepository>(), Substitute.For<IUserRepository>()));
     private readonly Order order = new() { Id = 1, TotalAmount = 350m, Items = [new OrderItem { ProductId = 1, Quantity = 1, UnitPrice = 350m }] };
     private static GatewayPayment Remote(PaymentStatus status) => new() { Id = "payment-1", Status = status, Amount = 350m, MetadataOrderId = 1, ConfirmationUrl = "https://yoomoney.ru/checkout/test" };
 
@@ -47,6 +47,17 @@ public sealed class PaymentRetryTests
             payment.Status.Should().Be(PaymentStatus.Succeeded);
             order.Status.Should().Be(OrderStatus.Confirmed);
         }
+    }
+
+    [Fact]
+    public async Task CancelledBeforeReservation_DoesNotCreatePayment()
+    {
+        orders.When(repo => repo.ReloadAsync(order, Arg.Any<CancellationToken>()))
+            .Do(_ => order.Status = OrderStatus.Cancelled);
+        var result = await CreateService().InitiateAsync(1, TestContext.Current.CancellationToken);
+        result.IsSuccess.Should().BeFalse();
+        await payments.DidNotReceive().GetOrAddAttemptAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
+        await gateway.DidNotReceive().CreatePaymentAsync(Arg.Any<GatewayPaymentRequest>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]

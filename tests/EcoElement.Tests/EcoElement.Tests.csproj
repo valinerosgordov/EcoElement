@@ -5,9 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
-    <!-- Run tests in-process via Microsoft Testing Platform: the vstest testhost IPC
-         channel is broken on the current dev machine (SocketException 10049 on the
-         vstest↔testhost handshake) — MTP executes the same xUnit tests without sockets. -->
+    <!-- Run xUnit tests in-process with Microsoft Testing Platform. -->
     <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
     <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
     <OutputType>Exe</OutputType>

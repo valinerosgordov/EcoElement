@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, beforeEach, test } from 'node:test';
-import { api, ApiError } from '../src/services/api.ts';
+import { api, ApiError, AuthStorageError } from '../src/services/api.ts';
 import type { AuthResponse, User } from '../src/types/index.ts';
 
 const previousStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
@@ -48,6 +48,28 @@ function assertSignedOut(): void {
   assert.equal(useAuthStore.getState().isAuthenticated, false);
   assert.equal(useAuthStore.getState().user, null);
 }
+
+test('blocked browser storage leaves a usable guest session and reports login failure clearly', async (t) => {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')!;
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true, get: () => { throw new Error('SecurityError'); },
+  });
+  t.after(() => Object.defineProperty(globalThis, 'localStorage', descriptor));
+  const requests: string[] = [];
+  t.mock.method(globalThis, 'fetch', async (url: string) => {
+    requests.push(url);
+    return Response.json(url === '/api/auth/login' ? refreshedAuth : []);
+  });
+  await useAuthStore.getState().loadUser();
+  assert.equal(useAuthStore.getState().isLoading, false);
+  assert.equal(useAuthStore.getState().isAuthenticated, false);
+  await api.delivery.getCdekCities('Москва');
+  assert.deepEqual(requests, [`/api/delivery/cities/cdek?city=${encodeURIComponent('Москва')}`]);
+  await assert.rejects(useAuthStore.getState().login({ email: user.email, password: 'test-password' }),
+    (error: unknown) => error instanceof AuthStorageError && /Разрешите хранение данных сайта/.test(error.message));
+  assert.equal(useAuthStore.getState().isAuthenticated, false);
+  assert.doesNotThrow(() => useAuthStore.getState().logout());
+});
 
 function assertSessionPreserved(): void {
   assert.equal(localStorage.getItem('accessToken'), 'old-access');

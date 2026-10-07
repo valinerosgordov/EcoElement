@@ -42,6 +42,9 @@ public sealed class PaymentAccessTests
         builder.Services.AddSingleton(Substitute.For<IPaymentGateway>());
         builder.Services.AddSingleton(Substitute.For<IUnitOfWork>());
         builder.Services.AddScoped<PaymentService>();
+        builder.Services.AddScoped<BonusService>();
+        builder.Services.AddSingleton(Substitute.For<IBonusRepository>());
+        builder.Services.AddSingleton(Substitute.For<IUserRepository>());
         builder.Services.AddScoped<OrderPaymentAccess>();
         builder.Services.AddRateLimiter(options => options.AddFixedWindowLimiter("public-write", limiter =>
         {

@@ -3,6 +3,7 @@ using EcoElement.Application.Services;
 using EcoElement.Domain.Interfaces;
 using EcoElement.Infrastructure.Auth;
 using EcoElement.Infrastructure.Delivery;
+using EcoElement.Infrastructure.Email;
 using EcoElement.Infrastructure.Parsing;
 using EcoElement.Infrastructure.Payments;
 using EcoElement.Infrastructure.Persistence;
@@ -58,6 +59,11 @@ public static class InfrastructureExtensions
         services.AddScoped<ICdekShipmentGateway>(sp => sp.GetRequiredService<CdekService>());
         services.AddScoped<CdekShipmentDispatcher>();
         services.AddHostedService<CdekShipmentWorker>();
+        services.AddOptions<SmtpOptions>().BindConfiguration(SmtpOptions.SectionName);
+        services.AddScoped<EmailSettingsService>();
+        services.AddScoped<IOrderEmailSender, SmtpOrderEmailSender>();
+        services.AddScoped<OrderEmailDispatcher>();
+        services.AddHostedService<OrderEmailWorker>();
         services.AddHttpClient<BoxberryService>(ShortTimeout);
         services.AddHttpClient<YandexDeliveryService>(ShortTimeout);
         // Online payments: the gateway stays unauthenticated-safe — PaymentService checks

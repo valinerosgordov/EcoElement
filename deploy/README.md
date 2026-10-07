@@ -1,13 +1,13 @@
 # deploy/ — operations for the production host
 
-Server layout (shared host, `109.68.213.159`): app `/opt/eco/app` (a
+Production host: `129.101.113.21`, Ubuntu 26.04. App `/opt/eco/app` (a
 `dotnet publish` output — it does **not** contain this folder), database
 `/opt/eco/data/ecoelement.db`, service `eco-api.service` (Kestrel on
 `127.0.0.1:5050`), nginx in front. Scripts accept `ECO_*` overrides if the
 layout differs.
 
-Public URL: `https://eco-element10.ru`. The legacy IP endpoint is
-`http://109.68.213.159:8080`. The service environment sets
+Public URL: `https://eco-element10.ru`; nginx terminates HTTPS and forwards
+requests to the loopback listener. The service environment sets
 `ConnectionStrings__Default` to the database above; this overrides the
 connection string or fallback in `appsettings.json`.
 
@@ -21,7 +21,7 @@ outside the publish dir, so a redeploy does not wipe them. Once, and again
 after any change under `deploy/`:
 
 ```bash
-scp -i ~/.ssh/konda_deploy -r deploy root@109.68.213.159:/opt/eco/
+scp -r deploy "${ECO_HOST:?Set ECO_HOST to SSH user@host}:/opt/eco/"
 ```
 
 ## backup/ — nightly SQLite + uploads backup
@@ -32,15 +32,18 @@ scp -i ~/.ssh/konda_deploy -r deploy root@109.68.213.159:/opt/eco/
 | `eco-backup.service` / `.timer` | server | systemd oneshot at 03:30 daily (`Persistent=true`) |
 | `install.sh` | server | Installs the three above as `eco-backup`, auto-detects paths, runs the first backup immediately |
 | `restore.sh` | server | `eco-restore <archive.db.gz> [--uploads <archive.tar.gz>]` — verifies both archives, stops API, keeps a gzip safety copy in the backup dir, swaps, starts, polls `/health`; restarts the API if any step fails |
-| `pull.sh` | workstation | Copies the latest archives to `C:\tmp\eco-backups\<date>\` and verifies them — the off-site copy |
+| `pull.sh` | workstation | Copies the latest archives to `$HOME/eco-backups/<date>/` (or `LOCAL_ROOT`) and verifies them — the off-site copy |
 
 Install once (after step 0):
 
 ```bash
-ssh -i ~/.ssh/konda_deploy root@109.68.213.159 'bash /opt/eco/deploy/backup/install.sh'
+ssh "${ECO_HOST:?Set ECO_HOST to SSH user@host}" 'sudo bash /opt/eco/deploy/backup/install.sh'
 ```
 
-Then weekly (or before any risky change): `bash deploy/backup/pull.sh`.
+Then weekly (or before any risky change): `ECO_HOST=backup@your-server bash deploy/backup/pull.sh`.
+Use an account allowed to read the backup archives. SSH uses its normal agent/config;
+set `ECO_SSH_KEY` to an explicit private-key path if needed, and `LOCAL_ROOT` to
+change the local backup directory. Keep private keys outside the repository.
 
 Restore, e.g. after a bad edit in the admin panel:
 
@@ -69,14 +72,25 @@ continue if another enabled vhost proxies to Kestrel without setting
 sets `Proxy:Enabled=true` and adds `https://<domain>` to
 `Cors:AllowedOrigins` in the server's `appsettings.json`, restarts the API
 and polls `/health` over https. Re-runs leave the certbot-managed site file
-alone. The old `http://<ip>:8080` site keeps working until removed by hand —
-remove it once the client has switched, so there is one entry point.
+alone. After a server migration, verify the public DNS records and remove
+obsolete virtual hosts. Keep the application listener on loopback.
 
 ## CI (`.github/workflows/deploy.yml`)
 
 Runs on pushes to `main` or manual dispatch. GitHub builds and tests the
 backend, builds the SPA, and uploads `api.tgz` / `wwwroot.tgz` to
 `/opt/eco/incoming`. Deployments are queued to avoid overlapping swaps.
+
+Set repository variables `DEPLOY_HOST` and `DEPLOY_USER`, and the secret
+`SSH_PRIVATE_KEY`, for the intended server. The deploy job is skipped unless
+both variables are set, so a fresh repository does not deploy automatically.
+Only one repository should deploy to a given server: queues do not coordinate
+deployments across repositories. See [rollback instructions](../ops/ROLLBACK.md).
+
+For this production installation, `DEPLOY_HOST` must be `129.101.113.21`.
+Use the provisioned deployment account for `DEPLOY_USER`; root access used
+for initial server setup does not define the CI account. Disable deployment
+from the previous repository before enabling it in the customer's repository.
 
 The server creates a database backup, prepares `/opt/eco/app.new`, preserves
 production `appsettings.json` and existing `wwwroot` content, overlays the
@@ -161,7 +175,8 @@ check its files against the manifest before switching the site.
 For local playback, start the API with the absolute path to the local copy:
 
 ```powershell
-dotnet run --project src/EcoElement.Api -- --Media:Path=C:/SideProjects/WebDevelopment/EcoElement/.media
+$mediaPath = Join-Path (Get-Location) '.media'
+dotnet run --project src/EcoElement.Api -- "--Media:Path=$mediaPath"
 ```
 
 Vite proxies `/media` to the API, just like `/api`. In a co-hosted build the

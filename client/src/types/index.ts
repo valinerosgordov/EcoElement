@@ -205,6 +205,7 @@ export interface Order {
 }
 
 export interface CreateOrderData {
+  expectedTotalAmount?: number;
   recipientName?: string;
   shippingAddress: string;
   phone: string;
@@ -222,6 +223,7 @@ export interface CreateOrderData {
 }
 
 export interface CreateGuestOrderData {
+  expectedTotalAmount?: number;
   name: string;
   phone: string;
   email?: string;
@@ -310,6 +312,13 @@ export interface OrderDelivery extends CdekSelection {
   status: string;
   trackingNumber?: string | null;
   error?: string | null;
+}
+
+export interface CdekCity {
+  code: number;
+  city: string;
+  region: string | null;
+  subRegion: string | null;
 }
 
 export interface DeliveryOption {

@@ -2,21 +2,22 @@
 # EcoElement — pull the latest server backup to this machine (off-site copy).
 # Run from Git Bash on the operator's workstation:
 #
-#   bash deploy/backup/pull.sh                # -> C:/tmp/eco-backups/<date>/
-#   ECO_HOST=root@1.2.3.4 bash deploy/backup/pull.sh
+#   ECO_HOST=backup@your-server bash deploy/backup/pull.sh
+#   ECO_HOST=backup@your-server ECO_SSH_KEY=/path/to/key LOCAL_ROOT=/path/to/backups bash deploy/backup/pull.sh
 #
 # The server keeps 30 days locally; this keeps a copy that survives the server.
 set -euo pipefail
 
-ECO_HOST="${ECO_HOST:-root@109.68.213.159}"
-ECO_SSH_KEY="${ECO_SSH_KEY:-$HOME/.ssh/konda_deploy}"
+: "${ECO_HOST:?Set ECO_HOST to the SSH user@host of the backup server}"
+ECO_SSH_KEY="${ECO_SSH_KEY:-}"
 ECO_BACKUP_DIR="${ECO_BACKUP_DIR:-/opt/eco/backups}"
-LOCAL_ROOT="${LOCAL_ROOT:-/c/tmp/eco-backups}"
+LOCAL_ROOT="${LOCAL_ROOT:-$HOME/eco-backups}"
 
 dest="$LOCAL_ROOT/$(date +%Y%m%d)"
 mkdir -p "$dest"
 
-ssh_opts=(-i "$ECO_SSH_KEY" -o BatchMode=yes -o ConnectTimeout=15)
+ssh_opts=(-o BatchMode=yes -o ConnectTimeout=15)
+[[ -z "$ECO_SSH_KEY" ]] || ssh_opts+=(-i "$ECO_SSH_KEY")
 
 # Resolve the symlinks server-side so the local copy carries the real dated names.
 # readlink -e prints nothing when the target is missing (-f would still print the

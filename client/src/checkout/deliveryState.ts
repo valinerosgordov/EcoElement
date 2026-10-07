@@ -1,4 +1,4 @@
-import type { CdekSelection, DeliveryOption, DeliveryPoint } from '../types';
+import type { CdekCity, CdekSelection, DeliveryOption, DeliveryPoint } from '../types';
 
 export type DeliveryMethod = 'cdek' | 'yandex' | 'dalli';
 
@@ -8,8 +8,12 @@ export const PROVIDER_BY_METHOD: Record<DeliveryMethod, string> = {
   dalli: 'Dalli',
 };
 
-interface DeliveryState {
+export interface DeliveryState {
   city: string;
+  cities: CdekCity[];
+  selectedCity: CdekCity | null;
+  searchingCities: boolean;
+  citySearchError: boolean;
   method: DeliveryMethod;
   requestId: number;
   options: DeliveryOption[];
@@ -20,8 +24,10 @@ interface DeliveryState {
   error: boolean;
 }
 
-type DeliveryAction =
+export type DeliveryAction =
   | { type: 'cityChanged'; city: string }
+  | { type: 'citiesLoaded'; requestId: number; cities: CdekCity[]; error?: boolean }
+  | { type: 'citySelected'; city: CdekCity }
   | { type: 'methodChanged'; method: DeliveryMethod }
   | { type: 'loaded'; requestId: number; options: DeliveryOption[]; pickupPoints: DeliveryPoint[] }
   | { type: 'optionSelected'; option: DeliveryOption }
@@ -29,6 +35,10 @@ type DeliveryAction =
 
 export const initialDeliveryState: DeliveryState = {
   city: '',
+  cities: [],
+  selectedCity: null,
+  searchingCities: false,
+  citySearchError: false,
   method: 'cdek',
   requestId: 0,
   options: [],
@@ -52,7 +62,17 @@ export function deliveryReducer(state: DeliveryState, action: DeliveryAction): D
         method: state.method,
         requestId: state.requestId + 1,
         loading: action.city.trim().length >= 2,
+        searchingCities: action.city.trim().length >= 2,
       };
+    case 'citiesLoaded':
+      if (action.requestId !== state.requestId || state.selectedCity) return state;
+      return { ...state, cities: action.cities, searchingCities: false, citySearchError: !!action.error,
+        loading: state.method === 'cdek' ? false : state.loading };
+    case 'citySelected':
+      if (!state.cities.includes(action.city) || !Number.isInteger(action.city.code) || action.city.code <= 0) return state;
+      return { ...state, city: action.city.city, selectedCity: action.city, cities: [],
+        options: [], pickupPoints: [], selectedOption: null, selectedPoint: null,
+        requestId: state.requestId + 1, searchingCities: false, citySearchError: false, loading: true, error: false };
     case 'methodChanged':
       return {
         ...state,
@@ -60,18 +80,21 @@ export function deliveryReducer(state: DeliveryState, action: DeliveryAction): D
         selectedOption: pickOption(state.options, action.method),
         selectedPoint: null,
       };
-    case 'loaded':
+    case 'loaded': {
       // Ignore an obsolete response even if the user has returned to the same city.
       if (action.requestId !== state.requestId) return state;
+      const options = action.options.filter(option => option.provider !== 'СДЭК'
+        || (state.selectedCity !== null && option.cityCode === state.selectedCity.code));
       return {
         ...state,
-        options: action.options,
+        options,
         pickupPoints: action.pickupPoints,
-        selectedOption: pickOption(action.options, state.method),
+        selectedOption: pickOption(options, state.method),
         selectedPoint: null,
         loading: false,
-        error: action.options.length === 0,
+        error: options.length === 0,
       };
+    }
     case 'optionSelected':
       if (state.loading || !isValidOption(action.option) || !state.options.includes(action.option)
         || action.option.provider !== PROVIDER_BY_METHOD[state.method]) return state;

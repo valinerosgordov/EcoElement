@@ -9,10 +9,12 @@ public static class DeliveryEndpoints
     {
         var group = app.MapGroup("/api/delivery").WithTags("Delivery").RequireRateLimiting("delivery");
 
-        group.MapGet("/calculate", async (string city, decimal? weight, CdekService cdek, YandexDeliveryService yandex, DalliService dalli, ILoggerFactory loggerFactory, CancellationToken ct) =>
+        group.MapGet("/calculate", async (string? city, int? cityCode, decimal? weight, CdekService cdek, YandexDeliveryService yandex, DalliService dalli, ILoggerFactory loggerFactory, CancellationToken ct) =>
         {
-            if (string.IsNullOrWhiteSpace(city))
+            if (string.IsNullOrWhiteSpace(city) && cityCode is null)
                 return Results.BadRequest(new { error = "Не указан город доставки" });
+            if (cityCode is <= 0)
+                return Results.BadRequest(new { error = "Некорректный код города доставки" });
 
             var w = weight ?? 500;
             var logger = loggerFactory.CreateLogger("Delivery");
@@ -36,17 +38,27 @@ public static class DeliveryEndpoints
             }
 
             var results = await Task.WhenAll(
-                SafeCalculateAsync("CDEK", t => cdek.CalculateAsync(city, w / 1000, t)),
-                SafeCalculateAsync("Yandex", t => yandex.CalculateAsync(city, w / 1000, t)),
-                SafeCalculateAsync("Dalli", t => dalli.CalculateAsync(city, w / 1000, t)));
+                SafeCalculateAsync("CDEK", t => cityCode is int code ? cdek.CalculateAsync(code, t) : cdek.CalculateAsync(city!, w / 1000, t)),
+                SafeCalculateAsync("Yandex", t => string.IsNullOrWhiteSpace(city) ? Task.FromResult(new List<DeliveryOptionDto>()) : yandex.CalculateAsync(city, w / 1000, t)),
+                SafeCalculateAsync("Dalli", t => string.IsNullOrWhiteSpace(city) ? Task.FromResult(new List<DeliveryOptionDto>()) : dalli.CalculateAsync(city, w / 1000, t)));
 
             var options = results.SelectMany(r => r).ToList();
             return Results.Ok(options);
         });
 
-        group.MapGet("/points/cdek", async (string city, CdekService cdek, CancellationToken ct) =>
+        group.MapGet("/cities/cdek", async (string? city, CdekService cdek, CancellationToken ct) =>
         {
-            var points = await cdek.GetPickupPointsAsync(city, ct);
+            var cities = await cdek.SearchCitiesAsync(city ?? "", ct);
+            return Results.Ok(cities);
+        });
+
+        group.MapGet("/points/cdek", async (string? city, int? cityCode, CdekService cdek, CancellationToken ct) =>
+        {
+            if (cityCode is <= 0)
+                return Results.BadRequest(new { error = "Некорректный код города доставки" });
+            var points = cityCode is int code
+                ? await cdek.GetPickupPointsAsync(code, ct)
+                : await cdek.GetPickupPointsAsync(city ?? "", ct);
             return Results.Ok(points);
         });
 

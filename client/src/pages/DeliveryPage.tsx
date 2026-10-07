@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { AnimatedReveal } from '../components/shared/AnimatedReveal';
-import { api } from '../services/api';
-import type { DeliveryOption, DeliveryPoint } from '../types';
+import { useDelivery } from '../checkout/useDelivery';
+import { CdekCityInput } from '../components/ui/CdekCityInput';
 import { SealBadge } from '../components/ui/SealBadge';
 
 const faq = [
@@ -19,32 +19,11 @@ const methods = [
   { title: 'Dalli', desc: 'Курьерская доставка по Москве, СПб, Московской и Ленинградской областям.', price: 'от 370 ₽' },
 ];
 
-const payments = [
-  { title: 'Онлайн-оплата', desc: 'Банковской картой или через СБП на защищённой странице ЮKassa. После оформления заказа вы перейдёте к оплате; подтверждение появится на сайте.' },
-  { title: 'После подтверждения заказа', desc: 'Если выбрали этот способ при оформлении, менеджер свяжется с вами, уточнит доставку и пришлёт реквизиты для оплаты.' },
-  { title: 'По счёту', desc: 'Для юридических лиц — выставляем счёт, оплата безналичным переводом.' },
-];
-
 export function DeliveryPage() {
   const [openFaq, setOpenFaq] = useState<number | null>(null);
-  const [city, setCity] = useState('');
-  const [options, setOptions] = useState<DeliveryOption[]>([]);
-  const [points, setPoints] = useState<DeliveryPoint[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [searched, setSearched] = useState(false);
-
-  const handleCalc = async () => {
-    if (!city.trim()) return;
-    setLoading(true);
-    setSearched(true);
-    const [optsRes, cdekRes] = await Promise.allSettled([
-      api.delivery.calculate(city),
-      api.delivery.getCdekPoints(city),
-    ]);
-    setOptions(optsRes.status === 'fulfilled' ? optsRes.value : []);
-    setPoints(cdekRes.status === 'fulfilled' ? cdekRes.value : []);
-    setLoading(false);
-  };
+  const [delivery, dispatchDelivery] = useDelivery();
+  const { city, options, pickupPoints: points, loading, selectedCity } = delivery;
+  const searched = selectedCity !== null;
 
   const inputCls = "field-m field-m-light";
 
@@ -85,15 +64,10 @@ export function DeliveryPage() {
                   Рассчитать стоимость доставки
                 </h2>
                 <div className="mt-8 flex flex-col gap-3 max-w-[420px]">
-                  <input
-                    type="text" value={city} onChange={(e) => setCity(e.target.value)}
-                    placeholder="Введите город"
-                    onKeyDown={(e) => e.key === 'Enter' && handleCalc()}
-                    className={inputCls}
-                  />
-                  <button type="button" onClick={handleCalc} disabled={loading} className="btn-m btn-m-primary w-full disabled:opacity-60">
-                    {loading ? 'Расчёт…' : 'Рассчитать'}
-                  </button>
+                  <div className="bg-white text-charcoal rounded-xl p-3">
+                    <CdekCityInput delivery={delivery} dispatch={dispatchDelivery} className={inputCls} />
+                  </div>
+                  {searched && loading && <p role="status">Расчёт стоимости…</p>}
                 </div>
 
               {searched && !loading && options.length > 0 && (
@@ -147,14 +121,10 @@ export function DeliveryPage() {
       <section className="mt-14 lg:mt-24">
         <div className="shell">
           <span className="chip chip-ink">Оплата</span>
-          <h2 className="mt-4 lg:mt-6 m-0" style={{ fontSize: 'clamp(30px, 3.2vw, 48px)' }}>Способы оплаты</h2>
-          <div className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-6">
-            {payments.map((m) => (
-              <div key={m.title} className="card-m p-6 h-full">
-                <h3 className="t-h4 m-0">{m.title}</h3>
-                <p className="t-body text-muted mt-3 m-0">{m.desc}</p>
-              </div>
-            ))}
+          <h2 className="mt-4 lg:mt-6 m-0" style={{ fontSize: 'clamp(30px, 3.2vw, 48px)' }}>Оплата заказа</h2>
+          <div className="mt-10 card-m p-6">
+            <h3 className="t-h4 m-0">Онлайн-оплата</h3>
+            <p className="t-body text-muted mt-3 m-0">Товары и доставка оплачиваются вместе на защищённой странице ЮKassa. Доступные способы оплаты показаны на этой странице. После оплаты подтверждение появится на сайте.</p>
           </div>
         </div>
       </section>

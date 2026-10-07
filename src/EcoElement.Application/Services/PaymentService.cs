@@ -16,7 +16,8 @@ public sealed class PaymentService(
     IProductRepository productRepository,
     IPaymentGateway gateway,
     IUnitOfWork unitOfWork,
-    ILogger<PaymentService> logger)
+    ILogger<PaymentService> logger,
+    BonusService bonusService)
 {
     private const string NotConfiguredError =
         "Онлайн-оплата временно недоступна. Выберите оплату после подтверждения заказа — менеджер свяжется с вами.";
@@ -84,14 +85,26 @@ public sealed class PaymentService(
                 CustomerPhone: order.Phone,
                 ReceiptLines: receiptLines,
                 IdempotenceKey: key);
-        var attempt = await paymentRepository.GetOrAddAttemptAsync(new Payment
+        Payment? reservedAttempt = null;
+        var reservation = await unitOfWork.ExecuteInTransactionAsync(async token =>
         {
-            OrderId = orderId,
-            GatewayPaymentId = $"attempt:{key[..32]}",
-            IdempotenceKey = key,
-            RequestJson = JsonSerializer.Serialize(request),
-            Amount = order.TotalAmount,
+            // Serialize reservation with cancellation, which returns reserved bonuses.
+            await orderRepository.ReloadAsync(order, token);
+            if (order.Status != OrderStatus.Pending)
+                return Result<bool>.Failure("Заказ уже обработан — онлайн-оплата больше не требуется");
+            reservedAttempt = await paymentRepository.GetOrAddAttemptAsync(new Payment
+            {
+                OrderId = orderId,
+                GatewayPaymentId = $"attempt:{key[..32]}",
+                IdempotenceKey = key,
+                RequestJson = JsonSerializer.Serialize(request),
+                Amount = order.TotalAmount,
+            }, token);
+            return Result<bool>.Success(true);
         }, ct);
+        if (!reservation.IsSuccess)
+            return Result<PaymentInitiationDto>.Failure(reservation.Error!);
+        var attempt = reservedAttempt!;
 
         // A concurrent initiation may already have completed the same reserved attempt.
         if (!attempt.GatewayPaymentId.StartsWith("attempt:", StringComparison.Ordinal))
@@ -292,30 +305,45 @@ public sealed class PaymentService(
             var now = DateTime.UtcNow;
             var applied = await unitOfWork.ExecuteInTransactionAsync(async token =>
             {
+                await paymentRepository.ReloadAsync(payment, token);
+                await orderRepository.ReloadAsync(order, token);
+                if (payment.Status == PaymentStatus.Succeeded) return Result<bool>.Success(true);
                 payment.Status = PaymentStatus.Succeeded;
                 payment.PaidAt = now;
                 payment.UpdatedAt = now;
                 await paymentRepository.UpdateAsync(payment, token);
+
+                if (order.UserId is int userId && order.Status != OrderStatus.Cancelled)
+                {
+                    var goodsPaid = Math.Max(0, order.TotalAmount - order.DeliveryCost);
+                    await bonusService.EarnAsync(userId, order.Id, goodsPaid, token);
+                    order.BonusEarned = Math.Round(goodsPaid * BonusService.EarnRate, 2);
+                }
 
                 if (order.Status == OrderStatus.Pending)
                 {
                     // Paid online: no manager-confirmation round needed.
                     order.Status = OrderStatus.Confirmed;
                     order.UpdatedAt = now;
-                    await orderRepository.UpdateAsync(order, token);
                 }
+                await orderRepository.UpdateAsync(order, token);
 
                 return Result<bool>.Success(true);
             }, ct);
             return applied.IsSuccess;
         }
 
-        if (remote.Status != payment.Status)
+        var synced = await unitOfWork.ExecuteInTransactionAsync(async token =>
         {
-            payment.Status = remote.Status;
-            payment.UpdatedAt = DateTime.UtcNow;
-            await paymentRepository.UpdateAsync(payment, ct);
-        }
-        return true;
+            await paymentRepository.ReloadAsync(payment, token);
+            if (payment.Status != PaymentStatus.Succeeded && remote.Status != payment.Status)
+            {
+                payment.Status = remote.Status;
+                payment.UpdatedAt = DateTime.UtcNow;
+                await paymentRepository.UpdateAsync(payment, token);
+            }
+            return Result<bool>.Success(true);
+        }, ct);
+        return synced.IsSuccess;
     }
 }

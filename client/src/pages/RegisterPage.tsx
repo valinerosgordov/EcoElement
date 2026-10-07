@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../store/useAuthStore';
 import { SealBadge } from '../components/ui/SealBadge';
+import { AuthStorageError } from '../services/api';
 
 const inputCls =
   'w-full rounded-xl border border-white/25 bg-white/15 px-4 py-3.5 text-[15px] text-white placeholder:text-white/60 outline-none transition-colors focus:border-white/60 focus:bg-white/20';
@@ -40,8 +41,10 @@ export function RegisterPage() {
     try {
       await register(form);
       navigate('/cabinet');
-    } catch {
-      setError('Ошибка регистрации. Возможно, email уже занят.');
+    } catch (error) {
+      setError(error instanceof AuthStorageError
+        ? 'Аккаунт создан, но браузер не разрешает сохранить вход. Разрешите хранение данных сайта и войдите в аккаунт.'
+        : 'Ошибка регистрации. Возможно, email уже занят.');
     } finally {
       setLoading(false);
     }

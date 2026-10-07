@@ -1,5 +1,13 @@
 namespace EcoElement.Application.DTOs;
 
+public sealed record CdekCityDto
+{
+    public required int Code { get; init; }
+    public required string City { get; init; }
+    public string? Region { get; init; }
+    public string? SubRegion { get; init; }
+}
+
 public sealed record DeliveryPointDto
 {
     public required string Code { get; init; }

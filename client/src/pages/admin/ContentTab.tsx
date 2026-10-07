@@ -1,3 +1,4 @@
+import { AutoResizeTextarea } from '../../components/AutoResizeTextarea';
 import { useMemo, useState } from 'react';
 import { api } from '../../services/api';
 import { TEXT_REGISTRY, TEXT_SECTIONS, type TextEntry } from '../../content/textRegistry';
@@ -166,7 +167,7 @@ export function ContentTab({
                         </div>
 
                         {entry.multiline ? (
-                          <textarea
+                          <AutoResizeTextarea
                             id={`text-${entry.key}`}
                             value={value}
                             rows={3}

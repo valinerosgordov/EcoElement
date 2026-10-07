@@ -95,6 +95,8 @@ public sealed class CdekShipmentDispatcher(AppDbContext db, ICdekShipmentGateway
             : result.State is CdekShipmentState.Unknown or CdekShipmentState.NotFound
                 ? "Результат отправки пока не подтверждён. Выполняется поиск отправления в СДЭК."
                 : null;
+        if (!created && result.Diagnostic is { } diagnostic)
+            error = diagnostic.Summary + (error is null ? "." : ". " + error);
         var now = DateTime.UtcNow;
         DateTime? next = created || attention ? null : now.AddSeconds(Math.Min(3600, 30 * Math.Pow(2, Math.Min(delivery.Attempts - 1, 7))));
         var uuid = result.Uuid ?? delivery.Uuid;

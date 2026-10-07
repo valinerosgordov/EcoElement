@@ -12,8 +12,6 @@ interface AudienceItem {
   /** Совпадает с AudienceKeys на бэкенде — по нему подтягиваются товары. */
   key: string;
   Icon: LucideIcon;
-  label: string;
-  description: string;
   /** На мобиле карточка занимает обе колонки (в mobile-фрейме ряды чередуются 2 + широкая). */
   mobileWide?: boolean;
   /** Порядок в мобильной раскладке макета; на lg+ порядок берётся из DOM. */
@@ -21,12 +19,12 @@ interface AudienceItem {
 }
 
 const audiences: AudienceItem[] = [
-  { key: 'families',  Icon: Users,      label: 'Семьи',             description: 'Безопасно для всех возрастов',    mobileOrder: 'order-1' },
-  { key: 'athletes',  Icon: Dumbbell,   label: 'Спортсмены',        description: 'Восстановление после нагрузок',   mobileOrder: 'order-2' },
-  { key: 'seniors',   Icon: HeartPulse, label: 'Старшее поколение', description: 'Поддержка здоровья суставов',     mobileOrder: 'order-4' },
-  { key: 'business',  Icon: Briefcase,  label: 'Деловые люди',      description: 'Детокс и защита организма',       mobileOrder: 'order-5' },
-  { key: 'travelers', Icon: Plane,      label: 'Путешественники',   description: 'Защита в любой точке мира',       mobileOrder: 'order-3', mobileWide: true },
-  { key: 'women45',   Icon: Sparkles,   label: 'Женщины 45+',       description: 'Омоложение на клеточном уровне',  mobileOrder: 'order-6', mobileWide: true },
+  { key: 'families',  Icon: Users,      mobileOrder: 'order-1' },
+  { key: 'athletes',  Icon: Dumbbell,   mobileOrder: 'order-2' },
+  { key: 'seniors',   Icon: HeartPulse, mobileOrder: 'order-4' },
+  { key: 'business',  Icon: Briefcase,  mobileOrder: 'order-5' },
+  { key: 'travelers', Icon: Plane,     mobileOrder: 'order-3', mobileWide: true },
+  { key: 'women45',   Icon: Sparkles,  mobileOrder: 'order-6', mobileWide: true },
 ];
 
 /**
@@ -68,10 +66,10 @@ export function AudienceSection() {
         </p>
 
         <div className="mt-10 lg:mt-14 grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-2.5 sm:gap-6">
-          {audiences.map(({ key, Icon, label, description, mobileWide, mobileOrder }) => {
+          {audiences.map(({ key, Icon, mobileWide, mobileOrder }) => {
             const count = (productsByKey[key] ?? []).length;
             const isOpen = openKey === key;
-            const layout = `grad-card rounded-[12px] p-3 sm:p-6 text-white min-h-[134px] sm:min-h-[176px] flex flex-col text-left ${mobileOrder} lg:order-none ${
+            const layout = `grad-card rounded-[12px] p-3 sm:p-6 text-white min-w-0 min-h-[134px] sm:min-h-[176px] flex flex-col text-left ${mobileOrder} lg:order-none ${
               mobileWide ? 'col-span-2 lg:col-span-1' : ''
             }`;
 
@@ -88,8 +86,8 @@ export function AudienceSection() {
                     />
                   )}
                 </span>
-                <h3 className="text-white text-[20px] lg:text-[24px] leading-none m-0 mt-3 sm:mt-11">{label}</h3>
-                <p className="t-body text-white m-0 mt-1.5 sm:mt-3">{description}</p>
+                <h3 className="text-white text-[20px] lg:text-[24px] xl:text-[20px] 2xl:text-[24px] leading-tight [overflow-wrap:anywhere] m-0 mt-3 sm:mt-11">{t(`home.audience.${key}.label`)}</h3>
+                <p className="t-body text-white [overflow-wrap:anywhere] m-0 mt-1.5 sm:mt-3">{t(`home.audience.${key}.description`)}</p>
               </>
             );
 
@@ -129,7 +127,7 @@ export function AudienceSection() {
               <div className="pt-8 lg:pt-12">
                 <div className="flex flex-wrap items-baseline justify-between gap-3">
                   <h3 className="font-display text-[22px] font-semibold leading-tight text-ink m-0 md:text-[28px]">
-                    {open.label}: что подойдёт
+                    {t(`home.audience.${open.key}.label`)}: что подойдёт
                   </h3>
                   <Link to="/products" className="text-[14px] font-medium text-primary no-underline hover:underline md:text-[16px]">
                     Весь каталог

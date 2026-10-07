@@ -8,6 +8,8 @@ namespace EcoElement.Infrastructure.Repositories;
 
 public sealed class OrderRepository(AppDbContext db) : IOrderRepository
 {
+    public Task ReloadAsync(Order order, CancellationToken ct = default) => db.Entry(order).ReloadAsync(ct);
+
     public Task<Order?> GetByIdAsync(int id, CancellationToken ct = default) =>
         db.Orders
             .Include(o => o.Delivery)
