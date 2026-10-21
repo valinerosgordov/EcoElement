@@ -72,7 +72,8 @@ public sealed class CdekService(HttpClient http, IConfiguration config) : ICdekC
         {
             var mode = Number(tariff, "delivery_mode");
             var code = Number(tariff, "tariff_code");
-            if (mode is not (3 or 4 or 7) || code is null || !tariff.TryGetProperty("delivery_sum", out var price) || !price.TryGetDecimal(out var amount) || amount <= 0) continue;
+            // 136 warehouse-to-warehouse, 137 warehouse-to-door, 368 warehouse-to-postamat.
+            if (code is not (136 or 137 or 368) || mode is not (3 or 4 or 7) || !tariff.TryGetProperty("delivery_sum", out var price) || !price.TryGetDecimal(out var amount) || amount <= 0) continue;
             results.Add(new DeliveryOptionDto { Provider = "СДЭК", Name = Text(tariff, "tariff_name") ?? "Доставка СДЭК",
                 Price = amount, TariffCode = code, DeliveryMode = mode, CityCode = city,
                 DeliveryDays = Number(tariff, "period_min") is int min && Number(tariff, "period_max") is int max ? $"{min}-{max} дн." : null });
@@ -110,14 +111,20 @@ public sealed class CdekService(HttpClient http, IConfiguration config) : ICdekC
         response.EnsureSuccessStatusCode();
         var json = await response.Content.ReadFromJsonAsync<JsonElement>(ct).ConfigureAwait(false);
         if (json.ValueKind != JsonValueKind.Array) return null;
-        var matches = json.EnumerateArray().Where(x => string.Equals(Text(x, "city"), cityName.Trim(), StringComparison.OrdinalIgnoreCase) && Text(x, "country_code") == "RU").ToList();
-        // An ambiguous city name must not silently select another region.
-        return matches.Count == 1 ? Number(matches[0], "code") : null;
+        var wanted = cityName.Trim();
+        var matches = json.EnumerateArray().Where(x => string.Equals(Text(x, "city"), wanted, StringComparison.OrdinalIgnoreCase) && Text(x, "country_code") == "RU").ToList();
+        if (matches.Count == 0) return null;
+        if (matches.Count == 1) return Number(matches[0], "code");
+        // CDEK returns several records for names such as Москва. Prefer the record whose
+        // region equals the requested name, otherwise the primary city (lowest code).
+        var sameRegion = matches.Where(x => string.Equals(Text(x, "region"), wanted, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (sameRegion.Count == 1) return Number(sameRegion[0], "code");
+        return matches.Select(x => Number(x, "code")).Where(x => x.HasValue).OrderBy(x => x!.Value).FirstOrDefault();
     }
 
     public async Task<Result<OrderDelivery>> ValidateAsync(CdekSelectionDto selection, decimal expectedCost, CancellationToken ct = default)
     {
-        if (selection.CityCode <= 0 || selection.TariffCode <= 0 || selection.DeliveryMode is not (3 or 4 or 7)) return Result<OrderDelivery>.Failure("Выберите тариф СДЭК заново.");
+        if (selection.CityCode <= 0 || selection.TariffCode is not (136 or 137 or 368) || selection.DeliveryMode is not (3 or 4 or 7)) return Result<OrderDelivery>.Failure("Выберите тариф СДЭК заново.");
         try
         {
             string address;

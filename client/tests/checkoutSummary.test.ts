@@ -4,16 +4,16 @@ import { calculateEarnedBonuses, formatShippingAddress, getCheckoutBonuses, reso
 
 test('profile arriving after checkout mount fills untouched contact fields', () => {
   const overrides = {};
-  assert.deepEqual(resolveCheckoutContact(null, overrides), { name: '', email: '', phone: '' });
-  assert.deepEqual(resolveCheckoutContact({ firstName: 'Анна', email: 'anna@example.com', phone: '+79990000000' }, overrides), {
-    name: 'Анна', email: 'anna@example.com', phone: '+79990000000',
+  assert.deepEqual(resolveCheckoutContact(null, overrides), { name: '', lastName: '', email: '', phone: '' });
+  assert.deepEqual(resolveCheckoutContact({ firstName: 'Анна', lastName: 'Пупкина', email: 'anna@example.com', phone: '+79990000000' }, overrides), {
+    name: 'Анна', lastName: 'Пупкина', email: 'anna@example.com', phone: '+79990000000',
   });
 });
 
 test('late profile updates preserve manually entered values and deliberately cleared fields', () => {
-  assert.deepEqual(resolveCheckoutContact({ firstName: 'Анна', email: 'anna@example.com', phone: '+79990000000' }, {
+  assert.deepEqual(resolveCheckoutContact({ firstName: 'Анна', lastName: 'Пупкина', email: 'anna@example.com', phone: '+79990000000' }, {
     name: 'Мария', phone: '',
-  }), { name: 'Мария', email: 'anna@example.com', phone: '' });
+  }), { name: 'Мария', lastName: 'Пупкина', email: 'anna@example.com', phone: '' });
 });
 
 test('an expired session removes its bonus discount from guest checkout', () => {

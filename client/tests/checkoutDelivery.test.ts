@@ -102,6 +102,16 @@ test('door delivery requires address and never submits a stale pickup point', ()
   assert.deepEqual(buildCdekSelection(door, point, ' Улица 1 '), { tariffCode: 137, deliveryMode: 3, cityCode: 44, address: 'Улица 1' });
 });
 
+test('CDEK defaults to warehouse pickup tariff 136', () => {
+  const fulfillment: DeliveryOption = { ...cdek, tariffCode: 357, price: 10, name: 'Фулфилмент' };
+  const door: DeliveryOption = { ...cdek, tariffCode: 137, deliveryMode: 3, price: 50, name: 'Курьер' };
+  let state = deliveryReducer(initialDeliveryState, { type: 'cityChanged', city: 'Москва' });
+  state = deliveryReducer(state, {
+    type: 'loaded', requestId: state.requestId, options: [fulfillment, door, cdek], pickupPoints: [point],
+  });
+  assert.equal(state.selectedOption?.tariffCode, 136);
+});
+
 test('legacy CDEK quotes without structured tariff metadata cannot be selected', () => {
   const legacy = { provider: 'СДЭК', name: 'Курьер', price: 300, deliveryDays: null };
   const state = deliveryReducer(initialDeliveryState, { type: 'loaded', requestId: 0, options: [legacy], pickupPoints: [] });

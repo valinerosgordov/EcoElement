@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+"""Submit each notification once and track delivery to its actual recipient."""
+import fcntl
+import hashlib
+import json
+import re
+import smtplib
+import subprocess
+import sys
+import time
+from email import policy
+from email.parser import BytesParser
+from email.utils import getaddresses
+from pathlib import Path
+STATE_DIR = Path('/var/lib/eco/mail-delivery')
+def delivery_status(log, qid, recipient):
+    pattern = re.compile(r'(?:^|\s)' + re.escape(qid) + r':\s')
+    for line in reversed(log.splitlines()):
+        if pattern.search(line) and f'to=<{recipient.lower()}>' in line.lower():
+            match = re.search(r'\bstatus=(sent|bounced|deferred)\b', line)
+            if match:
+                return match.group(1), line
+    return None, None
+
+def save(path, record):
+    tmp = path.with_suffix('.tmp')
+    tmp.write_text(json.dumps(record), encoding='utf-8')
+    tmp.chmod(0o600)
+    tmp.replace(path)
+
+def deliver(raw, state_dir=STATE_DIR, timeout=60):
+    msg = BytesParser(policy=policy.default).parsebytes(raw)
+    recipients = [address for _, address in getaddresses(msg.get_all('To', []))]
+    if len(recipients) != 1 or not re.fullmatch(r'[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+', recipients[0]):
+        raise ValueError('exactly one valid recipient required')
+    recipient = recipients[0]
+    message_id = str(msg.get('Message-ID', '')).strip()
+    if not raw.strip() or not message_id:
+        raise ValueError('message and Message-ID required')
+    key = hashlib.sha256((recipient.lower()+'\n'+message_id).encode()).hexdigest()
+    state_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+    path = state_dir / (key+'.json')
+    with (state_dir / (key+'.lock')).open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        record = json.loads(path.read_text()) if path.exists() else None
+        if record and record['status'] == 'sent':
+            print(f"already delivered {record['qid']}")
+            return 0
+        if record and record['status'] == 'bounced':
+            print(f"delivery failed {record['qid']}; manual review required", file=sys.stderr)
+            return 1
+        if not record:
+            with smtplib.SMTP('127.0.0.1', 25, timeout=30) as smtp:
+                smtp.ehlo('mail.eco-element10.ru')
+                for command in ('MAIL FROM:<noreply@eco-element10.ru>', f'RCPT TO:<{recipient}>'):
+                    code, response = smtp.docmd(command)
+                    if code >= 400:
+                        raise RuntimeError(response.decode(errors='replace'))
+                code, response = smtp.data(raw if raw.endswith(b'\n') else raw+b'\n')
+            match = re.search(r'queued as ([A-Za-z0-9]+)', response.decode(errors='replace'))
+            if code >= 400 or not match:
+                raise RuntimeError('local SMTP did not confirm queue acceptance')
+            record = {'qid':match.group(1), 'status':'queued', 'created':int(time.time())}
+            save(path, record)
+        deadline = time.time()+timeout
+        while True:
+            log = subprocess.check_output(['journalctl', '--since', '@'+str(record['created']-5), '--no-pager', '-o', 'cat'], text=True, errors='replace')
+            status, line = delivery_status(log, record['qid'], recipient)
+            if line:
+                print(line)
+            if status in ('sent', 'bounced'):
+                record['status'] = status
+                save(path, record)
+                return 0 if status == 'sent' else 1
+            if status == 'deferred' or time.time() >= deadline:
+                print(f"queued {record['qid']}; Postfix owns retry, no resubmission", file=sys.stderr)
+                return 75
+            time.sleep(2)
+if __name__ == '__main__':
+    try:
+        sys.exit(deliver(sys.stdin.buffer.read()))
+    except Exception as exc:
+        print(f'eco-deliver: {type(exc).__name__}: {exc}', file=sys.stderr)
+        sys.exit(1)

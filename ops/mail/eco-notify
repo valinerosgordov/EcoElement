@@ -1,0 +1,255 @@
+#!/usr/bin/env python3
+"""Email paid orders and contact-form messages via the site mail server."""
+import fcntl
+import hashlib
+import json
+import sqlite3
+import subprocess
+import sys
+import time
+from email.message import EmailMessage
+from email.utils import formatdate
+from pathlib import Path
+
+DB = "/opt/eco/data/ecoelement.db"
+STATE_PATH = Path("/var/lib/eco/mail-notify.json")
+DELIVER = ["/usr/local/bin/eco-deliver"]
+
+
+def load_state():
+    if not STATE_PATH.exists():
+        return {"probe": False, "inquiries": [], "orders": [], "next_try": 0}
+    return json.loads(STATE_PATH.read_text(encoding="utf-8"))
+
+
+def save_state(state):
+    STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    tmp = STATE_PATH.with_suffix(".tmp")
+    tmp.write_text(json.dumps(state), encoding="utf-8")
+    tmp.replace(STATE_PATH)
+
+
+def send(subject, body, recipient="ecoelement@inbox.ru"):
+    msg = EmailMessage()
+    msg["From"] = "EcoElement <noreply@eco-element10.ru>"
+    msg["To"] = recipient
+    msg["Subject"] = subject
+    msg["Date"] = formatdate(localtime=True)
+    msg["Message-ID"] = "<eco-" + hashlib.sha256((recipient.lower() + "\n" + subject).encode()).hexdigest() + "@eco-element10.ru>"
+    msg.set_content(body, charset="utf-8")
+    result = subprocess.run(DELIVER, input=msg.as_bytes(), capture_output=True)
+    if result.stdout:
+        print(result.stdout.decode(errors="replace").strip())
+    if result.stderr:
+        print(result.stderr.decode(errors="replace").strip(), file=sys.stderr)
+    return result.returncode == 0
+
+
+def money(value):
+    return f"{value}".rstrip("0").rstrip(".") if isinstance(value, float) else str(value)
+
+
+def order_body(conn, order_id):
+    row = conn.execute(
+        """
+        SELECT o.CreatedAt, o.GuestName, o.GuestEmail, o.Phone, o.ShippingAddress,
+               o.Comment, o.TotalAmount, o.DeliveryCost, o.PromoCode, o.InformationSource,
+               u.FirstName, u.LastName, u.Email, u.Phone,
+               d.PointCode, d.Address, d.DeliveryMode, d.RecipientName
+        FROM Orders o
+        LEFT JOIN Users u ON u.Id = o.UserId
+        LEFT JOIN OrderDeliveries d ON d.OrderId = o.Id
+        WHERE o.Id = ?
+        """,
+        (order_id,),
+    ).fetchone()
+    items = conn.execute(
+        """
+        SELECT p.Name, i.Quantity, i.UnitPrice
+        FROM OrderItems i
+        JOIN Products p ON p.Id = i.ProductId
+        WHERE i.OrderId = ?
+        ORDER BY i.Id
+        """,
+        (order_id,),
+    ).fetchall()
+    guest_name, guest_email, phone, address, comment, total, delivery, promo, source, first, last, user_email, user_phone, point, point_address, mode, recipient_name = row[1:]
+    created = row[0]
+    name = (recipient_name or "").strip() or (guest_name or "").strip() or " ".join(part for part in (last, first) if part).strip() or "—"
+    email = guest_email or user_email or "—"
+    phone = phone or user_phone or "—"
+    if point:
+        place = f"ПВЗ СДЭК {point}"
+        if point_address:
+            place += f" — {point_address}"
+    else:
+        place = address or "—"
+    lines = [
+        f"Оплаченный заказ №{order_id}",
+        f"Дата: {created}",
+        f"Получатель: {name}",
+        f"Телефон: {phone}",
+        f"Email: {email}",
+        f"Промокод: {promo or '—'}",
+        f"Источник получения информации: {source or '—'}",
+        f"Куда отправить: {place}",
+        f"Адрес в заказе: {address or '—'}",
+        f"Сумма: {money(total)} ₽",
+        f"Доставка: {money(delivery)} ₽",
+        "",
+        "Товары:",
+    ]
+    for title, qty, price in items:
+        lines.append(f"- {title} × {qty} — {money(price)} ₽")
+    if comment:
+        lines.extend(["", "Комментарий:", comment])
+    if mode == 7:
+        lines.insert(6, "Тип: постамат")
+    elif point:
+        lines.insert(6, "Тип: пункт выдачи СДЭК")
+    return "\n".join(lines) + "\n"
+
+
+
+def customer_visible_name(guest_name, first, last):
+    stored = (guest_name or "").strip() or " ".join(part for part in (last, first) if part).strip()
+    parts = stored.split()
+    if len(parts) == 2:
+        return f"{parts[1]} {parts[0]}"
+    return stored
+
+
+def customer_body(order_id, visible_name):
+    greeting = f"{visible_name}, добрый день." if visible_name else "Добрый день."
+    return (
+        f"{greeting} Ваш заказ номер {order_id} принят. "
+        "В ближайшее время будет собран и передан в логистическую компанию.\n"
+    )
+
+
+
+def notify_customers(conn, state):
+    if "customer_after" not in state:
+        state["customer_after"] = conn.execute("SELECT COALESCE(MAX(Id), 0) FROM Orders").fetchone()[0]
+        state["customer_orders"] = []
+        save_state(state)
+    sent = set(state.get("customer_orders", []))
+    rows = conn.execute(
+        """
+        SELECT DISTINCT o.Id, COALESCE(NULLIF(TRIM(d.RecipientName), ''), o.GuestName), o.GuestEmail, u.FirstName, u.LastName, u.Email
+        FROM Orders o
+        JOIN Payments p ON p.OrderId = o.Id AND p.Status = 2
+        LEFT JOIN Users u ON u.Id = o.UserId
+        LEFT JOIN OrderDeliveries d ON d.OrderId = o.Id
+        WHERE o.Id > ?
+        ORDER BY o.Id
+        """,
+        (state["customer_after"],),
+    ).fetchall()
+    for order_id, guest_name, guest_email, first, last, user_email in rows:
+        if order_id in sent:
+            continue
+        email = (guest_email or user_email or "").strip()
+        if not email:
+            sent.add(order_id)
+            state["customer_orders"] = sorted(sent)
+            save_state(state)
+            continue
+        visible = customer_visible_name(guest_name, first, last)
+        if not send_event(state, f"customer:{order_id}",
+            f"Заказ №{order_id} принят",
+            customer_body(order_id, visible),
+            email,
+        ):
+            print(f"customer mail for order {order_id} is pending", file=sys.stderr)
+            continue
+        sent.add(order_id)
+        state["customer_orders"] = sorted(sent)
+        save_state(state)
+        print(f"customer mail sent for order {order_id}")
+    return True
+
+
+def inquiry_body(row):
+    inquiry_id, name, phone, email, message, created = row
+    return "\n".join([
+        f"Сообщение с формы сайта, №{inquiry_id}",
+        f"Дата: {created}",
+        f"Имя: {name or '—'}",
+        f"Телефон: {phone or '—'}",
+        f"Email: {email or '—'}",
+        "",
+        "Сообщение:",
+        message or "—",
+        "",
+    ])
+
+
+def send_event(state, key, subject, body, recipient="ecoelement@inbox.ru"):
+    retries = state.setdefault("retry_after", {})
+    if time.time() < retries.get(key, 0):
+        return False
+    ok = send(subject, body, recipient)
+    if ok:
+        retries.pop(key, None)
+    else:
+        retries[key] = int(time.time()) + 1800
+    save_state(state)
+    return ok
+
+
+def main():
+    state = load_state()
+    # Postfix owns network retries; one event must not block other recipients.
+    state.pop("next_try", None)
+    if not state.get("probe") and send_event(state, "probe", "Уведомления сайта eco-element10.ru", "Служебное письмо: уведомления сайта включены.\n"):
+        state["probe"] = True
+        save_state(state)
+    sent_inquiries = set(state.get("inquiries", []))
+    sent_orders = set(state.get("orders", []))
+    conn = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
+    inquiries = conn.execute(
+        'SELECT Id, Name, Phone, Email, Message, CreatedAt FROM Inquiries ORDER BY Id'
+    ).fetchall()
+    orders = conn.execute(
+        """
+        SELECT DISTINCT o.Id
+        FROM Orders o
+        JOIN Payments p ON p.OrderId = o.Id AND p.Status = 2
+        ORDER BY o.Id
+        """
+    ).fetchall()
+    for row in inquiries:
+        if row[0] in sent_inquiries:
+            continue
+        if not send_event(state, f"inquiry:{row[0]}", f"Сообщение с сайта eco-element10.ru №{row[0]}", inquiry_body(row)):
+            continue
+        sent_inquiries.add(row[0])
+        state["inquiries"] = sorted(sent_inquiries)
+        save_state(state)
+    for (order_id,) in orders:
+        if order_id in sent_orders:
+            continue
+        if not send_event(state, f"order:{order_id}", f"Оплаченный заказ eco-element10.ru №{order_id}", order_body(conn, order_id)):
+            continue
+        sent_orders.add(order_id)
+        state["orders"] = sorted(sent_orders)
+        save_state(state)
+    if not notify_customers(conn, state):
+        conn.close()
+        return 0
+    conn.close()
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        with open("/var/lib/eco/mail-notify.lock", "a") as lock:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                sys.exit(0)
+            sys.exit(main())
+    except Exception as exc:
+        print(f"eco-notify: {type(exc).__name__}: {exc}", file=sys.stderr)
+        sys.exit(1)
