@@ -72,7 +72,8 @@ public sealed class CdekService(HttpClient http, IConfiguration config) : ICdekC
         {
             var mode = Number(tariff, "delivery_mode");
             var code = Number(tariff, "tariff_code");
-            if (mode is not (3 or 4 or 7) || code is null || !tariff.TryGetProperty("delivery_sum", out var price) || !price.TryGetDecimal(out var amount) || amount <= 0) continue;
+            // 136 warehouse-to-warehouse, 137 warehouse-to-door, 368 warehouse-to-postamat.
+            if (code is not (136 or 137 or 368) || mode is not (3 or 4 or 7) || !tariff.TryGetProperty("delivery_sum", out var price) || !price.TryGetDecimal(out var amount) || amount <= 0) continue;
             results.Add(new DeliveryOptionDto { Provider = "СДЭК", Name = Text(tariff, "tariff_name") ?? "Доставка СДЭК",
                 Price = amount, TariffCode = code, DeliveryMode = mode, CityCode = city,
                 DeliveryDays = Number(tariff, "period_min") is int min && Number(tariff, "period_max") is int max ? $"{min}-{max} дн." : null });
@@ -121,8 +122,10 @@ public sealed class CdekService(HttpClient http, IConfiguration config) : ICdekC
     {
         var cities = await SearchCitiesAsync(cityName, ct).ConfigureAwait(false);
         var matches = cities.Where(x => string.Equals(x.City, cityName.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
-        // An ambiguous city name must not silently select another region.
-        return matches.Count == 1 ? matches[0].Code : null;
+        if (matches.Count == 1) return matches[0].Code;
+        var sameRegion = matches.Where(x => string.Equals(x.Region, cityName.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+        // Ambiguous names still require an explicit region unless the city is its own region.
+        return sameRegion.Count == 1 ? sameRegion[0].Code : null;
     }
 
     public async Task<List<CdekCityDto>> SearchCitiesAsync(string cityName, CancellationToken ct = default)
@@ -154,7 +157,7 @@ public sealed class CdekService(HttpClient http, IConfiguration config) : ICdekC
 
     public async Task<Result<OrderDelivery>> ValidateAsync(CdekSelectionDto selection, decimal expectedCost, CancellationToken ct = default)
     {
-        if (selection.CityCode <= 0 || selection.TariffCode <= 0 || selection.DeliveryMode is not (3 or 4 or 7)) return Result<OrderDelivery>.Failure("Выберите тариф СДЭК заново.");
+        if (selection.CityCode <= 0 || selection.TariffCode is not (136 or 137 or 368) || selection.DeliveryMode is not (3 or 4 or 7)) return Result<OrderDelivery>.Failure("Выберите тариф СДЭК заново.");
         try
         {
             string address;

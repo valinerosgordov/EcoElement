@@ -8,9 +8,9 @@ import { useCartStore } from '../store/useCartStore';
 import { api, ApiError } from '../services/api';
 import { buildCdekSelection, isValidOption, pointMatchesOption, PROVIDER_BY_METHOD, requiresDeliveryPoint } from '../checkout/deliveryState';
 import {
-  calculateEarnedBonuses, formatShippingAddress, getCheckoutBonuses, resolveCheckoutContact,
+  formatShippingAddress, resolveCheckoutContact,
 } from '../checkout/orderSummary';
-import type { CheckoutBonusAccount, CheckoutBonusSelection, CheckoutContact } from '../checkout/orderSummary';
+import type { CheckoutContact } from '../checkout/orderSummary';
 import { rememberOrderPaymentToken } from '../checkout/paymentAccess';
 import type { InformationSource } from '../types';
 
@@ -26,6 +26,8 @@ export function CheckoutPage() {
   });
   const [informationSources, setInformationSources] = useState<InformationSource[]>([]);
   const [informationSource, setInformationSource] = useState('');
+  const [informationSourceCustom, setInformationSourceCustom] = useState('');
+  const [pointQuery, setPointQuery] = useState('');
   const [promoInput, setPromoInput] = useState('');
   const [promoCode, setPromoCode] = useState('');
   const [promoDiscount, setPromoDiscount] = useState(0);
@@ -40,36 +42,23 @@ export function CheckoutPage() {
   const [agreeOffer, setAgreeOffer] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [bonusAccount, setBonusAccount] = useState<CheckoutBonusAccount | null>(null);
-  const [bonusSelection, setBonusSelection] = useState<CheckoutBonusSelection | null>(null);
   const orderCompleted = useRef(false);
 
   const needsPoint = requiresDeliveryPoint(selectedOption);
   const availablePoints = pickupPoints.filter(point => pointMatchesOption(point, selectedOption));
-  const providerOptions = deliveryOptions.filter(option => option.provider === PROVIDER_BY_METHOD[deliveryMethod] && isValidOption(option));
+  const providerOptions = deliveryOptions.filter(option => option.provider === PROVIDER_BY_METHOD[deliveryMethod] && isValidOption(option) && (deliveryMethod !== 'cdek' || [136, 137, 368].includes(option.tariffCode ?? 0)));
   const deliveryCost = selectedOption?.price ?? 0;
   const subtotal = totalPrice;
-  const activeUserId = isAuthenticated ? user?.id ?? null : null;
-  const discountedSubtotal = Math.max(0, subtotal - promoDiscount);
-  const { balance: bonusBalance, maxSpend: maxBonus, spend: bonusToSpend } = getCheckoutBonuses(
-    discountedSubtotal, activeUserId, bonusAccount, bonusSelection,
-  );
-  const total = Math.max(0, subtotal + deliveryCost - bonusToSpend - promoDiscount);
-  const earnedBonuses = calculateEarnedBonuses(discountedSubtotal, bonusToSpend);
-
+  const total = Math.max(0, subtotal + deliveryCost - promoDiscount);
+  const pointQueryNormalized = pointQuery.trim().toLocaleLowerCase('ru-RU');
+  const visiblePoints = availablePoints.filter((point) => !pointQueryNormalized || [point.code, point.name, point.address].filter(Boolean).join(' ').toLocaleLowerCase('ru-RU').includes(pointQueryNormalized));
   useEffect(() => {
     api.products.getAll().then(refreshProducts).catch(() => {});
   }, [refreshProducts]);
 
-  // Load bonus balance for authenticated users
   useEffect(() => {
-    if (activeUserId === null) return;
-    let cancelled = false;
-    api.bonuses.getBalance()
-      .then(data => { if (!cancelled) setBonusAccount({ userId: activeUserId, balance: data.balance }); })
-      .catch(() => {});
-    return () => { cancelled = true; };
-  }, [activeUserId]);
+    setPointQuery('');
+  }, [city, selectedOption]);
 
   useEffect(() => {
     api.content.getInformationSources().then(setInformationSources).catch(() => setInformationSources([]));
@@ -101,6 +90,10 @@ export function CheckoutPage() {
       setError('Выберите город СДЭК с нужным регионом из списка');
       return;
     }
+    if (!String(contact.lastName || '').trim() || !String(contact.name || '').trim()) {
+      setError('Укажите фамилию и имя');
+      return;
+    }
 
     if (city.trim().length < 2 || loadingDelivery) {
       setError('Укажите город и дождитесь расчёта доставки');
@@ -128,6 +121,12 @@ export function CheckoutPage() {
       return;
     }
 
+    const source = informationSourceCustom.trim() || informationSource.trim();
+    if (!source) {
+      setError('Укажите источник получения информации');
+      return;
+    }
+
     if (!agreePdn || !agreeOffer) {
       setError('Подтвердите согласие на обработку персональных данных и условия оферты');
       return;
@@ -135,11 +134,12 @@ export function CheckoutPage() {
 
     setSubmitting(true);
 
+    const recipientName = `${String(contact.lastName || '').trim()} ${String(contact.name || '').trim()}`;
     const address = needsPoint && selectedPoint
-      ? `${selectedOption?.deliveryMode === 7 ? 'Постамат' : 'ПВЗ'} ${selectedPoint.provider}: ${formatShippingAddress(city, selectedPoint.address)}`
+      ? `${selectedOption?.deliveryMode === 7 ? 'Постамат' : 'ПВЗ'} ${selectedPoint.provider} ${selectedPoint.code}: ${formatShippingAddress(city, selectedPoint.address)}`
       : formatShippingAddress(city, form.shippingAddress);
 
-    const deliveryInfo = `[${selectedOption.provider}] ${selectedOption.name} — ${selectedOption.price}₽`;
+    const deliveryInfo = `[${selectedOption.provider}] ${selectedOption.name}${needsPoint && selectedPoint ? `, ПВЗ ${selectedPoint.code}` : ''} — ${selectedOption.price}₽`;
 
     try {
       const orderItems = items.map((i) => ({ productId: i.product.id, quantity: i.quantity }));
@@ -147,17 +147,16 @@ export function CheckoutPage() {
 
       if (isAuthenticated) {
         createdOrder = await api.orders.create({
-          recipientName: contact.name,
+          recipientName,
           shippingAddress: address,
           phone: contact.phone,
           comment: [deliveryInfo, form.comment].filter(Boolean).join('\n'),
-          bonusToSpend: bonusToSpend > 0 ? bonusToSpend : undefined,
           expectedTotalAmount: total,
           deliveryCost,
           deliveryProvider: deliveryMethod,
           cdek: cdekSelection ?? undefined,
           paymentMethod: 'online',
-          informationSource: informationSource || undefined,
+          informationSource: source,
           promoCode: promoCode || undefined,
           agreePersonalData: agreePdn,
           agreeOffer,
@@ -165,7 +164,7 @@ export function CheckoutPage() {
         });
       } else {
         createdOrder = await api.orders.createGuest({
-          name: contact.name,
+          name: recipientName,
           phone: contact.phone,
           email: contact.email || undefined,
           shippingAddress: address,
@@ -175,7 +174,7 @@ export function CheckoutPage() {
           deliveryProvider: deliveryMethod,
           cdek: cdekSelection ?? undefined,
           paymentMethod: 'online',
-          informationSource: informationSource || undefined,
+          informationSource: source,
           promoCode: promoCode || undefined,
           agreePersonalData: agreePdn,
           agreeOffer,
@@ -237,12 +236,16 @@ export function CheckoutPage() {
                     Есть аккаунт? <Link to="/login" className="text-primary font-medium">Войти</Link>
                   </p>
                 )}
-                <div className="grid grid-cols-1 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[12px] font-semibold text-charcoal mb-1">Имя *</label>
-                    <input type="text" required value={contact.name} onChange={(e) => setContactOverrides(previous => ({ ...previous, name: e.target.value }))} className={inputClass} placeholder="Ваше имя" />
+                    <label className="block text-[12px] font-semibold text-charcoal mb-1">Фамилия *</label>
+                    <input type="text" required autoComplete="family-name" value={contact.lastName} onChange={(e) => setContactOverrides(previous => ({ ...previous, lastName: e.target.value }))} className={inputClass} placeholder="Фамилия" />
                   </div>
                   <div>
+                    <label className="block text-[12px] font-semibold text-charcoal mb-1">Имя *</label>
+                    <input type="text" required autoComplete="given-name" value={contact.name} onChange={(e) => setContactOverrides(previous => ({ ...previous, name: e.target.value }))} className={inputClass} placeholder="Имя" />
+                  </div>
+                  <div className="sm:col-span-2">
                     <label className="block text-[12px] font-semibold text-charcoal mb-1">Телефон *</label>
                     <input type="tel" required value={contact.phone} onChange={(e) => setContactOverrides(previous => ({ ...previous, phone: e.target.value }))} className={inputClass} placeholder="+7 (999) 123-45-67" />
                   </div>
@@ -313,8 +316,18 @@ export function CheckoutPage() {
                 {needsPoint && <p className="text-[13px] text-warm-gray mb-2">{selectedOption?.deliveryMode === 7 ? 'Выберите постамат' : 'Выберите пункт выдачи СДЭК'}</p>}
                 {needsPoint && availablePoints.length === 0 && !loadingDelivery && <p role="alert" className="text-[13px] text-red-600 mb-4">Для выбранного тарифа нет доступных пунктов. Выберите другой тариф или город.</p>}
                 {needsPoint && availablePoints.length > 0 && (
-                  <div className="space-y-2 mb-4 max-h-60 overflow-y-auto">
-                    {availablePoints.map((pt) => (
+                  <div className="mb-4">
+                  <input
+                    type="search"
+                    value={pointQuery}
+                    onChange={(event) => setPointQuery(event.target.value)}
+                    placeholder="Поиск по адресу или коду"
+                    className={`${inputClass} mb-3`}
+                    autoComplete="off"
+                  />
+                  {visiblePoints.length === 0 ? <p className="text-[13px] text-warm-gray m-0">Ничего не найдено</p> : (
+                  <div className="space-y-2 max-h-60 overflow-y-auto">
+                    {visiblePoints.map((pt) => (
                       <label key={pt.code} className={`flex items-start gap-3 p-3 rounded-[12px] border cursor-pointer transition-colors ${
                         selectedPoint?.code === pt.code ? 'border-primary bg-primary/5' : 'border-border hover:border-border-dark'
                       }`}>
@@ -326,6 +339,8 @@ export function CheckoutPage() {
                         </div>
                       </label>
                     ))}
+                  </div>
+                  )}
                   </div>
                 )}
 
@@ -344,36 +359,6 @@ export function CheckoutPage() {
                 )}
               </div>
 
-              {/* Bonuses */}
-              {isAuthenticated && bonusBalance > 0 && (
-                <div className="bg-gradient-to-br from-primary/5 to-accent/5 rounded-[20px] border border-primary/20 p-6">
-                  <div className="flex items-center justify-between mb-3">
-                    <h2 className="text-[15px] font-semibold text-charcoal">Использовать бонусы</h2>
-                    <span className="text-[13px] text-warm-gray">Доступно: <span className="font-bold text-primary">{bonusBalance.toLocaleString('ru-RU')} ₽</span></span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="number"
-                      min={0}
-                      max={maxBonus}
-                      step={1}
-                      value={bonusToSpend || ''}
-                      onChange={(e) => {
-                        const v = Math.min(Number(e.target.value) || 0, maxBonus);
-                        if (activeUserId !== null) setBonusSelection({ userId: activeUserId, amount: v < 0 ? 0 : v });
-                      }}
-                      className={`${inputClass} flex-1`}
-                      placeholder="0"
-                    />
-                    <button type="button" onClick={() => { if (activeUserId !== null) setBonusSelection({ userId: activeUserId, amount: maxBonus }); }}
-                      className="text-[12px] font-medium text-primary hover:text-primary-dark px-3 py-2 rounded-lg bg-white border border-primary/20 transition-colors">
-                      Макс ({maxBonus} ₽)
-                    </button>
-                  </div>
-                  <p className="text-[11px] text-warm-gray mt-2">Можно оплатить до 30% от стоимости товаров</p>
-                </div>
-              )}
-
               {/* Payment */}
               <div className="card-m p-6">
                 <h2 className="t-h3 mb-6">Оплата</h2>
@@ -389,11 +374,20 @@ export function CheckoutPage() {
 
               {/* Information source */}
               <div className="card-m p-6">
-                <label htmlFor="information-source" className="block text-[12px] font-semibold text-charcoal mb-2">Источник получения информации</label>
+                <label htmlFor="information-source" className="block text-[12px] font-semibold text-charcoal mb-2">Источник получения информации *</label>
                 <select id="information-source" value={informationSource} onChange={(event) => setInformationSource(event.target.value)} className={inputClass}>
                   <option value="">Выберите вариант</option>
                   {informationSources.map((source) => <option key={source.id} value={source.name}>{source.name}</option>)}
                 </select>
+                <input
+                  type="text"
+                  value={informationSourceCustom}
+                  onChange={(event) => setInformationSourceCustom(event.target.value)}
+                  placeholder="Ваш вариант"
+                  maxLength={200}
+                  className={`${inputClass} mt-3`}
+                  autoComplete="off"
+                />
               </div>
 
               {/* Promo code */}
@@ -470,23 +464,11 @@ export function CheckoutPage() {
                 </div>
               )}
 
-              {bonusToSpend > 0 && (
-                <div className="flex justify-between text-[13px] pt-2 border-t border-border">
-                  <span className="text-warm-gray">Скидка бонусами</span>
-                  <span className="text-success font-medium">−{bonusToSpend.toLocaleString('ru-RU')} ₽</span>
-                </div>
-              )}
-
               <div className="flex justify-between pt-3 mt-3 border-t border-border">
                 <span className="font-semibold text-charcoal">Итого</span>
                 <span className="text-xl font-bold text-primary">{total.toLocaleString('ru-RU')} ₽</span>
               </div>
 
-              {isAuthenticated && total > 0 && (
-                <div className="mt-2 text-[11px] text-warm-gray text-center">
-                  Вы получите <span className="font-semibold text-primary">+{earnedBonuses.toLocaleString('ru-RU')} ₽</span> бонусов
-                </div>
-              )}
             </div>
           </div>
         </div>

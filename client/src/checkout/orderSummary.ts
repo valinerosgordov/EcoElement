@@ -2,6 +2,7 @@ import type { User } from '../types';
 
 export interface CheckoutContact {
   name: string;
+  lastName: string;
   email: string;
   phone: string;
 }
@@ -16,9 +17,10 @@ export interface CheckoutBonusSelection {
   amount: number;
 }
 
-export function resolveCheckoutContact(user: Pick<User, 'firstName' | 'email' | 'phone'> | null, overrides: Partial<CheckoutContact>): CheckoutContact {
+export function resolveCheckoutContact(user: Pick<User, 'firstName' | 'lastName' | 'email' | 'phone'> | null, overrides: Partial<CheckoutContact>): CheckoutContact {
   return {
     name: overrides.name ?? user?.firstName ?? '',
+    lastName: overrides.lastName ?? user?.lastName ?? '',
     email: overrides.email ?? user?.email ?? '',
     phone: overrides.phone ?? user?.phone ?? '',
   };

@@ -26,18 +26,6 @@ const statusColors: Record<string, string> = {
   Cancelled:  'bg-red-50 text-danger border border-red-200',
 };
 
-const bonusTypeLabels: Record<string, string> = {
-  Earned: 'Начисление',
-  Spent: 'Списание',
-  Refunded: 'Возврат',
-  Welcome: 'Приветственный бонус',
-};
-
-interface BonusData {
-  balance: number;
-  transactions: Array<{ id: number; amount: number; type: string; orderId?: number; description?: string; createdAt: string }>;
-}
-
 interface ProfileForm {
   firstName: string;
   lastName: string;
@@ -47,8 +35,7 @@ interface ProfileForm {
 export function CabinetPage() {
   const { user, isAuthenticated, isLoading, logout, updateProfile } = useAuthStore();
   const [orders, setOrders] = useState<Order[]>([]);
-  const [bonuses, setBonuses] = useState<BonusData | null>(null);
-  const [tab, setTab] = useState<'orders' | 'bonuses' | 'profile'>('profile');
+  const [tab, setTab] = useState<'orders' | 'profile'>('profile');
   const [profileForm, setProfileForm] = useState<ProfileForm | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -56,7 +43,6 @@ export function CabinetPage() {
   useEffect(() => {
     if (isAuthenticated) {
       api.orders.getAll().then(setOrders).catch(() => {});
-      api.bonuses.getBalance().then(setBonuses).catch(() => {});
     }
   }, [isAuthenticated]);
 
@@ -151,7 +137,7 @@ export function CabinetPage() {
 
             {/* Tabs */}
             <div className="mt-10 mb-8 flex flex-wrap gap-2">
-              {(['profile', 'orders', 'bonuses'] as const).map((t) => (
+              {(['profile', 'orders'] as const).map((t) => (
                 <button
                   key={t}
                   onClick={() => setTab(t)}
@@ -159,7 +145,7 @@ export function CabinetPage() {
                     tab === t ? 'btn-m-primary' : 'bg-white text-muted border border-line hover:text-primary'
                   }`}
                 >
-                  {t === 'orders' ? 'Мои заказы' : t === 'bonuses' ? 'Бонусы' : 'Профиль'}
+                  {t === 'orders' ? 'Мои заказы' : 'Профиль'}
                 </button>
               ))}
             </div>
@@ -221,44 +207,6 @@ export function CabinetPage() {
                     ))}
                   </div>
                 )}
-              </motion.div>
-            )}
-
-            {/* Bonuses tab */}
-            {tab === 'bonuses' && bonuses && (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }} className="space-y-3">
-                <div className="card-m p-6 md:p-8">
-                  <h3 className="font-display text-lg font-semibold text-ink m-0">Бонусный баланс</h3>
-                  <div className="mt-3 font-display text-[40px] font-semibold leading-none text-ink tabular-nums md:text-[56px]">
-                    {bonuses.balance.toLocaleString('ru-RU')} ₽
-                  </div>
-                  <p className="t-body text-muted mt-3 m-0">Можно оплатить до 30% от стоимости заказа.</p>
-                </div>
-
-                <div className="card-m p-6 md:p-8">
-                  <h3 className="font-display text-lg font-semibold text-ink mb-5">История операций</h3>
-                  {bonuses.transactions.length === 0 ? (
-                    <p className="text-muted text-[14px] py-8 text-center">Операций пока нет</p>
-                  ) : (
-                    <div className="space-y-1">
-                      {bonuses.transactions.map((tx) => (
-                        <div key={tx.id} className="flex items-center justify-between py-3 border-b border-line last:border-0 gap-3">
-                          <div className="min-w-0">
-                            <p className="text-[14px] font-medium text-ink">{bonusTypeLabels[tx.type] || tx.type}</p>
-                            <p className="text-[12px] text-muted mt-0.5 tabular-nums">
-                              {tx.description || (tx.orderId ? `Заказ #${tx.orderId}` : '')}
-                              {tx.description || tx.orderId ? ' · ' : ''}
-                              {new Date(tx.createdAt).toLocaleDateString('ru-RU')}
-                            </p>
-                          </div>
-                          <span className={`font-display font-semibold tabular-nums shrink-0 ${tx.amount > 0 ? 'text-mint-deep' : 'text-danger'}`}>
-                            {tx.amount > 0 ? '+' : ''}{tx.amount.toLocaleString('ru-RU')} ₽
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
               </motion.div>
             )}
 

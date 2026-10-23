@@ -93,15 +93,27 @@ public sealed class CdekServiceTests
         var service = Create(async r => {
             if (r.RequestUri!.AbsolutePath.EndsWith("cities")) return Json("[{\"city\":\"Москва\",\"code\":44,\"country_code\":\"RU\"}]");
             request = await r.Content!.ReadAsStringAsync();
-            return Json("{\"tariff_codes\":[{\"tariff_code\":1,\"delivery_mode\":1,\"delivery_sum\":10},{\"tariff_code\":136,\"delivery_mode\":4,\"delivery_sum\":200},{\"tariff_code\":368,\"delivery_mode\":7,\"delivery_sum\":250},{\"tariff_code\":137,\"delivery_mode\":3,\"delivery_sum\":300}]}");
+            return Json("{\"tariff_codes\":[{\"tariff_code\":1,\"delivery_mode\":1,\"delivery_sum\":10},{\"tariff_code\":357,\"delivery_mode\":4,\"delivery_sum\":15},{\"tariff_code\":136,\"delivery_mode\":4,\"delivery_sum\":200},{\"tariff_code\":368,\"delivery_mode\":7,\"delivery_sum\":250},{\"tariff_code\":137,\"delivery_mode\":3,\"delivery_sum\":300}]}");
         });
         var options = await service.CalculateAsync("Москва", 99);
+        options.Select(x => x.TariffCode).Should().Equal(136, 368, 137);
         options.Select(x => x.DeliveryMode).Should().Equal(4, 7, 3);
         using var doc = JsonDocument.Parse(request!);
         doc.RootElement.GetProperty("from_location").GetProperty("code").GetInt32().Should().Be(44);
         var package = doc.RootElement.GetProperty("packages")[0];
         package.GetProperty("weight").GetInt32().Should().Be(1000);
         package.GetProperty("length").GetInt32().Should().Be(10);
+    }
+
+    [Fact]
+    public async Task Calculate_AmbiguousCity_PrefersMatchingRegion()
+    {
+        var service = Create(r => Task.FromResult(Json(r.RequestUri!.AbsolutePath.EndsWith("cities")
+            ? """[{"city":"Москва","code":435,"country_code":"RU","region":"Московская область"},{"city":"Москва","code":44,"country_code":"RU","region":"Москва"}]"""
+            : """{"tariff_codes":[{"tariff_code":136,"delivery_mode":4,"delivery_sum":200}]}""")));
+        var options = await service.CalculateAsync("Москва", 1);
+        options.Should().ContainSingle();
+        options[0].CityCode.Should().Be(44);
     }
 
     [Fact]

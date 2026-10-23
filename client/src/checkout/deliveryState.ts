@@ -50,7 +50,8 @@ export const initialDeliveryState: DeliveryState = {
 };
 
 function pickOption(options: DeliveryOption[], method: DeliveryMethod): DeliveryOption | null {
-  return options.find(option => option.provider === PROVIDER_BY_METHOD[method] && isValidOption(option)) ?? null;
+  const matching = options.filter(option => option.provider === PROVIDER_BY_METHOD[method] && isValidOption(option) && (method !== 'cdek' || [136, 137, 368].includes(option.tariffCode ?? 0)));
+  return method === 'cdek' ? matching.find(option => option.tariffCode === 136) ?? matching[0] ?? null : matching[0] ?? null;
 }
 
 export function deliveryReducer(state: DeliveryState, action: DeliveryAction): DeliveryState {
