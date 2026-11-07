@@ -2,9 +2,10 @@ import { useEffect, useReducer } from 'react';
 import { api } from '../services/api';
 import { deliveryReducer, initialDeliveryState } from './deliveryState';
 
-export function useDelivery() {
+export function useDelivery(address = '') {
   const [delivery, dispatchDelivery] = useReducer(deliveryReducer, initialDeliveryState);
   const { city, selectedCity, requestId, method: deliveryMethod } = delivery;
+  const deliveryAddress = deliveryMethod === 'yandex' ? address.trim() : '';
   useEffect(() => {
     if (city.trim().length < 2 || selectedCity) return;
     let cancelled = false;
@@ -29,7 +30,7 @@ export function useDelivery() {
       // allSettled: a failing points provider must not wipe successfully
       // calculated delivery options (and vice versa).
       const [optionsRes, cdekRes] = await Promise.allSettled([
-        api.delivery.calculate(city.trim(), undefined, selectedCity?.code),
+        api.delivery.calculate(city.trim(), undefined, selectedCity?.code, deliveryAddress || undefined),
         selectedCity ? api.delivery.getCdekPoints(city.trim(), selectedCity.code) : Promise.resolve([]),
       ]);
       if (cancelled) return;
@@ -42,7 +43,7 @@ export function useDelivery() {
       cancelled = true;
       clearTimeout(timeout);
     };
-  }, [city, requestId, selectedCity, deliveryMethod]);
+  }, [city, requestId, selectedCity, deliveryMethod, deliveryAddress]);
 
   return [delivery, dispatchDelivery] as const;
 }

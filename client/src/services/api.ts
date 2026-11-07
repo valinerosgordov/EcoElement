@@ -242,8 +242,8 @@ export const api = {
   delivery: {
     getCdekCities: (city: string) =>
       fetchJson<CdekCity[]>(`/delivery/cities/cdek?city=${encodeURIComponent(city)}`),
-    calculate: (city: string, weight?: number, cityCode?: number) =>
-      fetchJson<DeliveryOption[]>(`/delivery/calculate?city=${encodeURIComponent(city)}${weight ? `&weight=${weight}` : ''}${cityCode ? `&cityCode=${cityCode}` : ''}`),
+    calculate: (city: string, weight?: number, cityCode?: number, address?: string) =>
+      fetchJson<DeliveryOption[]>(`/delivery/calculate?city=${encodeURIComponent(city)}${weight ? `&weight=${weight}` : ''}${cityCode ? `&cityCode=${cityCode}` : ''}${address ? `&address=${encodeURIComponent(address)}` : ''}`),
     getCdekPoints: (city: string, cityCode?: number) =>
       fetchJson<DeliveryPoint[]>(`/delivery/points/cdek?city=${encodeURIComponent(city)}${cityCode ? `&cityCode=${cityCode}` : ''}`),
     getBoxberryPoints: (city: string) =>

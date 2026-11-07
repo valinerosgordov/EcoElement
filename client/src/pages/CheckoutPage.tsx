@@ -32,7 +32,7 @@ export function CheckoutPage() {
   const [promoCode, setPromoCode] = useState('');
   const [promoDiscount, setPromoDiscount] = useState(0);
   const [promoError, setPromoError] = useState('');
-  const [delivery, dispatchDelivery] = useDelivery();
+  const [delivery, dispatchDelivery] = useDelivery(form.shippingAddress);
   const {
     city, method: deliveryMethod, options: deliveryOptions, selectedOption,
     pickupPoints, selectedPoint, loading: loadingDelivery, error: deliveryError,
@@ -121,6 +121,14 @@ export function CheckoutPage() {
       return;
     }
 
+    const yandexSelection = deliveryMethod === 'yandex' && selectedOption.taxiClass
+      ? { city: city.trim(), address: form.shippingAddress.trim(), taxiClass: selectedOption.taxiClass }
+      : null;
+    if (deliveryMethod === 'yandex' && !yandexSelection) {
+      setError('Пересчитайте и повторно выберите тариф Яндекс Доставки');
+      return;
+    }
+
     const source = informationSourceCustom.trim() || informationSource.trim();
     if (!source) {
       setError('Укажите источник получения информации');
@@ -155,6 +163,7 @@ export function CheckoutPage() {
           deliveryCost,
           deliveryProvider: deliveryMethod,
           cdek: cdekSelection ?? undefined,
+          yandex: yandexSelection ?? undefined,
           paymentMethod: 'online',
           informationSource: source,
           promoCode: promoCode || undefined,
@@ -173,6 +182,7 @@ export function CheckoutPage() {
           deliveryCost,
           deliveryProvider: deliveryMethod,
           cdek: cdekSelection ?? undefined,
+          yandex: yandexSelection ?? undefined,
           paymentMethod: 'online',
           informationSource: source,
           promoCode: promoCode || undefined,

@@ -66,6 +66,7 @@ public static class InfrastructureExtensions
         services.AddHostedService<OrderEmailWorker>();
         services.AddHttpClient<BoxberryService>(ShortTimeout);
         services.AddHttpClient<YandexDeliveryService>(ShortTimeout);
+        services.AddScoped<IYandexCheckout>(sp => sp.GetRequiredService<YandexDeliveryService>());
         // Online payments: the gateway stays unauthenticated-safe — PaymentService checks
         // IsEnabled and refuses with a clear message when YooKassa is not configured.
         services.AddOptions<YooKassaOptions>().BindConfiguration(YooKassaOptions.SectionName);

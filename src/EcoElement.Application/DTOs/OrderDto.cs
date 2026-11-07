@@ -33,10 +33,12 @@ public sealed record OrderItemDto
 
 public sealed record CreateOrderDto
 {
+    public string? Email { get; init; }
     public decimal? ExpectedTotalAmount { get; init; }
     public string? RecipientName { get; init; }
     public string? DeliveryProvider { get; init; }
     public CdekSelectionDto? Cdek { get; init; }
+    public YandexSelectionDto? Yandex { get; init; }
     public required string ShippingAddress { get; init; }
     public required string Phone { get; init; }
     public string? Comment { get; init; }
@@ -56,6 +58,7 @@ public sealed record CreateGuestOrderDto
     public decimal? ExpectedTotalAmount { get; init; }
     public string? DeliveryProvider { get; init; }
     public CdekSelectionDto? Cdek { get; init; }
+    public YandexSelectionDto? Yandex { get; init; }
     public required string Name { get; init; }
     public required string Phone { get; init; }
     public string? Email { get; init; }

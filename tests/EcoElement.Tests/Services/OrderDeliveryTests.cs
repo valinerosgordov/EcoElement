@@ -12,6 +12,7 @@ public sealed class OrderDeliveryTests
 {
     private readonly IOrderRepository _orders = Substitute.For<IOrderRepository>();
     private readonly ICdekCheckout _cdek = Substitute.For<ICdekCheckout>();
+    private readonly IYandexCheckout _yandex = Substitute.For<IYandexCheckout>();
     private readonly IPaymentRepository _payments = Substitute.For<IPaymentRepository>();
     private readonly OrderService _service;
     private readonly IBonusRepository _bonuses = Substitute.For<IBonusRepository>();
@@ -39,7 +40,9 @@ public sealed class OrderDeliveryTests
         _orders.AddAsync(Arg.Any<Order>(), Arg.Any<CancellationToken>()).Returns(call => { var order = call.Arg<Order>(); order.Id = 10; return order; });
         _payments.GetLatestByOrderIdsAsync(Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<CancellationToken>()).Returns(new Dictionary<int, Payment>());
         _cdek.ValidateAsync(Arg.Any<CdekSelectionDto>(), Arg.Any<decimal>(), Arg.Any<CancellationToken>()).Returns(Result<OrderDelivery>.Success(Delivery));
-        _service = new OrderService(_orders, products, users, _payments, new BonusService(_bonuses, users), transaction, cdekCheckout: _cdek);
+        _yandex.ValidateAsync(Arg.Any<YandexSelectionDto>(), Arg.Any<decimal>(), Arg.Any<CancellationToken>()).Returns(Result<decimal>.Success(350m));
+        _service = new OrderService(_orders, products, users, _payments, new BonusService(_bonuses, users), transaction,
+            cdekCheckout: _cdek, yandexCheckout: _yandex);
     }
 
     private static CreateGuestOrderDto Guest(string? provider = "cdek", CdekSelectionDto? selection = null) => new()
@@ -143,6 +146,44 @@ public sealed class OrderDeliveryTests
         var result = await _service.CreateGuestAsync(Guest(selection: Selection), ct);
         result.IsSuccess.Should().BeFalse();
         await _orders.DidNotReceive().AddAsync(Arg.Any<Order>(), Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Checkout_YandexUsesCostVerifiedByServer(bool guest)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var selection = new YandexSelectionDto { City = "Москва", Address = "Тверская, 1", TaxiClass = "courier" };
+        var result = guest
+            ? await _service.CreateGuestAsync(Guest("yandex") with { Yandex = selection, ShippingAddress = "Москва, Тверская, 1" }, ct)
+            : await _service.CreateAsync(42, new CreateOrderDto
+            {
+                RecipientName = "Иван Тестов", Phone = "+79991234567",
+                ShippingAddress = "Москва, Тверская, 1", AgreeOffer = true, AgreePersonalData = true,
+                Items = [new() { ProductId = 1, Quantity = 2 }], DeliveryProvider = "yandex",
+                Yandex = selection, DeliveryCost = 350m,
+            }, ct);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value!.TotalAmount.Should().Be(1350m);
+        result.Value.DeliveryCost.Should().Be(350m);
+        result.Value.Delivery.Should().BeNull();
+        await _yandex.Received(1).ValidateAsync(selection, 350m, ct);
+    }
+
+    [Fact]
+    public async Task Checkout_YandexRequoteFails_DoesNotSave()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var selection = new YandexSelectionDto { City = "Москва", Address = "Тверская, 1", TaxiClass = "courier" };
+        _yandex.ValidateAsync(selection, 350m, ct).Returns(Result<decimal>.Failure("Пересчитайте доставку Яндекса"));
+
+        var result = await _service.CreateGuestAsync(Guest("yandex") with { Yandex = selection }, ct);
+
+        result.IsSuccess.Should().BeFalse();
+        result.Error.Should().Contain("Яндекса");
+        await _orders.DidNotReceive().AddAsync(Arg.Any<Order>(), ct);
     }
 
     [Fact]

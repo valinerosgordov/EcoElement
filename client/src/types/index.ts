@@ -215,6 +215,7 @@ export interface CreateOrderData {
   paymentMethod?: 'online';
   deliveryProvider?: string;
   cdek?: CdekSelection;
+  yandex?: YandexSelection;
   informationSource?: string;
   promoCode?: string;
   agreePersonalData?: boolean;
@@ -233,6 +234,7 @@ export interface CreateGuestOrderData {
   paymentMethod?: 'online';
   deliveryProvider?: string;
   cdek?: CdekSelection;
+  yandex?: YandexSelection;
   informationSource?: string;
   promoCode?: string;
   agreePersonalData?: boolean;
@@ -306,6 +308,12 @@ export interface CdekSelection {
   address?: string;
 }
 
+export interface YandexSelection {
+  city: string;
+  address: string;
+  taxiClass: string;
+}
+
 export interface OrderDelivery extends CdekSelection {
   provider: string;
   recipientName?: string | null;
@@ -329,6 +337,7 @@ export interface DeliveryOption {
   tariffCode?: number;
   deliveryMode?: number;
   cityCode?: number;
+  taxiClass?: string;
 }
 
 export interface DeliveryPoint {

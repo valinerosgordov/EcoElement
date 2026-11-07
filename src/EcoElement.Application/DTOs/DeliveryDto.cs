@@ -35,6 +35,14 @@ public sealed record DeliveryOptionDto
     public int? TariffCode { get; init; }
     public int? DeliveryMode { get; init; }
     public int? CityCode { get; init; }
+    public string? TaxiClass { get; init; }
+}
+
+public sealed record YandexSelectionDto
+{
+    public string? City { get; init; }
+    public string? Address { get; init; }
+    public string? TaxiClass { get; init; }
 }
 
 public sealed record CdekSelectionDto

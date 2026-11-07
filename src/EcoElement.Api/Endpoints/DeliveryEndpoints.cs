@@ -9,7 +9,7 @@ public static class DeliveryEndpoints
     {
         var group = app.MapGroup("/api/delivery").WithTags("Delivery").RequireRateLimiting("delivery");
 
-        group.MapGet("/calculate", async (string? city, int? cityCode, decimal? weight, CdekService cdek, YandexDeliveryService yandex, DalliService dalli, ILoggerFactory loggerFactory, CancellationToken ct) =>
+        group.MapGet("/calculate", async (string? city, string? address, int? cityCode, decimal? weight, CdekService cdek, YandexDeliveryService yandex, DalliService dalli, ILoggerFactory loggerFactory, CancellationToken ct) =>
         {
             if (string.IsNullOrWhiteSpace(city) && cityCode is null)
                 return Results.BadRequest(new { error = "Не указан город доставки" });
@@ -39,7 +39,7 @@ public static class DeliveryEndpoints
 
             var results = await Task.WhenAll(
                 SafeCalculateAsync("CDEK", t => cityCode is int code ? cdek.CalculateAsync(code, t) : cdek.CalculateAsync(city!, w / 1000, t)),
-                SafeCalculateAsync("Yandex", t => string.IsNullOrWhiteSpace(city) ? Task.FromResult(new List<DeliveryOptionDto>()) : yandex.CalculateAsync(city, w / 1000, t)),
+                SafeCalculateAsync("Yandex", t => string.IsNullOrWhiteSpace(city) ? Task.FromResult(new List<DeliveryOptionDto>()) : yandex.CalculateAsync(city, 1m, address, t)),
                 SafeCalculateAsync("Dalli", t => string.IsNullOrWhiteSpace(city) ? Task.FromResult(new List<DeliveryOptionDto>()) : dalli.CalculateAsync(city, w / 1000, t)));
 
             var options = results.SelectMany(r => r).ToList();
