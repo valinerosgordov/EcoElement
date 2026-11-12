@@ -224,11 +224,13 @@ public sealed class CdekService(HttpClient http, IConfiguration config) : ICdekC
         if (items.Count > 126) return Result<string>.Failure("СДЭК допускает не более 126 товарных позиций в отправлении.");
         var company = config["Cdek:Sender:Company"] ?? "ООО «ЭКО-ЭЛЕМЕНТ»";
         var phone = config["Cdek:Sender:Phone"] ?? "+79035258323";
+        // CDEK appendix: 63 is ООО. Without it registration returns v2_field_is_empty.
+        var ownershipForm = int.TryParse(config["Cdek:Sender:OwnershipForm"], out var parsedForm) ? parsedForm : 63;
         var body = new Dictionary<string, object?> {
             ["type"] = 1, ["number"] = $"eco-{order.Id}", ["tariff_code"] = delivery.TariffCode,
             ["shipment_point"] = delivery.ShipmentPoint,
             ["sender"] = new { company, name = config["Cdek:Sender:Name"] ?? company, email = config["Cdek:Sender:Email"] ?? "eco-progress10@mail.ru", phones = new[] { new { number = phone } } },
-            ["seller"] = new { name = company, inn = config["Cdek:Sender:Inn"] ?? "5020064925", phone,
+            ["seller"] = new { name = company, inn = config["Cdek:Sender:Inn"] ?? "5020064925", phone, ownership_form = ownershipForm,
                 address = config["Cdek:Sender:Address"] ?? "Москва, Окружной проезд, 15, оф.417" },
             ["recipient"] = new { name, phones = new[] { new { number = order.Phone } } },
             ["delivery_recipient_cost"] = new { value = 0 },

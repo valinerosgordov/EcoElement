@@ -176,6 +176,7 @@ public sealed class CdekServiceTests
         root.GetProperty("number").GetString().Should().Be("eco-42");
         root.GetProperty("shipment_point").GetString().Should().Be("MSK600");
         root.GetProperty("recipient").GetProperty("name").GetString().Should().Be("Получатель при оформлении");
+        root.GetProperty("seller").GetProperty("ownership_form").GetInt32().Should().Be(63);
         root.TryGetProperty("from_location", out _).Should().BeFalse();
         root.TryGetProperty("to_location", out _).Should().Be(mode == 3);
         root.TryGetProperty("delivery_point", out _).Should().Be(mode != 3);
