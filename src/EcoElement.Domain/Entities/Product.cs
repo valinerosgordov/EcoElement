@@ -20,6 +20,11 @@ public sealed class Product
     public string? UsageInstructions { get; set; }
     public List<string> ImageUrls { get; set; } = [];
     public decimal? Price { get; set; }
+    /// <summary>Price charged when set. The regular <see cref="Price"/> is then shown as the old price.</summary>
+    public decimal? DiscountPrice { get; set; }
+    public decimal? PackagePrice { get; set; }
+    public string? CertificateImageUrl { get; set; }
+    public decimal? SellingPrice => DiscountPrice is > 0 ? DiscountPrice : Price;
     public bool IsAvailable { get; set; } = true;
     public int SortOrder { get; set; }
 

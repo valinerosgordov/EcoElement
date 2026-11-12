@@ -110,6 +110,9 @@ public static class AdminEndpoints
                 UsageInstructions = dto.UsageInstructions,
                 ImageUrls = dto.ImageUrls ?? [],
                 Price = dto.Price,
+                DiscountPrice = dto.DiscountPrice,
+                PackagePrice = dto.PackagePrice,
+                CertificateImageUrl = dto.CertificateImageUrl,
                 IsAvailable = dto.IsAvailable,
                 SortOrder = dto.SortOrder,
             };
@@ -147,6 +150,9 @@ public static class AdminEndpoints
             product.UsageInstructions = dto.UsageInstructions;
             product.ImageUrls = dto.ImageUrls ?? [];
             product.Price = dto.Price;
+            product.DiscountPrice = dto.DiscountPrice;
+            product.PackagePrice = dto.PackagePrice;
+            product.CertificateImageUrl = dto.CertificateImageUrl;
             product.IsAvailable = dto.IsAvailable;
             product.SortOrder = dto.SortOrder;
 

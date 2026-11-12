@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { Product, CartItem } from '../types';
+import { sellingPrice } from '../content/productPrice';
 
 function loadCart(): CartItem[] {
   try {
@@ -46,7 +47,7 @@ export const useCartStore = create<CartState>((set, get) => {
     items: initial,
     isOpen: false,
     totalItems: initial.reduce((sum, i) => sum + i.quantity, 0),
-    totalPrice: initial.reduce((sum, i) => sum + (i.product.price ?? 0) * i.quantity, 0),
+    totalPrice: initial.reduce((sum, i) => sum + (sellingPrice(i.product) ?? 0) * i.quantity, 0),
 
     refreshProducts: (products) => {
       const items = get().items.map(item => ({
@@ -54,7 +55,7 @@ export const useCartStore = create<CartState>((set, get) => {
         product: products.find(product => product.id === item.product.id) ?? { ...item.product, isAvailable: false },
       }));
       saveCart(items);
-      set({ items, totalPrice: items.reduce((sum, item) => sum + (item.product.price ?? 0) * item.quantity, 0) });
+      set({ items, totalPrice: items.reduce((sum, item) => sum + (sellingPrice(item.product) ?? 0) * item.quantity, 0) });
     },
 
     addItem: (product) => {
@@ -71,7 +72,7 @@ export const useCartStore = create<CartState>((set, get) => {
         items,
         isOpen: true,
         totalItems: items.reduce((sum, i) => sum + i.quantity, 0),
-        totalPrice: items.reduce((sum, i) => sum + (i.product.price ?? 0) * i.quantity, 0),
+        totalPrice: items.reduce((sum, i) => sum + (sellingPrice(i.product) ?? 0) * i.quantity, 0),
       });
     },
 
@@ -81,7 +82,7 @@ export const useCartStore = create<CartState>((set, get) => {
       set({
         items,
         totalItems: items.reduce((sum, i) => sum + i.quantity, 0),
-        totalPrice: items.reduce((sum, i) => sum + (i.product.price ?? 0) * i.quantity, 0),
+        totalPrice: items.reduce((sum, i) => sum + (sellingPrice(i.product) ?? 0) * i.quantity, 0),
       });
     },
 
@@ -97,7 +98,7 @@ export const useCartStore = create<CartState>((set, get) => {
       set({
         items,
         totalItems: items.reduce((sum, i) => sum + i.quantity, 0),
-        totalPrice: items.reduce((sum, i) => sum + (i.product.price ?? 0) * i.quantity, 0),
+        totalPrice: items.reduce((sum, i) => sum + (sellingPrice(i.product) ?? 0) * i.quantity, 0),
       });
     },
 

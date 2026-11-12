@@ -45,6 +45,20 @@ export function AdminDoctorsPanel() {
     } catch (e) { setError(e instanceof Error ? e.message : 'Не удалось сохранить материал.'); }
     finally { setBusy(false); }
   };
+  const remove = async (id: number) => {
+    if (!window.confirm('Удалить материал?')) return;
+    setBusy(true); setError('');
+    try { await api.admin.deleteBlogArticle(id); setRevision(v => v + 1); setMessage('Материал удалён.'); }
+    catch (e) { setError(e instanceof Error ? e.message : 'Не удалось удалить материал.'); }
+    finally { setBusy(false); }
+  };
+  const uploadVideo = async (file?: File) => {
+    if (!file) return;
+    setBusy(true); setError('');
+    try { const { url } = await api.admin.uploadVideo(file); setForm(current => current ? { ...current, videoUrl: url } : current); }
+    catch (e) { setError(e instanceof Error ? e.message : 'Не удалось загрузить видео.'); }
+    finally { setBusy(false); }
+  };
   const upload = async (file?: File) => {
     if (!file) return;
     setBusy(true); setError('');
@@ -62,7 +76,7 @@ export function AdminDoctorsPanel() {
       {form && <form onSubmit={save} className="max-w-3xl space-y-4 rounded-2xl border border-sage/30 bg-white p-6">
         <label className="block">Название<input required maxLength={300} value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} className={input} /></label>
         <label className="block">Краткое описание<textarea value={form.excerpt} onChange={e => setForm({ ...form, excerpt: e.target.value })} className={input} rows={3} /></label>
-        {kind === 'Видео' ? <label className="block">Ссылка на видео<input required value={form.videoUrl ?? ''} onChange={e => setForm({ ...form, videoUrl: e.target.value })} className={input} placeholder="/media/doctors/video.mp4 или https://..." /></label> : <>
+        {kind === 'Видео' ? <><label className="block">Загрузить видео<input type="file" accept="video/mp4,video/webm" disabled={busy} onChange={e => { void uploadVideo(e.target.files?.[0]); e.target.value = ''; }} className="mt-2 block w-full text-sm" /></label><p className="text-sm text-warm-gray">MP4 или WEBM до 20 МБ. После загрузки нажмите «Сохранить».</p><label className="block">Ссылка на видео<input required value={form.videoUrl ?? ''} onChange={e => setForm({ ...form, videoUrl: e.target.value })} className={input} placeholder="/media/doctors/video.mp4 или https://..." /></label></> : <>
           <label className="block">Загрузить PDF или презентацию<input type="file" accept=".pdf,.ppt,.pptx" disabled={busy} onChange={e => { void upload(e.target.files?.[0]); e.target.value = ''; }} className="mt-2 block w-full text-sm" /></label>
           <p className="text-sm text-warm-gray">PDF, PPT, PPTX — до 20 МБ. После загрузки нажмите «Сохранить».</p>
           <label className="block">Ссылка на документ<input required value={form.sourceUrl ?? ''} onChange={e => setForm({ ...form, sourceUrl: e.target.value })} className={input} placeholder="Заполняется после загрузки файла" /></label>
@@ -73,7 +87,7 @@ export function AdminDoctorsPanel() {
       </form>}
       <div className="space-y-3">{items.filter(a => category(a) === kind).map(item => <article key={item.id} className="flex flex-col gap-3 rounded-xl border border-sage/30 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0"><h3 className="font-medium break-words">{item.title}</h3><p className="mt-1 text-sm text-warm-gray">{item.isPublished ? 'Опубликовано' : 'Черновик'}</p></div>
-        <button disabled={busy} onClick={() => void edit(item)} className="shrink-0 text-sm text-forest underline">Редактировать</button>
+        <div className="flex gap-3"><button disabled={busy} onClick={() => void edit(item)} className="shrink-0 text-sm text-forest underline">Редактировать</button><button disabled={busy} onClick={() => void remove(item.id)} className="shrink-0 text-sm text-red-600 underline">Удалить</button></div>
       </article>)}</div>
     </>}
   </div>;

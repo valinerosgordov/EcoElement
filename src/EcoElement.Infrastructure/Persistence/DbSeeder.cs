@@ -325,6 +325,9 @@ public static partial class DbSeeder
         await EnsureColumnAsync(db, "Products", "IndicationsTitle", "TEXT NULL");
         await EnsureColumnAsync(db, "Products", "IngredientsTitle", "TEXT NULL");
         await EnsureColumnAsync(db, "Products", "UsageTitle", "TEXT NULL");
+        await EnsureColumnAsync(db, "Products", "DiscountPrice", "decimal(10,2) NULL");
+        await EnsureColumnAsync(db, "Products", "PackagePrice", "decimal(10,2) NULL");
+        await EnsureColumnAsync(db, "Products", "CertificateImageUrl", "TEXT NULL");
 
         await db.Database.ExecuteSqlRawAsync("""
             CREATE TABLE IF NOT EXISTS "SiteTexts" (

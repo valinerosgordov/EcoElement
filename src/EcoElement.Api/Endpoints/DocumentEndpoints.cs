@@ -7,12 +7,19 @@ public static class DocumentEndpoints
 {
     private const long MaxBytes = 20 * 1024 * 1024;
 
-    public static void MapDocumentEndpoints(this IEndpointRouteBuilder app) => app
-        .MapPost("/api/admin/documents", UploadAsync)
-        .RequireAuthorization("Admin")
-        .DisableAntiforgery()
-        .WithMetadata(new RequestSizeLimitAttribute(MaxBytes + 256 * 1024),
-            new RequestFormLimitsAttribute { MultipartBodyLengthLimit = MaxBytes + 256 * 1024 });
+    public static void MapDocumentEndpoints(this IEndpointRouteBuilder app)
+    {
+        app.MapPost("/api/admin/documents", UploadAsync)
+            .RequireAuthorization("Admin")
+            .DisableAntiforgery()
+            .WithMetadata(new RequestSizeLimitAttribute(MaxBytes + 256 * 1024),
+                new RequestFormLimitsAttribute { MultipartBodyLengthLimit = MaxBytes + 256 * 1024 });
+        app.MapPost("/api/admin/videos", UploadVideoAsync)
+            .RequireAuthorization("Admin")
+            .DisableAntiforgery()
+            .WithMetadata(new RequestSizeLimitAttribute(MaxBytes + 256 * 1024),
+                new RequestFormLimitsAttribute { MultipartBodyLengthLimit = MaxBytes + 256 * 1024 });
+    }
 
     private static async Task<IResult> UploadAsync(IFormFile? file, IConfiguration config, IWebHostEnvironment env, CancellationToken ct)
     {
@@ -43,6 +50,41 @@ public static class DocumentEndpoints
             throw;
         }
         return Results.Ok(new { url = string.IsNullOrWhiteSpace(mediaPath) ? $"/documents/{name}" : $"/media/research/{name}" });
+    }
+
+    private static async Task<IResult> UploadVideoAsync(IFormFile? file, IConfiguration config, IWebHostEnvironment env, CancellationToken ct)
+    {
+        if (file is null || file.Length == 0 || file.Length > MaxBytes)
+            return Results.BadRequest(new { error = "Выберите видео MP4 или WEBM размером до 20 МБ." });
+        var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
+        if (extension is not (".mp4" or ".webm"))
+            return Results.BadRequest(new { error = "Поддерживаются видео MP4 и WEBM." });
+        await using var input = file.OpenReadStream();
+        var header = new byte[12];
+        var read = await input.ReadAtLeastAsync(header, 12, throwOnEndOfStream: false, ct);
+        var mp4 = extension == ".mp4" && read >= 8 && header.AsSpan(4, 4).SequenceEqual("ftyp"u8);
+        var webm = extension == ".webm" && read >= 4 && header[0] == 0x1A && header[1] == 0x45 && header[2] == 0xDF && header[3] == 0xA3;
+        if (!mp4 && !webm)
+            return Results.BadRequest(new { error = "Содержимое файла не соответствует формату MP4 или WEBM." });
+        input.Position = 0;
+        var mediaPath = config["Media:Path"];
+        var folder = string.IsNullOrWhiteSpace(mediaPath)
+            ? Path.Combine(env.WebRootPath ?? Path.Combine(env.ContentRootPath, "wwwroot"), "media", "doctors")
+            : Path.Combine(Path.GetFullPath(mediaPath, env.ContentRootPath), "doctors");
+        Directory.CreateDirectory(folder);
+        var name = $"{Guid.NewGuid():N}{extension}";
+        var destination = Path.Combine(folder, name);
+        try
+        {
+            await using var output = new FileStream(destination, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, true);
+            await input.CopyToAsync(output, ct);
+        }
+        catch
+        {
+            File.Delete(destination);
+            throw;
+        }
+        return Results.Ok(new { url = $"/media/doctors/{name}" });
     }
 
     public static async Task<bool> HasDocumentSignatureAsync(Stream stream, string extension, CancellationToken ct = default)

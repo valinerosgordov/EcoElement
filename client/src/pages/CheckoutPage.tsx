@@ -12,6 +12,7 @@ import {
 } from '../checkout/orderSummary';
 import type { CheckoutContact } from '../checkout/orderSummary';
 import { rememberOrderPaymentToken } from '../checkout/paymentAccess';
+import { sellingPrice } from '../content/productPrice';
 import type { InformationSource } from '../types';
 
 export function CheckoutPage() {
@@ -92,6 +93,10 @@ export function CheckoutPage() {
     }
     if (!String(contact.lastName || '').trim() || !String(contact.name || '').trim()) {
       setError('Укажите фамилию и имя');
+      return;
+    }
+    if (!isAuthenticated && !String(contact.email || '').trim()) {
+      setError('Укажите электронную почту');
       return;
     }
 
@@ -262,8 +267,8 @@ export function CheckoutPage() {
                 </div>
                 {!isAuthenticated && (
                   <div className="mt-3">
-                    <label className="block text-[12px] font-semibold text-charcoal mb-1">Email</label>
-                    <input type="email" value={contact.email} onChange={(e) => setContactOverrides(previous => ({ ...previous, email: e.target.value }))} className={inputClass} placeholder="your@email.com" />
+                    <label className="block text-[12px] font-semibold text-charcoal mb-1">Email *</label>
+                    <input type="email" required value={contact.email} onChange={(e) => setContactOverrides(previous => ({ ...previous, email: e.target.value }))} className={inputClass} placeholder="your@email.com" />
                   </div>
                 )}
               </div>
@@ -455,7 +460,7 @@ export function CheckoutPage() {
                 {items.map((item) => (
                   <div key={item.product.id} className="flex justify-between text-[13px]">
                     <span className="text-warm-gray">{item.product.name} <span className="text-warm-gray/50">×{item.quantity}</span></span>
-                    <span className="text-charcoal font-medium">{((item.product.price ?? 0) * item.quantity).toLocaleString('ru-RU')} ₽</span>
+                    <span className="text-charcoal font-medium">{((sellingPrice(item.product) ?? 0) * item.quantity).toLocaleString('ru-RU')} ₽</span>
                   </div>
                 ))}
               </div>

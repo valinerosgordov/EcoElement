@@ -19,6 +19,9 @@ public sealed record AdminCreateProductDto
     public string? UsageInstructions { get; init; }
     public List<string>? ImageUrls { get; init; }
     public decimal? Price { get; init; }
+    public decimal? DiscountPrice { get; init; }
+    public decimal? PackagePrice { get; init; }
+    public string? CertificateImageUrl { get; init; }
     public bool IsAvailable { get; init; } = true;
     public int SortOrder { get; init; }
 }

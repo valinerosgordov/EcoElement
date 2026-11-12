@@ -15,6 +15,9 @@ export interface Product {
   usageInstructions: string;
   imageUrls: string[];
   price: number | null;
+  discountPrice?: number | null;
+  packagePrice?: number | null;
+  certificateImageUrl?: string | null;
   isAvailable: boolean;
   sortOrder?: number;
 }

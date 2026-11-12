@@ -4,6 +4,7 @@ import { ChevronDown } from 'lucide-react';
 import { ProductCategory } from '../types';
 import type { Product } from '../types';
 import { useCartStore } from '../store/useCartStore';
+import { sellingPrice } from '../content/productPrice';
 import { api } from '../services/api';
 import { ProductCardV2 } from '../components/product/ProductCardV2';
 import { SealBadge } from '../components/ui/SealBadge';
@@ -171,10 +172,21 @@ export function ProductDetailPage() {
               </div>
             )}
 
-            {product.price != null && (
+            {sellingPrice(product) != null && (
               <p className="font-display font-semibold text-ink text-[24px] lg:text-[32px] mt-8 m-0 tabular-nums">
-                {product.price.toLocaleString('ru-RU')} ₽
+                {product.discountPrice != null && product.discountPrice > 0 && product.price != null && (
+                  <span className="mr-3 text-[18px] font-normal text-muted line-through lg:text-[22px]">{product.price.toLocaleString('ru-RU')} ₽</span>
+                )}
+                {sellingPrice(product)!.toLocaleString('ru-RU')} ₽
+                {product.packagePrice != null && product.packagePrice > 0 && (
+                  <span className="mt-2 block text-[14px] font-normal text-muted">Цена упаковки {product.packagePrice.toLocaleString('ru-RU')} ₽</span>
+                )}
               </p>
+            )}
+            {product.certificateImageUrl && (
+              <a href={product.certificateImageUrl} target="_blank" rel="noreferrer" className="mt-6 inline-block">
+                <img src={product.certificateImageUrl} alt="Сертификат" className="h-28 rounded-xl border border-line object-contain" />
+              </a>
             )}
 
             <p className="t-body text-muted mt-8 m-0 whitespace-pre-line">

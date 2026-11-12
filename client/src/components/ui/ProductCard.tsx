@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import type { Product } from '../../types';
 import { ProductCategory } from '../../types';
 import { useCartStore } from '../../store/useCartStore';
+import { sellingPrice } from '../../content/productPrice';
 
 interface Props { product: Product; }
 
@@ -62,9 +63,12 @@ export function ProductCard({ product }: Props) {
           </p>
 
           <div className="flex items-center justify-between">
-            {product.price && (
+            {sellingPrice(product) != null && (
               <span className="font-display text-xl font-semibold text-ink tabular-nums">
-                {product.price.toLocaleString('ru-RU')}{' '}
+                {product.discountPrice != null && product.discountPrice > 0 && product.price != null && (
+                  <span className="mr-2 text-[14px] font-normal text-muted line-through">{product.price.toLocaleString('ru-RU')}</span>
+                )}
+                {sellingPrice(product)!.toLocaleString('ru-RU')}{' '}
                 <span className="text-[13px] font-normal text-muted">₽</span>
               </span>
             )}

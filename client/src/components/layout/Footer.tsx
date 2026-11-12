@@ -13,6 +13,7 @@ const supportLinks: [string, string][] = [
   ['Для врачей', '/doctors'],
   ['Доставка',   '/delivery'],
   ['Отзывы',     '/reviews'],
+  ['Сертификаты', '/#certificates'],
   ['Контакты',   '/contacts'],
 ];
 

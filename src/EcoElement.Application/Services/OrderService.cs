@@ -59,7 +59,7 @@ public sealed class OrderService(
             if (!product.IsAvailable)
                 return Result<OrderDto>.Failure($"Продукт «{product.Name}» недоступен");
 
-            var unitPrice = product.Price ?? 0;
+            var unitPrice = product.SellingPrice ?? 0;
             subtotal += unitPrice * item.Quantity;
 
             order.Items.Add(new OrderItem
@@ -166,7 +166,7 @@ public sealed class OrderService(
             if (!product.IsAvailable)
                 return Result<OrderDto>.Failure($"Продукт «{product.Name}» недоступен");
 
-            var unitPrice = product.Price ?? 0;
+            var unitPrice = product.SellingPrice ?? 0;
             total += unitPrice * item.Quantity;
 
             order.Items.Add(new OrderItem

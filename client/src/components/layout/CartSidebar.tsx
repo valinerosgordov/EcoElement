@@ -2,6 +2,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { Activity, Minus, Plus, ShoppingBag, X } from 'lucide-react';
 import { useCartStore } from '../../store/useCartStore';
+import { sellingPrice } from '../../content/productPrice';
 
 export function CartSidebar() {
   const navigate  = useNavigate();
@@ -68,7 +69,7 @@ export function CartSidebar() {
                     <div className="min-w-0 flex-1">
                       <div className="t-body font-medium leading-tight text-ink">{cartItem.product.name}</div>
                       <div className="mt-1.5 text-[15px] font-medium text-accent">
-                        {((cartItem.product.price ?? 0) * cartItem.quantity).toLocaleString('ru-RU')} ₽
+                        {((sellingPrice(cartItem.product) ?? 0) * cartItem.quantity).toLocaleString('ru-RU')} ₽
                       </div>
                     </div>
                     <div className="flex items-center gap-2">

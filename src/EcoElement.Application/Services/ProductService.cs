@@ -33,7 +33,7 @@ public sealed class ProductService(IProductRepository repository)
 
         var dtos = products.Select(p => new ProductListDto(
             p.Id, p.Name, p.Slug, p.ShortDescription,
-            p.Category, p.ImageUrls, p.Price, p.IsAvailable
+            p.Category, p.ImageUrls, p.Price, p.IsAvailable, p.DiscountPrice, p.PackagePrice
         )).ToList();
 
         return Result<IReadOnlyList<ProductListDto>>.Success(dtos);
@@ -51,6 +51,7 @@ public sealed class ProductService(IProductRepository repository)
             product.Description, product.Category, product.ActionDescription,
             product.Indications, product.Ingredients, product.UsageInstructions,
             product.ImageUrls, product.Price, product.IsAvailable,
+            product.DiscountPrice, product.PackagePrice, product.CertificateImageUrl,
             product.ActionTitle, product.IndicationsTitle, product.IngredientsTitle, product.UsageTitle
         );
 

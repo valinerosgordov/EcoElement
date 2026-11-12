@@ -20,7 +20,7 @@ import type { Dashboard, AdminOrder, Product, Review, User } from '../types';
 import { ProductCategory } from '../types';
 import { productDetailSections } from '../content/productDetails';
 
-type Tab = 'dashboard' | 'orders' | 'products' | 'blog' | 'doctors' | 'reviews' | 'users' | 'content';
+type Tab = 'dashboard' | 'orders' | 'products' | 'blog' | 'doctors' | 'reviews' | 'users' | 'promos' | 'content';
 
 interface SiteText { key: string; value: string; description?: string }
 type TabLoadResult = { requestKey: string; status: 'ready' } | { requestKey: string; status: 'error'; message: string };
@@ -109,12 +109,15 @@ function AdminWorkspace() {
   const [selectedOrder, setSelectedOrder] = useState<AdminOrder | null>(null);
   const [orderFrom, setOrderFrom] = useState('');
   const [orderTo, setOrderTo] = useState('');
-  const [orderFilter, setOrderFilter] = useState<{ from?: string; to?: string }>({});
+  const [orderQuery, setOrderQuery] = useState('');
+  const [orderStatus, setOrderStatus] = useState('');
+  const [orderLimit, setOrderLimit] = useState(20);
+  const [orderFilter, setOrderFilter] = useState<{ from?: string; to?: string; status?: string }>({});
   const [retryRevision, setRetryRevision] = useState(0);
   const [loadResult, setLoadResult] = useState<TabLoadResult | null>(null);
-  const requestKey = `${tab}:${retryRevision}:${tab === 'orders' ? `${orderFilter.from ?? ''}:${orderFilter.to ?? ''}` : ''}`;
+  const requestKey = `${tab}:${retryRevision}:${tab === 'orders' ? `${orderFilter.from ?? ''}:${orderFilter.to ?? ''}:${orderFilter.status ?? ''}` : ''}`;
   const activeResult = loadResult?.requestKey === requestKey ? loadResult : null;
-  const selfLoading = tab === 'blog' || tab === 'doctors';
+  const selfLoading = tab === 'blog' || tab === 'doctors' || tab === 'promos';
   const isTabLoading = !selfLoading && activeResult === null;
   const tabError = !selfLoading && activeResult?.status === 'error' ? activeResult.message : null;
 
@@ -137,7 +140,7 @@ function AdminWorkspace() {
     };
 
     if (tab === 'dashboard') load(api.admin.getDashboard(), setDashboard);
-    if (tab === 'orders') load(api.admin.getOrders(undefined, orderFilter.from, orderFilter.to), setOrders);
+    if (tab === 'orders') load(api.admin.getOrders(orderFilter.status, orderFilter.from, orderFilter.to), setOrders);
     if (tab === 'products') load(api.admin.getProducts(), setProducts);
     if (tab === 'reviews') load(api.admin.getReviews(), setReviews);
     if (tab === 'users') load(api.admin.getUsers(), setUsers);
@@ -153,6 +156,7 @@ function AdminWorkspace() {
     { key: 'doctors', label: 'Для врачей' },
     { key: 'reviews', label: 'Отзывы' },
     { key: 'users', label: 'Пользователи' },
+    { key: 'promos', label: 'Промокоды' },
     { key: 'content', label: 'Контент' },
   ];
 
@@ -161,7 +165,7 @@ function AdminWorkspace() {
     setChangingOrderStatus(true);
     const result = await changeOrderStatus(
       () => api.admin.updateOrderStatus(orderId, status),
-      () => api.admin.getOrders(undefined, orderFilter.from, orderFilter.to),
+      () => api.admin.getOrders(orderFilter.status, orderFilter.from, orderFilter.to),
     );
     if (result.orders !== null) setOrders(result.orders);
     setOrderStatusError(result.error);
@@ -169,7 +173,8 @@ function AdminWorkspace() {
   };
 
   const applyOrderFilter = () => {
-    setOrderFilter({ from: orderFrom || undefined, to: orderTo || undefined });
+    setOrderLimit(20);
+    setOrderFilter({ from: orderFrom || undefined, to: orderTo || undefined, status: orderStatus || undefined });
     setRetryRevision((revision) => revision + 1);
   };
 
@@ -311,11 +316,13 @@ function AdminWorkspace() {
             <div>
               {orderStatusError && <p role="alert" className="mb-4 rounded-xl bg-red-50 p-4 text-sm text-red-700">{orderStatusError}</p>}
               <div className="mb-4 flex flex-wrap items-end gap-3 rounded-2xl border border-sage/30 bg-white p-4">
+                <label className="text-xs text-warm-gray">Поиск<input value={orderQuery} onChange={(event) => { setOrderQuery(event.target.value); setOrderLimit(20); }} placeholder="ФИО, почта или сумма" className="mt-1 block w-56 rounded-lg border border-sage/40 px-3 py-2 text-sm" /></label>
+                <label className="text-xs text-warm-gray">Статус<select value={orderStatus} onChange={(event) => setOrderStatus(event.target.value)} className="mt-1 block rounded-lg border border-sage/40 px-3 py-2 text-sm"><option value="">Все</option>{Object.entries(statusLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
                 <label className="text-xs text-warm-gray">С даты<input type="date" value={orderFrom} onChange={(event) => setOrderFrom(event.target.value)} className="mt-1 block rounded-lg border border-sage/40 px-3 py-2 text-sm" /></label>
                 <label className="text-xs text-warm-gray">По дату<input type="date" value={orderTo} onChange={(event) => setOrderTo(event.target.value)} className="mt-1 block rounded-lg border border-sage/40 px-3 py-2 text-sm" /></label>
                 <Button size="sm" onClick={applyOrderFilter}>Показать</Button>
                 <Button size="sm" onClick={() => void exportOrders()}>Скачать CSV</Button>
-                {(orderFilter.from || orderFilter.to) && <button type="button" className="text-xs text-warm-gray underline" onClick={() => { setOrderFrom(''); setOrderTo(''); setOrderFilter({}); setRetryRevision((revision) => revision + 1); }}>Сбросить</button>}
+                {(orderFilter.from || orderFilter.to || orderFilter.status || orderQuery) && <button type="button" className="text-xs text-warm-gray underline" onClick={() => { setOrderFrom(''); setOrderTo(''); setOrderStatus(''); setOrderQuery(''); setOrderFilter({}); setOrderLimit(20); setRetryRevision((revision) => revision + 1); }}>Сбросить</button>}
               </div>
               <div className="bg-white rounded-2xl border border-sage/30 overflow-x-auto">
               <table className="w-full text-sm">
@@ -331,7 +338,14 @@ function AdminWorkspace() {
                   </tr>
                 </thead>
                 <tbody>
-                  {orders.map((order) => (
+                  {orders.filter((order) => {
+                    const query = orderQuery.trim().toLowerCase();
+                    if (!query) return true;
+                    const amount = String(order.totalAmount);
+                    return order.customerName.toLowerCase().includes(query)
+                      || (order.customerEmail || '').toLowerCase().includes(query)
+                      || amount.includes(query.replace(/\s/g, '').replace(',', '.'));
+                  }).slice(0, orderLimit).map((order) => (
                     <tr key={order.id} className="border-t border-sage/10">
                       <td className="p-4 text-charcoal">#{order.id}</td>
                       <td className="p-4">
@@ -381,6 +395,7 @@ function AdminWorkspace() {
                 </tbody>
               </table>
               {orders.length === 0 && <p className="p-8 text-center text-warm-gray">Заказов пока нет</p>}
+              {orders.length > orderLimit && <div className="border-t border-sage/10 p-4 text-center"><button type="button" className="text-sm text-forest underline" onClick={() => setOrderLimit((limit) => limit + 20)}>Показать ещё</button></div>}
               </div>
               {selectedOrder && <OrderDetailsModal order={selectedOrder} onClose={() => setSelectedOrder(null)} />}
             </div>
@@ -421,6 +436,20 @@ function AdminWorkspace() {
                       onChange={(e) => setEditingProduct({ ...editingProduct, price: Number(e.target.value) || null })}
                       className="px-4 py-2.5 rounded-xl border border-sage/40 bg-offwhite text-sm focus:outline-none focus:border-forest"
                     />
+                    <input
+                      placeholder="Скидочная цена"
+                      type="number"
+                      value={editingProduct.discountPrice ?? ''}
+                      onChange={(e) => setEditingProduct({ ...editingProduct, discountPrice: e.target.value ? Number(e.target.value) : null })}
+                      className="px-4 py-2.5 rounded-xl border border-sage/40 bg-offwhite text-sm focus:outline-none focus:border-forest"
+                    />
+                    <input
+                      placeholder="Цена упаковки"
+                      type="number"
+                      value={editingProduct.packagePrice ?? ''}
+                      onChange={(e) => setEditingProduct({ ...editingProduct, packagePrice: e.target.value ? Number(e.target.value) : null })}
+                      className="px-4 py-2.5 rounded-xl border border-sage/40 bg-offwhite text-sm focus:outline-none focus:border-forest"
+                    />
                     <select
                       value={editingProduct.category ?? 0}
                       onChange={(e) => setEditingProduct({ ...editingProduct, category: Number(e.target.value) as 0 | 1 })}
@@ -430,6 +459,15 @@ function AdminWorkspace() {
                       <option value={1}>Красота</option>
                     </select>
                   </div>
+                  <label className="block text-sm text-charcoal">Фото сертификата
+                    <input type="file" accept="image/jpeg,image/png,image/webp" className="mt-1 block w-full text-sm" onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = '';
+                      if (!file) return;
+                      void api.admin.uploadImage(file).then(({ url }) => setEditingProduct((current) => current ? { ...current, certificateImageUrl: url } : current)).catch((err) => alert(err instanceof ApiError ? err.message : 'Не удалось загрузить сертификат'));
+                    }} />
+                    {editingProduct.certificateImageUrl && <img src={editingProduct.certificateImageUrl} alt="" className="mt-2 h-24 rounded-lg object-contain" />}
+                  </label>
                   <input
                     placeholder="Краткое описание"
                     value={editingProduct.shortDescription || ''}
@@ -522,7 +560,8 @@ function AdminWorkspace() {
                           </span>
                         </td>
                         <td className="p-4">
-                          <div className="flex gap-2">
+                          <div className="flex items-center gap-2">
+                            <label className="flex items-center gap-1 text-xs text-charcoal"><input type="checkbox" checked={p.isAvailable} onChange={() => { void api.admin.updateProduct(p.id, { ...p, isAvailable: !p.isAvailable }).then(() => setProducts((prev) => prev.map((item) => item.id === p.id ? { ...item, isAvailable: !item.isAvailable } : item))).catch((err) => alert(err instanceof ApiError ? err.message : 'Не удалось изменить доступность')); }} />активно</label>
                             <button onClick={() => setEditingProduct(p)} className="text-xs text-forest hover:underline">Ред.</button>
                             <button onClick={() => handleDeleteProduct(p.id)} className="text-xs text-red-500 hover:underline">Удал.</button>
                           </div>
@@ -612,6 +651,8 @@ function AdminWorkspace() {
           )}
 
           {/* Content (Site Texts) */}
+          {tab === 'promos' && <CheckoutOptionsPanel />}
+
           {tab === 'content' && (
             <>
               <AudienceLinksPanel />
@@ -627,7 +668,6 @@ function AdminWorkspace() {
                   );
                 }}
               />
-              <CheckoutOptionsPanel />
           <EmailSettingsPanel />
             </>
           )}

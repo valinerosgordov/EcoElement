@@ -3,6 +3,7 @@ import { api } from '../services/api';
 import { Link, useNavigate } from 'react-router-dom';
 import { Trash2 } from 'lucide-react';
 import { useCartStore } from '../store/useCartStore';
+import { sellingPrice } from '../content/productPrice';
 
 export function CartPage() {
   const navigate = useNavigate();
@@ -44,7 +45,7 @@ export function CartPage() {
                       <Link to={`/products/${product.slug}`} className="no-underline">
                         <p className="text-ink t-body font-medium leading-snug line-clamp-2 hover:text-accent transition-colors">{product.name}</p>
                       </Link>
-                      <p className="text-muted text-[13px] mt-1 tabular-nums">{(product.price ?? 0).toLocaleString('ru-RU')} ₽</p>
+                      <p className="text-muted text-[13px] mt-1 tabular-nums">{(sellingPrice(product) ?? 0).toLocaleString('ru-RU')} ₽</p>
                     </div>
 
                     <div className="col-span-2 flex items-center justify-between sm:contents">
@@ -71,7 +72,7 @@ export function CartPage() {
 
                     <div className="w-24 text-right shrink-0">
                       <p className="font-display text-[16px] font-semibold text-ink tabular-nums">
-                        {((product.price ?? 0) * quantity).toLocaleString('ru-RU')} ₽
+                        {((sellingPrice(product) ?? 0) * quantity).toLocaleString('ru-RU')} ₽
                       </p>
                       <button
                         type="button"

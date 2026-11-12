@@ -16,6 +16,9 @@ public sealed record ProductDto(
     List<string> ImageUrls,
     decimal? Price,
     bool IsAvailable,
+    decimal? DiscountPrice = null,
+    decimal? PackagePrice = null,
+    string? CertificateImageUrl = null,
     string? ActionTitle = null,
     string? IndicationsTitle = null,
     string? IngredientsTitle = null,
@@ -29,4 +32,6 @@ public sealed record ProductListDto(
     ProductCategory Category,
     List<string> ImageUrls,
     decimal? Price,
-    bool IsAvailable);
+    bool IsAvailable,
+    decimal? DiscountPrice = null,
+    decimal? PackagePrice = null);

@@ -27,7 +27,7 @@ public sealed class AudienceService(IAudienceRepository repository)
                     .OrderBy(l => l.SortOrder)
                     .Select(l => new ProductListDto(
                         l.Product!.Id, l.Product.Name, l.Product.Slug, l.Product.ShortDescription,
-                        l.Product.Category, l.Product.ImageUrls, l.Product.Price, l.Product.IsAvailable))],
+                        l.Product.Category, l.Product.ImageUrls, l.Product.Price, l.Product.IsAvailable, l.Product.DiscountPrice, l.Product.PackagePrice))],
                 StringComparer.Ordinal);
 
         var cards = AudienceKeys.All

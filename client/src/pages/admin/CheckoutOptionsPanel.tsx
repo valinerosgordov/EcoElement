@@ -12,6 +12,8 @@ export function CheckoutOptionsPanel() {
   const [promo, setPromo] = useState<Partial<PromoCode>>({ isActive: true });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [statsFrom, setStatsFrom] = useState('');
+  const [statsTo, setStatsTo] = useState('');
 
   const load = async () => {
     const [sourceRows, promoRows] = await Promise.all([api.admin.getInformationSources(), api.admin.getPromoCodes()]);
@@ -66,6 +68,33 @@ export function CheckoutOptionsPanel() {
     finally { setBusy(false); }
   };
 
+  const togglePromo = async (item: PromoCode, isActive: boolean) => {
+    setBusy(true); setError('');
+    try {
+      const saved = await api.admin.updatePromoCode(item.id, { ...item, isActive });
+      setPromos((current) => current.map((row) => row.id === saved.id ? saved : row));
+    } catch (err) { setError(err instanceof ApiError ? err.message : 'Не удалось изменить промокод.'); }
+    finally { setBusy(false); }
+  };
+
+  const downloadStats = async () => {
+    setBusy(true); setError('');
+    try {
+      const orders = await api.admin.getOrders(undefined, statsFrom || undefined, statsTo || undefined);
+      const rows = orders.filter((order) => order.promoCode);
+      const lines = ['Дата;Заказ;Клиент;Промокод;Скидка;Сумма заказа', ...rows.map((order) =>
+        [order.createdAt, order.id, order.customerName, order.promoCode, order.discountAmount, order.totalAmount].join(';'))];
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = 'promo-stats.csv';
+      anchor.click();
+      URL.revokeObjectURL(url);
+    } catch (err) { setError(err instanceof ApiError ? err.message : 'Не удалось скачать статистику.'); }
+    finally { setBusy(false); }
+  };
+
   const deletePromo = async (id: number) => {
     if (!window.confirm('Удалить промокод?')) return;
     setBusy(true); setError('');
@@ -98,7 +127,12 @@ export function CheckoutOptionsPanel() {
       </div>
       <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={promo.isActive ?? true} onChange={(event) => setPromo({ ...promo, isActive: event.target.checked })} /> активно</label>
       <div className="mt-4 flex gap-3"><button type="button" disabled={busy} onClick={() => void savePromo()} className="btn-m btn-m-primary">{promo.id ? 'Сохранить промокод' : 'Добавить промокод'}</button>{promo.id && <button type="button" onClick={() => setPromo({ isActive: true })} className="btn-m btn-m-outline">Отмена</button>}</div>
-      <div className="mt-5 space-y-2">{promos.map((item) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line p-3 text-sm"><div><span className="font-semibold">{item.code}</span> <span className="text-muted">— {item.discountPercent ? `${item.discountPercent}%` : `${item.discountAmount ?? 0} ₽`}</span><p className="text-xs text-muted">Использован: {item.usedCount}{item.usageLimit ? ` / ${item.usageLimit}` : ''}</p></div><div className="flex gap-3"><button type="button" onClick={() => setPromo(item)} className="text-xs text-forest underline">Изменить</button><button type="button" disabled={busy} onClick={() => void deletePromo(item.id)} className="text-xs text-accent underline">Удалить</button></div></div>)}</div>
+      <div className="mt-5 flex flex-wrap items-end gap-3">
+        <label className="text-sm text-muted">Статистика с<input type="date" value={statsFrom} onChange={(event) => setStatsFrom(event.target.value)} className={field} /></label>
+        <label className="text-sm text-muted">по<input type="date" value={statsTo} onChange={(event) => setStatsTo(event.target.value)} className={field} /></label>
+        <button type="button" disabled={busy} onClick={() => void downloadStats()} className="btn-m btn-m-outline">Скачать статистику</button>
+      </div>
+      <div className="mt-5 space-y-2">{promos.map((item) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line p-3 text-sm"><div><span className="font-semibold">{item.code}</span> <span className="text-muted">— {item.discountPercent ? `${item.discountPercent}%` : `${item.discountAmount ?? 0} ₽`}</span><p className="text-xs text-muted">Использован: {item.usedCount}{item.usageLimit ? ` / ${item.usageLimit}` : ''}</p></div><div className="flex items-center gap-3"><label className="flex items-center gap-1 text-xs text-muted"><input type="checkbox" checked={item.isActive} disabled={busy} onChange={(event) => void togglePromo(item, event.target.checked)} />активно</label><button type="button" onClick={() => setPromo(item)} className="text-xs text-forest underline">Изменить</button><button type="button" disabled={busy} onClick={() => void deletePromo(item.id)} className="text-xs text-accent underline">Удалить</button></div></div>)}</div>
     </div>
   </div>;
 }

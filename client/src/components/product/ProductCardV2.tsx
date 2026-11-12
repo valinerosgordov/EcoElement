@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import type { Product } from '../../types';
 import { ProductCategory } from '../../types';
 import { useCartStore } from '../../store/useCartStore';
+import { sellingPrice } from '../../content/productPrice';
 
 const categoryLabel = (category: ProductCategory) =>
   category === ProductCategory.Health ? 'Здоровье' : 'Красота';
@@ -48,9 +49,15 @@ export function ProductCardV2({ product }: { product: Product }) {
         {product.shortDescription}
       </p>
 
-      {product.price != null && (
+      {sellingPrice(product) != null && (
         <p className="mt-4 font-display text-[20px] font-semibold text-ink tabular-nums md:text-[24px]">
-          {product.price.toLocaleString('ru-RU')} ₽
+          {product.discountPrice != null && product.discountPrice > 0 && product.price != null && (
+            <span className="mr-2 text-[16px] font-normal text-muted line-through">{product.price.toLocaleString('ru-RU')} ₽</span>
+          )}
+          {sellingPrice(product)!.toLocaleString('ru-RU')} ₽
+          {product.packagePrice != null && product.packagePrice > 0 && (
+            <span className="mt-1 block text-[13px] font-normal text-muted">Упаковка {product.packagePrice.toLocaleString('ru-RU')} ₽</span>
+          )}
         </p>
       )}
 

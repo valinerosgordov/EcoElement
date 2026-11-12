@@ -330,6 +330,11 @@ export const api = {
       data.append('file', file);
       return request<{ url: string }>('/admin/documents', { method: 'POST', body: data }, true);
     },
+    uploadVideo: (file: File) => {
+      const data = new FormData();
+      data.append('file', file);
+      return request<{ url: string }>('/admin/videos', { method: 'POST', body: data }, true);
+    },
   },
   texts: {
     getAll: () => fetchJson<Record<string, string>>('/content/texts'),

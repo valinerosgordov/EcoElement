@@ -59,7 +59,7 @@ export function TechnologySection() {
           </div>
 
           {/* Сертификаты */}
-          <div className="mt-16 lg:mt-24">
+          <div id="certificates" className="mt-16 lg:mt-24 scroll-mt-28">
             <span className="chip chip-light">{t('home.certificates.chip')}</span>
             <h2 className="text-white mt-4 lg:mt-6 m-0" style={{ fontSize: 'clamp(32px, 3.8vw, 72px)' }}>
               {t('home.certificates.title')}
