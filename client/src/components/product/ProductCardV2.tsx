@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import type { Product } from '../../types';
 import { ProductCategory } from '../../types';
 import { useCartStore } from '../../store/useCartStore';
-import { sellingPrice } from '../../content/productPrice';
+import { sellingPrice } from '../../content/productPrice.ts';
 
 const categoryLabel = (category: ProductCategory) =>
   category === ProductCategory.Health ? 'Здоровье' : 'Красота';

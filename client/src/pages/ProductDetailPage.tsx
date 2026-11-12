@@ -4,7 +4,7 @@ import { ChevronDown } from 'lucide-react';
 import { ProductCategory } from '../types';
 import type { Product } from '../types';
 import { useCartStore } from '../store/useCartStore';
-import { sellingPrice } from '../content/productPrice';
+import { sellingPrice } from '../content/productPrice.ts';
 import { api } from '../services/api';
 import { ProductCardV2 } from '../components/product/ProductCardV2';
 import { SealBadge } from '../components/ui/SealBadge';

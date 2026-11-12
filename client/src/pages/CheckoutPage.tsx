@@ -12,7 +12,7 @@ import {
 } from '../checkout/orderSummary';
 import type { CheckoutContact } from '../checkout/orderSummary';
 import { rememberOrderPaymentToken } from '../checkout/paymentAccess';
-import { sellingPrice } from '../content/productPrice';
+import { sellingPrice } from '../content/productPrice.ts';
 import type { InformationSource } from '../types';
 
 export function CheckoutPage() {

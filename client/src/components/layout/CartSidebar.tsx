@@ -2,7 +2,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { Activity, Minus, Plus, ShoppingBag, X } from 'lucide-react';
 import { useCartStore } from '../../store/useCartStore';
-import { sellingPrice } from '../../content/productPrice';
+import { sellingPrice } from '../../content/productPrice.ts';
 
 export function CartSidebar() {
   const navigate  = useNavigate();

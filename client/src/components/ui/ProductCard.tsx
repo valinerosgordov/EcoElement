@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import type { Product } from '../../types';
 import { ProductCategory } from '../../types';
 import { useCartStore } from '../../store/useCartStore';
-import { sellingPrice } from '../../content/productPrice';
+import { sellingPrice } from '../../content/productPrice.ts';
 
 interface Props { product: Product; }
 

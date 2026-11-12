@@ -3,7 +3,7 @@ import { api } from '../services/api';
 import { Link, useNavigate } from 'react-router-dom';
 import { Trash2 } from 'lucide-react';
 import { useCartStore } from '../store/useCartStore';
-import { sellingPrice } from '../content/productPrice';
+import { sellingPrice } from '../content/productPrice.ts';
 
 export function CartPage() {
   const navigate = useNavigate();

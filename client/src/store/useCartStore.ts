@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { Product, CartItem } from '../types';
-import { sellingPrice } from '../content/productPrice';
+import { sellingPrice } from '../content/productPrice.ts';
 
 function loadCart(): CartItem[] {
   try {
