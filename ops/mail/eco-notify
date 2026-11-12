@@ -2,11 +2,14 @@
 """Email paid orders and contact-form messages via the site mail server."""
 import fcntl
 import hashlib
+import html
 import json
 import sqlite3
 import subprocess
 import sys
 import time
+from datetime import datetime, timedelta
+from decimal import Decimal
 from email.message import EmailMessage
 from email.utils import formatdate
 from pathlib import Path
@@ -29,7 +32,7 @@ def save_state(state):
     tmp.replace(STATE_PATH)
 
 
-def send(subject, body, recipient="ecoelement@inbox.ru"):
+def send(subject, body, recipient="ecoelement@inbox.ru", html_body=None):
     msg = EmailMessage()
     msg["From"] = "EcoElement <noreply@eco-element10.ru>"
     msg["To"] = recipient
@@ -37,6 +40,8 @@ def send(subject, body, recipient="ecoelement@inbox.ru"):
     msg["Date"] = formatdate(localtime=True)
     msg["Message-ID"] = "<eco-" + hashlib.sha256((recipient.lower() + "\n" + subject).encode()).hexdigest() + "@eco-element10.ru>"
     msg.set_content(body, charset="utf-8")
+    if html_body:
+        msg.add_alternative(html_body, subtype="html", charset="utf-8")
     result = subprocess.run(DELIVER, input=msg.as_bytes(), capture_output=True)
     if result.stdout:
         print(result.stdout.decode(errors="replace").strip())
@@ -49,11 +54,52 @@ def money(value):
     return f"{value}".rstrip("0").rstrip(".") if isinstance(value, float) else str(value)
 
 
-def order_body(conn, order_id):
+def money_rub(value):
+    amount = Decimal(str(value or 0)).quantize(Decimal("0.01"))
+    if amount == amount.to_integral():
+        formatted = f"{int(amount):,}".replace(",", " ")
+    else:
+        formatted = f"{amount:,.2f}".replace(",", " ").replace(".", ",")
+    return f"{formatted} р"
+
+
+def order_date(value):
+    text = str(value or "").replace("Z", "")
+    if "." in text:
+        text = text.split(".", 1)[0]
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S"):
+        try:
+            return (datetime.strptime(text, fmt) + timedelta(hours=3)).strftime("%d.%m.%Y")
+        except ValueError:
+            continue
+    return str(value or "—")
+
+
+def esc(value):
+    return html.escape(str(value if value not in (None, "") else "—"))
+
+
+def delivery_phrase(cost, mode, point, address, comment):
+    text = f"{address or ''} {comment or ''}".lower()
+    if mode == 3:
+        service, how = "СДЭК", "доставка курьером"
+    elif mode == 7:
+        service, how = "СДЭК", "постамат" + (f" {point}" if point else "")
+    elif mode == 4 or point:
+        service, how = "СДЭК", "пункт выдачи" + (f" {point}" if point else "")
+    elif "яндекс" in text:
+        service, how = "Яндекс", "доставка курьером"
+    else:
+        service, how = "Доставка", "курьером"
+    return f"{money_rub(cost)} – {service} {how}"
+
+
+def order_message(conn, order_id):
     row = conn.execute(
         """
         SELECT o.CreatedAt, o.GuestName, o.GuestEmail, o.Phone, o.ShippingAddress,
-               o.Comment, o.TotalAmount, o.DeliveryCost, o.PromoCode, o.InformationSource,
+               o.Comment, o.TotalAmount, o.DeliveryCost, o.DiscountAmount, o.PromoCode,
+               o.InformationSource, o.PaymentMethod,
                u.FirstName, u.LastName, u.Email, u.Phone,
                d.PointCode, d.Address, d.DeliveryMode, d.RecipientName
         FROM Orders o
@@ -73,41 +119,87 @@ def order_body(conn, order_id):
         """,
         (order_id,),
     ).fetchall()
-    guest_name, guest_email, phone, address, comment, total, delivery, promo, source, first, last, user_email, user_phone, point, point_address, mode, recipient_name = row[1:]
-    created = row[0]
-    name = (recipient_name or "").strip() or (guest_name or "").strip() or " ".join(part for part in (last, first) if part).strip() or "—"
+    (created, guest_name, guest_email, phone, address, comment, total, delivery, discount, promo,
+     source, payment_method, first, last, user_email, user_phone, point, point_address, mode, recipient_name) = row
+    stored = (recipient_name or "").strip() or (guest_name or "").strip() or " ".join(part for part in (last, first) if part).strip()
+    name = customer_visible_name(stored, first, last) or "—"
     email = guest_email or user_email or "—"
     phone = phone or user_phone or "—"
-    if point:
-        place = f"ПВЗ СДЭК {point}"
-        if point_address:
-            place += f" — {point_address}"
-    else:
-        place = address or "—"
+    place = point_address or address or "—"
+    goods = sum((Decimal(str(price or 0)) * int(qty or 0) for _, qty, price in items), Decimal("0"))
+    discount = Decimal(str(discount or 0))
+    payment = "Онлайн-оплата" if payment_method == 1 else "После подтверждения менеджером"
+    delivery_text = delivery_phrase(delivery, mode, point, address, comment)
     lines = [
-        f"Оплаченный заказ №{order_id}",
-        f"Дата: {created}",
-        f"Получатель: {name}",
-        f"Телефон: {phone}",
-        f"Email: {email}",
-        f"Промокод: {promo or '—'}",
-        f"Источник получения информации: {source or '—'}",
-        f"Куда отправить: {place}",
-        f"Адрес в заказе: {address or '—'}",
-        f"Сумма: {money(total)} ₽",
-        f"Доставка: {money(delivery)} ₽",
+        f"Получен заказ от покупателя {name}:",
+        f"[Заказ № {order_id}] ({order_date(created)})",
         "",
-        "Товары:",
+        "Товар | Количество | Стоимость | Сумма",
     ]
     for title, qty, price in items:
-        lines.append(f"- {title} × {qty} — {money(price)} ₽")
+        unit = Decimal(str(price or 0))
+        lines.append(f"{title or 'Товар'} | {qty} | {money_rub(unit)} | {money_rub(unit * int(qty or 0))}")
+    lines.append(f"Итого | {money_rub(goods)}")
+    if discount:
+        lines.append(f"Скидка: -{money_rub(discount)}")
+    if promo:
+        lines.append(f"Применённый купон: {promo}")
+    lines.extend([
+        f"Доставка: {delivery_text}",
+        f"Способ оплаты: {payment}",
+        f"Итого: {money_rub(total)}",
+        f"Источник получения информации: {source or '—'}",
+        f"Телефон: {phone}",
+        f"Email: {email}",
+        f"Адрес: {place}",
+    ])
     if comment:
-        lines.extend(["", "Комментарий:", comment])
-    if mode == 7:
-        lines.insert(6, "Тип: постамат")
-    elif point:
-        lines.insert(6, "Тип: пункт выдачи СДЭК")
-    return "\n".join(lines) + "\n"
+        lines.append(f"Комментарий: {comment}")
+    rows = []
+    for title, qty, price in items:
+        unit = Decimal(str(price or 0))
+        rows.append(
+            "<tr>"
+            f"<td>{esc(title or 'Товар')}</td>"
+            f"<td align='center'>{esc(qty)}</td>"
+            f"<td align='right'>{esc(money_rub(unit))}</td>"
+            f"<td align='right'>{esc(money_rub(unit * int(qty or 0)))}</td>"
+            "</tr>"
+        )
+    summary = [("Итого", money_rub(goods))]
+    if discount:
+        summary.append(("Скидка:", f"-{money_rub(discount)}"))
+    if promo:
+        summary.append(("Применённый купон:", promo))
+    summary.extend([
+        ("Доставка:", delivery_text),
+        ("Способ оплаты:", payment),
+        ("Итого:", money_rub(total)),
+    ])
+    summary_rows = "".join(
+        "<tr>"
+        f"<td colspan='3'><b>{esc(label)}</b></td>"
+        f"<td align='right'><b>{esc(value)}</b></td>"
+        "</tr>"
+        for label, value in summary
+    )
+    table = (
+        "<table border='1' cellpadding='6' cellspacing='0' "
+        "style='border-collapse:collapse;font-family:Arial,sans-serif;font-size:14px'>"
+        "<tr><th align='left'>Товар</th><th>Количество</th><th>Стоимость</th><th>Сумма</th></tr>"
+        + "".join(rows) + summary_rows + "</table>"
+    )
+    page = (
+        "<div style='font-family:Arial,sans-serif;font-size:14px'>"
+        f"<p>Получен заказ от покупателя <b>{esc(name)}</b>:</p>"
+        f"<p><b>[Заказ № {esc(order_id)}]</b> ({esc(order_date(created))})</p>"
+        f"{table}"
+        f"<p>Источник получения информации: {esc(source or '—')}</p>"
+        f"<p>Телефон: {esc(phone)}<br>Email: {esc(email)}<br>Адрес: {esc(place)}</p>"
+        + (f"<p>Комментарий: {esc(comment)}</p>" if comment else "")
+        + "</div>"
+    )
+    return "\n".join(lines) + "\n", page
 
 
 
@@ -185,11 +277,11 @@ def inquiry_body(row):
     ])
 
 
-def send_event(state, key, subject, body, recipient="ecoelement@inbox.ru"):
+def send_event(state, key, subject, body, recipient="ecoelement@inbox.ru", html_body=None):
     retries = state.setdefault("retry_after", {})
     if time.time() < retries.get(key, 0):
         return False
-    ok = send(subject, body, recipient)
+    ok = send(subject, body, recipient, html_body)
     if ok:
         retries.pop(key, None)
     else:
@@ -230,7 +322,8 @@ def main():
     for (order_id,) in orders:
         if order_id in sent_orders:
             continue
-        if not send_event(state, f"order:{order_id}", f"Оплаченный заказ eco-element10.ru №{order_id}", order_body(conn, order_id)):
+        plain, html_body = order_message(conn, order_id)
+        if not send_event(state, f"order:{order_id}", f"Оплаченный заказ eco-element10.ru №{order_id}", plain, html_body=html_body):
             continue
         sent_orders.add(order_id)
         state["orders"] = sorted(sent_orders)
