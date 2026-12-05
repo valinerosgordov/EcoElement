@@ -248,6 +248,10 @@ export const api = {
       fetchJson<DeliveryPoint[]>(`/delivery/points/cdek?city=${encodeURIComponent(city)}${cityCode ? `&cityCode=${cityCode}` : ''}`),
     getBoxberryPoints: (city: string) =>
       fetchJson<DeliveryPoint[]>(`/delivery/points/boxberry?city=${encodeURIComponent(city)}`),
+    getYandexPoints: (city: string) =>
+      fetchJson<DeliveryPoint[]>(`/delivery/points/yandex?city=${encodeURIComponent(city)}`),
+    getYandexPrice: (pointId: string) =>
+      fetchJson<{ pointId: string; address: string; price: number; days: number }>(`/delivery/yandex/price?pointId=${encodeURIComponent(pointId)}`),
   },
   admin: {
     getEmailSettings: () => fetchJson<EmailSettings>('/admin/email-settings', true),
@@ -277,6 +281,7 @@ export const api = {
     getProducts: () => fetchJson<Product[]>('/admin/products', true),
     createProduct: (data: Partial<Product>) => postJson<Product>('/admin/products', data, true),
     updateProduct: (id: number, data: Partial<Product>) => putJson<Product>(`/admin/products/${id}`, data, true),
+    reorderProducts: (ids: number[]) => postJson<void>('/admin/products/reorder', { ids }, true),
     deleteProduct: (id: number) => deleteRequest(`/admin/products/${id}`),
     getReviews: () => fetchJson<Review[]>('/admin/reviews', true),
     updateReviewGroups: (id: number, productGroupKeys: string[]) => putJson<void>(`/admin/reviews/${id}/groups`, { productGroupKeys }, true),

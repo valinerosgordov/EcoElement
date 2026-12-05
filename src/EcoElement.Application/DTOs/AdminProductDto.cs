@@ -25,3 +25,8 @@ public sealed record AdminCreateProductDto
     public bool IsAvailable { get; init; } = true;
     public int SortOrder { get; init; }
 }
+
+public sealed record ReorderProductsDto
+{
+    public required List<int> Ids { get; init; }
+}

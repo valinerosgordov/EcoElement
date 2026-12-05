@@ -315,6 +315,7 @@ export interface YandexSelection {
   city: string;
   address: string;
   taxiClass: string;
+  pointId?: string;
 }
 
 export interface OrderDelivery extends CdekSelection {

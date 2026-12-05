@@ -62,6 +62,20 @@ public static class DeliveryEndpoints
             return Results.Ok(points);
         });
 
+        group.MapGet("/points/yandex", async (string? city, YandexDeliveryService yandex, CancellationToken ct) =>
+        {
+            var points = await yandex.ListPickupPointsAsync(city ?? "", ct);
+            return Results.Ok(points);
+        });
+
+        group.MapGet("/yandex/price", async (string? pointId, YandexDeliveryService yandex, CancellationToken ct) =>
+        {
+            if (string.IsNullOrWhiteSpace(pointId))
+                return Results.BadRequest(new { error = "Не выбран пункт выдачи" });
+            var quote = await yandex.QuotePickupAsync(pointId, ct);
+            return quote is null ? Results.BadRequest(new { error = "Не удалось рассчитать доставку Яндекса" }) : Results.Ok(quote);
+        });
+
         group.MapGet("/points/boxberry", async (string city, BoxberryService boxberry, CancellationToken ct) =>
         {
             var points = await boxberry.GetPickupPointsAsync(city, ct);

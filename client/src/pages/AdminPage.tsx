@@ -192,6 +192,20 @@ function AdminWorkspace() {
     }
   };
 
+  const moveProduct = async (index: number, direction: -1 | 1) => {
+    const next = index + direction;
+    if (index < 0 || next < 0 || next >= products.length) return;
+    const copy = [...products];
+    const [item] = copy.splice(index, 1);
+    copy.splice(next, 0, item);
+    setProducts(copy);
+    try {
+      await api.admin.reorderProducts(copy.map((product) => product.id));
+    } catch (err) {
+      alert(err instanceof ApiError ? err.message : 'Не удалось изменить порядок товаров');
+    }
+  };
+
   const handleDeleteProduct = async (id: number) => {
     if (!confirm('Удалить продукт?')) return;
     try {
@@ -562,6 +576,8 @@ function AdminWorkspace() {
                         <td className="p-4">
                           <div className="flex items-center gap-2">
                             <label className="flex items-center gap-1 text-xs text-charcoal"><input type="checkbox" checked={p.isAvailable} onChange={() => { void api.admin.updateProduct(p.id, { ...p, isAvailable: !p.isAvailable }).then(() => setProducts((prev) => prev.map((item) => item.id === p.id ? { ...item, isAvailable: !item.isAvailable } : item))).catch((err) => alert(err instanceof ApiError ? err.message : 'Не удалось изменить доступность')); }} />активно</label>
+                            <button type="button" onClick={() => moveProduct(products.indexOf(p), -1)} className="text-xs text-forest hover:underline">Вверх</button>
+                            <button type="button" onClick={() => moveProduct(products.indexOf(p), 1)} className="text-xs text-forest hover:underline">Вниз</button>
                             <button onClick={() => setEditingProduct(p)} className="text-xs text-forest hover:underline">Ред.</button>
                             <button onClick={() => handleDeleteProduct(p.id)} className="text-xs text-red-500 hover:underline">Удал.</button>
                           </div>

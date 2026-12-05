@@ -3,6 +3,7 @@ namespace EcoElement.Domain.Entities;
 /// <summary>A delivery selection and its durable submission state. Only new CDEK checkouts create this row.</summary>
 public sealed class OrderDelivery
 {
+    public string Provider { get; set; } = "cdek";
     public int OrderId { get; set; }
     public Order Order { get; set; } = null!;
     public int TariffCode { get; set; }

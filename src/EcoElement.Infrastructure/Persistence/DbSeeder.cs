@@ -410,6 +410,7 @@ public static partial class DbSeeder
                 ON "OrderDeliveries" ("Status", "NextAttemptAt");
             """);
         await EnsureColumnAsync(db, "OrderDeliveries", "RecipientName", "TEXT NULL");
+        await EnsureColumnAsync(db, "OrderDeliveries", "Provider", "TEXT NOT NULL DEFAULT 'cdek'");
 
         await db.Database.ExecuteSqlRawAsync("""
             CREATE TABLE IF NOT EXISTS "OrderItems" (

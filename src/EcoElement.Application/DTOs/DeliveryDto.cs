@@ -43,6 +43,7 @@ public sealed record YandexSelectionDto
     public string? City { get; init; }
     public string? Address { get; init; }
     public string? TaxiClass { get; init; }
+    public string? PointId { get; init; }
 }
 
 public sealed record CdekSelectionDto

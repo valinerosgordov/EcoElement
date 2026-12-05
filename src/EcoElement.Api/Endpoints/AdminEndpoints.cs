@@ -83,6 +83,20 @@ public static class AdminEndpoints
         });
 
         // Products management (CRUD) — unfiltered, admin sees all including unavailable
+        group.MapPost("/products/reorder", async (ReorderProductsDto dto, IProductRepository repo, CancellationToken ct) =>
+        {
+            var order = 10;
+            foreach (var id in dto.Ids.Distinct())
+            {
+                var product = await repo.GetByIdAsync(id, ct);
+                if (product is null) continue;
+                product.SortOrder = order;
+                order += 10;
+                await repo.UpdateAsync(product, ct);
+            }
+            return Results.NoContent();
+        });
+
         group.MapGet("/products", async (IProductRepository repo, CancellationToken ct) =>
         {
             var products = await repo.GetAllIncludingUnavailableAsync(ct);

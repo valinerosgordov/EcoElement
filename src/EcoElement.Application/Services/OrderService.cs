@@ -320,6 +320,20 @@ public sealed class OrderService(
                 return Result<ValidatedDelivery>.Failure("Повторно выберите тариф и адрес доставки Яндексом");
             if (yandexCheckout is null)
                 return Result<ValidatedDelivery>.Failure("Доставка Яндексом временно недоступна");
+            if (!string.IsNullOrWhiteSpace(yandexSelection.PointId))
+            {
+                var pickup = await yandexCheckout.ValidatePickupAsync(yandexSelection.PointId, cost, ct);
+                if (!pickup.IsSuccess || pickup.Value is null)
+                    return Result<ValidatedDelivery>.Failure(pickup.Error ?? "Не удалось проверить доставку Яндексом");
+                var saved = new OrderDelivery
+                {
+                    Provider = "yandex", TariffCode = 0, DeliveryMode = 4, PointCode = pickup.Value.PointId,
+                    Address = pickup.Value.Address, ShipmentPoint = "yandex", Cost = pickup.Value.Price,
+                    RecipientName = recipientName?.Trim(), WeightGrams = 1000, LengthCm = 10, WidthCm = 10, HeightCm = 10,
+                };
+                order.ShippingAddress = $"ПВЗ Яндекс: {saved.Address}";
+                return Result<ValidatedDelivery>.Success(new(saved, saved.Cost));
+            }
             var yandexResult = await yandexCheckout.ValidateAsync(yandexSelection, cost, ct);
             if (!yandexResult.IsSuccess)
                 return Result<ValidatedDelivery>.Failure(yandexResult.Error ?? "Не удалось проверить доставку Яндексом");
@@ -369,6 +383,7 @@ public sealed class OrderService(
 
     private static OrderDeliveryDto? MapDelivery(OrderDelivery? delivery, bool includeError = false) => delivery is null ? null : new()
     {
+        Provider = delivery.Provider == "yandex" ? "Яндекс" : "СДЭК",
         RecipientName = delivery.RecipientName,
         TariffCode = delivery.TariffCode,
         DeliveryMode = delivery.DeliveryMode,

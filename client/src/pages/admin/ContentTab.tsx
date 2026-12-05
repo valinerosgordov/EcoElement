@@ -1,6 +1,7 @@
 import { AutoResizeTextarea } from '../../components/AutoResizeTextarea';
 import { useMemo, useState } from 'react';
 import { api } from '../../services/api';
+import { ImageUploadField } from './AdminBlogPanel';
 import { TEXT_REGISTRY, TEXT_SECTIONS, type TextEntry } from '../../content/textRegistry';
 
 interface SavedText {
@@ -92,6 +93,7 @@ export function ContentTab({
 
   return (
     <div>
+      <CertificateGallery texts={texts} onSaved={onSaved} />
       <div className="card-m p-6 mb-4">
         <h3 className="t-h3 m-0">Тексты сайта</h3>
         <p className="t-body text-muted mt-3 m-0">
@@ -224,6 +226,51 @@ export function ContentTab({
         {sections.length === 0 && (
           <div className="card-m p-12 text-center t-body text-muted">Ничего не найдено</div>
         )}
+      </div>
+    </div>
+  );
+}
+
+function certificateImages(value: string | undefined) {
+  try {
+    const parsed = JSON.parse(value || '[]');
+    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string' && item.length > 0) : [];
+  } catch {
+    return [];
+  }
+}
+
+function CertificateGallery({ texts, onSaved }: { texts: SavedText[]; onSaved: (key: string, value: string) => void }) {
+  const images = certificateImages(texts.find((text) => text.key === 'certificates.gallery')?.value);
+  const [error, setError] = useState<string | null>(null);
+  const save = async (next: string[]) => {
+    setError(null);
+    try {
+      const value = JSON.stringify(next);
+      await api.admin.updateText('certificates.gallery', value);
+      onSaved('certificates.gallery', value);
+    } catch {
+      setError('Не удалось сохранить сертификаты');
+    }
+  };
+  return (
+    <div className="card-m p-6 mb-4">
+      <h3 className="t-h3 m-0">Сертификаты</h3>
+      <p className="t-body text-muted mt-3 m-0">Картинки показываются каруселью на странице «Сертификаты».</p>
+      {error && <p className="t-body text-accent mt-3">{error}</p>}
+      <div className="mt-4 grid gap-4 md:grid-cols-3">
+        {images.map((src, index) => (
+          <div key={`${src}-${index}`} className="rounded-xl border border-line p-3">
+            <img src={src} alt="" className="h-40 w-full object-contain" />
+            <div className="mt-3 flex gap-3">
+              <button type="button" className="text-xs text-forest" onClick={() => { const next = [...images]; if (index === 0) return; [next[index - 1], next[index]] = [next[index], next[index - 1]]; void save(next); }}>Раньше</button>
+              <button type="button" className="text-xs text-red-500" onClick={() => void save(images.filter((_, itemIndex) => itemIndex !== index))}>Удалить</button>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="mt-4 max-w-md">
+        <ImageUploadField label="Добавить сертификат" value="" onChange={(url) => { if (url) void save([...images, url]); }} hint="JPG, PNG или WEBP, до 8 МБ." />
       </div>
     </div>
   );

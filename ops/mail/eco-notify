@@ -9,7 +9,7 @@ import subprocess
 import sys
 import time
 from datetime import datetime, timedelta
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 from email.message import EmailMessage
 from email.utils import formatdate
 from pathlib import Path
@@ -79,19 +79,45 @@ def esc(value):
     return html.escape(str(value if value not in (None, "") else "—"))
 
 
-def delivery_phrase(cost, mode, point, address, comment):
+def delivery_phrase(cost, mode, point, address, comment, provider=None):
     text = f"{address or ''} {comment or ''}".lower()
+    yandex = (provider or "") == "yandex" or "яндекс" in text
+    service = "Яндекс" if yandex else "СДЭК"
     if mode == 3:
-        service, how = "СДЭК", "доставка курьером"
+        how = "доставка курьером"
     elif mode == 7:
-        service, how = "СДЭК", "постамат" + (f" {point}" if point else "")
+        how = "постамат" + (f" {point}" if point else "")
     elif mode == 4 or point:
-        service, how = "СДЭК", "пункт выдачи" + (f" {point}" if point else "")
-    elif "яндекс" in text:
+        how = "пункт выдачи" + (f" {point}" if point else "")
+    elif yandex:
         service, how = "Яндекс", "доставка курьером"
     else:
         service, how = "Доставка", "курьером"
     return f"{money_rub(cost)} – {service} {how}"
+
+
+def discounted_line_sums(items, discount):
+    raw = []
+    for title, qty, price in items:
+        unit = Decimal(str(price or 0))
+        count = int(qty or 0)
+        raw.append((title, count, unit, unit * count))
+    goods = sum((amount for _, _, _, amount in raw), Decimal("0"))
+    discount = min(max(Decimal(str(discount or 0)), Decimal("0")), goods)
+    remaining = discount
+    lines = []
+    for index, (title, count, unit, amount) in enumerate(raw):
+        if index == len(raw) - 1:
+            share = remaining
+        elif goods > 0:
+            share = (discount * amount / goods).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            if share > remaining:
+                share = remaining
+            remaining -= share
+        else:
+            share = Decimal("0")
+        lines.append((title, count, unit, amount - share))
+    return lines, goods
 
 
 def order_message(conn, order_id):
@@ -101,7 +127,7 @@ def order_message(conn, order_id):
                o.Comment, o.TotalAmount, o.DeliveryCost, o.DiscountAmount, o.PromoCode,
                o.InformationSource, o.PaymentMethod,
                u.FirstName, u.LastName, u.Email, u.Phone,
-               d.PointCode, d.Address, d.DeliveryMode, d.RecipientName
+               d.PointCode, d.Address, d.DeliveryMode, d.RecipientName, d.Provider, d.TrackingNumber
         FROM Orders o
         LEFT JOIN Users u ON u.Id = o.UserId
         LEFT JOIN OrderDeliveries d ON d.OrderId = o.Id
@@ -120,26 +146,26 @@ def order_message(conn, order_id):
         (order_id,),
     ).fetchall()
     (created, guest_name, guest_email, phone, address, comment, total, delivery, discount, promo,
-     source, payment_method, first, last, user_email, user_phone, point, point_address, mode, recipient_name) = row
+     source, payment_method, first, last, user_email, user_phone, point, point_address, mode, recipient_name, provider, tracking) = row
     stored = (recipient_name or "").strip() or (guest_name or "").strip() or " ".join(part for part in (last, first) if part).strip()
     name = customer_visible_name(stored, first, last) or "—"
     email = guest_email or user_email or "—"
     phone = phone or user_phone or "—"
     place = point_address or address or "—"
-    goods = sum((Decimal(str(price or 0)) * int(qty or 0) for _, qty, price in items), Decimal("0"))
+    priced, goods = discounted_line_sums(items, discount)
     discount = Decimal(str(discount or 0))
+    net_goods = sum((amount for _, _, _, amount in priced), Decimal("0"))
     payment = "Онлайн-оплата" if payment_method == 1 else "После подтверждения менеджером"
-    delivery_text = delivery_phrase(delivery, mode, point, address, comment)
+    delivery_text = delivery_phrase(delivery, mode, point, address, comment, provider)
     lines = [
         f"Получен заказ от покупателя {name}:",
         f"[Заказ № {order_id}] ({order_date(created)})",
         "",
         "Товар | Количество | Стоимость | Сумма",
     ]
-    for title, qty, price in items:
-        unit = Decimal(str(price or 0))
-        lines.append(f"{title or 'Товар'} | {qty} | {money_rub(unit)} | {money_rub(unit * int(qty or 0))}")
-    lines.append(f"Итого | {money_rub(goods)}")
+    for title, qty, unit, amount in priced:
+        lines.append(f"{title or 'Товар'} | {qty} | {money_rub(unit)} | {money_rub(amount)}")
+    lines.append(f"Итого | {money_rub(net_goods)}")
     if discount:
         lines.append(f"Скидка: -{money_rub(discount)}")
     if promo:
@@ -156,17 +182,16 @@ def order_message(conn, order_id):
     if comment:
         lines.append(f"Комментарий: {comment}")
     rows = []
-    for title, qty, price in items:
-        unit = Decimal(str(price or 0))
+    for title, qty, unit, amount in priced:
         rows.append(
             "<tr>"
             f"<td>{esc(title or 'Товар')}</td>"
             f"<td align='center'>{esc(qty)}</td>"
             f"<td align='right'>{esc(money_rub(unit))}</td>"
-            f"<td align='right'>{esc(money_rub(unit * int(qty or 0)))}</td>"
+            f"<td align='right'>{esc(money_rub(amount))}</td>"
             "</tr>"
         )
-    summary = [("Итого", money_rub(goods))]
+    summary = [("Итого", money_rub(net_goods))]
     if discount:
         summary.append(("Скидка:", f"-{money_rub(discount)}"))
     if promo:
@@ -211,12 +236,28 @@ def customer_visible_name(guest_name, first, last):
     return stored
 
 
-def customer_body(order_id, visible_name):
+def customer_message(conn, order_id, visible_name):
+    plain, page = order_message(conn, order_id)
     greeting = f"{visible_name}, добрый день." if visible_name else "Добрый день."
-    return (
+    row = conn.execute(
+        "SELECT TrackingNumber FROM OrderDeliveries WHERE OrderId = ?",
+        (order_id,),
+    ).fetchone()
+    tracking = (row[0] or "").strip() if row else ""
+    track_text = f"Трек-номер: {tracking}" if tracking else "Трек-номер появится после передачи заказа в службу доставки."
+    intro = (
         f"{greeting} Ваш заказ номер {order_id} принят. "
-        "В ближайшее время будет собран и передан в логистическую компанию.\n"
+        "В ближайшее время будет собран и передан в логистическую компанию. "
+        f"{track_text}\n\n"
     )
+    start = plain.find("Товар |")
+    html_intro = (
+        f"<p>{esc(greeting)} Ваш заказ номер {esc(order_id)} принят. "
+        "В ближайшее время будет собран и передан в логистическую компанию. "
+        f"{esc(track_text)}</p>"
+    )
+    table_start = page.find("<table")
+    return intro + (plain[start:] if start >= 0 else plain), html_intro + (page[table_start:] if table_start >= 0 else ""), bool(tracking)
 
 
 
@@ -248,17 +289,65 @@ def notify_customers(conn, state):
             save_state(state)
             continue
         visible = customer_visible_name(guest_name, first, last)
+        body, html_body, has_tracking = customer_message(conn, order_id, visible)
         if not send_event(state, f"customer:{order_id}",
             f"Заказ №{order_id} принят",
-            customer_body(order_id, visible),
+            body,
             email,
+            html_body,
         ):
             print(f"customer mail for order {order_id} is pending", file=sys.stderr)
             continue
         sent.add(order_id)
+        if has_tracking:
+            tracked = set(state.get("customer_tracking", []))
+            tracked.add(order_id)
+            state["customer_tracking"] = sorted(tracked)
         state["customer_orders"] = sorted(sent)
         save_state(state)
         print(f"customer mail sent for order {order_id}")
+    return True
+
+
+def notify_customer_tracking(conn, state):
+    if "customer_tracking" not in state:
+        state["customer_tracking"] = [row[0] for row in conn.execute("SELECT Id FROM Orders").fetchall()]
+        save_state(state)
+    sent = set(state.get("customer_tracking", []))
+    rows = conn.execute(
+        """
+        SELECT o.Id, COALESCE(NULLIF(TRIM(d.RecipientName), ''), o.GuestName), o.GuestEmail,
+               u.FirstName, u.LastName, u.Email, d.TrackingNumber
+        FROM Orders o
+        JOIN Payments p ON p.OrderId = o.Id AND p.Status = 2
+        JOIN OrderDeliveries d ON d.OrderId = o.Id
+        LEFT JOIN Users u ON u.Id = o.UserId
+        WHERE d.TrackingNumber IS NOT NULL AND TRIM(d.TrackingNumber) != ''
+        ORDER BY o.Id
+        """
+    ).fetchall()
+    for order_id, guest_name, guest_email, first, last, user_email, tracking in rows:
+        if order_id in sent:
+            continue
+        email = (guest_email or user_email or "").strip()
+        if not email:
+            sent.add(order_id)
+            state["customer_tracking"] = sorted(sent)
+            save_state(state)
+            continue
+        visible = customer_visible_name(guest_name, first, last)
+        greeting = f"{visible}, добрый день." if visible else "Добрый день."
+        body = f"{greeting} Заказ номер {order_id} передан в службу доставки. Трек-номер: {tracking}.\n"
+        if not send_event(state, f"customer-track:{order_id}",
+            f"Трек-номер заказа №{order_id}",
+            body,
+            email,
+        ):
+            continue
+        sent.add(order_id)
+        state["customer_tracking"] = sorted(sent)
+        save_state(state)
+        print(f"tracking mail sent for order {order_id}")
     return True
 
 
@@ -329,6 +418,8 @@ def main():
         state["orders"] = sorted(sent_orders)
         save_state(state)
     if not notify_customers(conn, state):
+        return False
+    if not notify_customer_tracking(conn, state):
         conn.close()
         return 0
     conn.close()

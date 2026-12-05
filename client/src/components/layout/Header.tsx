@@ -12,7 +12,7 @@ const navItems = [
   { label: 'Блог',       href: '/blog' },
   { label: 'Для врачей', href: '/doctors' },
   { label: 'Отзывы',     href: '/reviews' },
-  { label: 'Сертификаты', href: '/#certificates' },
+  { label: 'Сертификаты', href: '/certificates' },
   { label: 'Доставка',   href: '/delivery' },
 ];
 

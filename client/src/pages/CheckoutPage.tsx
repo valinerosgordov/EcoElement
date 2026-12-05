@@ -13,7 +13,7 @@ import {
 import type { CheckoutContact } from '../checkout/orderSummary';
 import { rememberOrderPaymentToken } from '../checkout/paymentAccess';
 import { sellingPrice } from '../content/productPrice.ts';
-import type { InformationSource } from '../types';
+import type { DeliveryPoint, InformationSource } from '../types';
 
 export function CheckoutPage() {
   const navigate = useNavigate();
@@ -48,11 +48,18 @@ export function CheckoutPage() {
   const needsPoint = requiresDeliveryPoint(selectedOption);
   const availablePoints = pickupPoints.filter(point => pointMatchesOption(point, selectedOption));
   const providerOptions = deliveryOptions.filter(option => option.provider === PROVIDER_BY_METHOD[deliveryMethod] && isValidOption(option) && (deliveryMethod !== 'cdek' || [136, 137, 368].includes(option.tariffCode ?? 0)));
-  const deliveryCost = selectedOption?.price ?? 0;
+  const [yandexPoints, setYandexPoints] = useState<DeliveryPoint[]>([]);
+  const [yandexPoint, setYandexPoint] = useState<DeliveryPoint | null>(null);
+  const [yandexQuote, setYandexQuote] = useState<{ price: number; days: number; address: string } | null>(null);
+  const [yandexLoading, setYandexLoading] = useState(false);
+  const [yandexQuery, setYandexQuery] = useState('');
+  const deliveryCost = deliveryMethod === 'yandex' ? (yandexQuote?.price ?? 0) : (selectedOption?.price ?? 0);
   const subtotal = totalPrice;
   const total = Math.max(0, subtotal + deliveryCost - promoDiscount);
   const pointQueryNormalized = pointQuery.trim().toLocaleLowerCase('ru-RU');
   const visiblePoints = availablePoints.filter((point) => !pointQueryNormalized || [point.code, point.name, point.address].filter(Boolean).join(' ').toLocaleLowerCase('ru-RU').includes(pointQueryNormalized));
+  const yandexQueryNormalized = yandexQuery.trim().toLocaleLowerCase('ru-RU');
+  const visibleYandexPoints = yandexPoints.filter((point) => !yandexQueryNormalized || [point.name, point.address].filter(Boolean).join(' ').toLocaleLowerCase('ru-RU').includes(yandexQueryNormalized));
   useEffect(() => {
     api.products.getAll().then(refreshProducts).catch(() => {});
   }, [refreshProducts]);
@@ -64,6 +71,26 @@ export function CheckoutPage() {
   useEffect(() => {
     api.content.getInformationSources().then(setInformationSources).catch(() => setInformationSources([]));
   }, []);
+
+  useEffect(() => {
+    if (deliveryMethod !== 'yandex' || city.trim().length < 2) {
+      setYandexPoints([]);
+      setYandexPoint(null);
+      setYandexQuote(null);
+      return;
+    }
+    let cancelled = false;
+    setYandexLoading(true);
+    setYandexPoint(null);
+    setYandexQuote(null);
+    const timer = window.setTimeout(() => {
+      api.delivery.getYandexPoints(city.trim())
+        .then((points) => { if (!cancelled) setYandexPoints(points); })
+        .catch(() => { if (!cancelled) setYandexPoints([]); })
+        .finally(() => { if (!cancelled) setYandexLoading(false); });
+    }, 400);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [deliveryMethod, city]);
 
   const applyPromoCode = async () => {
     const value = promoInput.trim();
@@ -100,37 +127,40 @@ export function CheckoutPage() {
       return;
     }
 
-    if (city.trim().length < 2 || loadingDelivery) {
+    if (deliveryMethod === 'yandex') {
+      if (city.trim().length < 2 || yandexLoading) {
+        setError('Укажите город и дождитесь списка пунктов Яндекса');
+        return;
+      }
+      if (!yandexPoint || yandexQuote == null) {
+        setError('Выберите пункт выдачи Яндекса');
+        return;
+      }
+    } else if (city.trim().length < 2 || loadingDelivery) {
       setError('Укажите город и дождитесь расчёта доставки');
       return;
-    }
-
-    if (needsPoint && !selectedPoint) {
+    } else if (needsPoint && !selectedPoint) {
       setError('Выберите пункт выдачи');
       return;
-    }
-
-    if (!selectedOption) {
+    } else if (!selectedOption) {
       setError('Выберите способ доставки');
       return;
-    }
-
-    if (!needsPoint && !form.shippingAddress.trim()) {
+    } else if (!needsPoint && !form.shippingAddress.trim()) {
       setError('Введите адрес доставки');
       return;
     }
 
-    const cdekSelection = deliveryMethod === 'cdek' ? buildCdekSelection(selectedOption, selectedPoint, form.shippingAddress) : null;
+    const cdekSelection = deliveryMethod === 'cdek' && selectedOption ? buildCdekSelection(selectedOption, selectedPoint, form.shippingAddress) : null;
     if (deliveryMethod === 'cdek' && (!cdekSelection || !selectedCity || cdekSelection.cityCode !== selectedCity.code)) {
       setError('Выберите тариф СДЭК и подходящий пункт выдачи или укажите адрес доставки');
       return;
     }
 
-    const yandexSelection = deliveryMethod === 'yandex' && selectedOption.taxiClass
-      ? { city: city.trim(), address: form.shippingAddress.trim(), taxiClass: selectedOption.taxiClass }
+    const yandexSelection = deliveryMethod === 'yandex' && yandexPoint && yandexQuote
+      ? { city: city.trim(), address: yandexQuote.address || yandexPoint.address, taxiClass: 'self_pickup', pointId: yandexPoint.code }
       : null;
     if (deliveryMethod === 'yandex' && !yandexSelection) {
-      setError('Пересчитайте и повторно выберите тариф Яндекс Доставки');
+      setError('Выберите пункт выдачи Яндекса');
       return;
     }
 
@@ -148,11 +178,15 @@ export function CheckoutPage() {
     setSubmitting(true);
 
     const recipientName = `${String(contact.lastName || '').trim()} ${String(contact.name || '').trim()}`;
-    const address = needsPoint && selectedPoint
+    const address = deliveryMethod === 'yandex' && yandexPoint
+      ? `ПВЗ Яндекс: ${yandexQuote?.address || yandexPoint.address}`
+      : needsPoint && selectedPoint
       ? `${selectedOption?.deliveryMode === 7 ? 'Постамат' : 'ПВЗ'} ${selectedPoint.provider} ${selectedPoint.code}: ${formatShippingAddress(city, selectedPoint.address)}`
       : formatShippingAddress(city, form.shippingAddress);
 
-    const deliveryInfo = `[${selectedOption.provider}] ${selectedOption.name}${needsPoint && selectedPoint ? `, ПВЗ ${selectedPoint.code}` : ''} — ${selectedOption.price}₽`;
+    const deliveryInfo = deliveryMethod === 'yandex'
+      ? `[Яндекс] ПВЗ ${yandexPoint?.name ?? ''} — ${yandexQuote?.price ?? 0}₽`
+      : `[${selectedOption?.provider}] ${selectedOption?.name}${needsPoint && selectedPoint ? `, ПВЗ ${selectedPoint.code}` : ''} — ${selectedOption?.price}₽`;
 
     try {
       const orderItems = items.map((i) => ({ productId: i.product.id, quantity: i.quantity }));
@@ -300,7 +334,7 @@ export function CheckoutPage() {
 
                 {loadingDelivery && (selectedCity || deliveryMethod !== 'cdek') && <p className="text-[13px] text-warm-gray py-2">Расчёт стоимости...</p>}
 
-                {!loadingDelivery && (selectedCity || deliveryMethod !== 'cdek') && city.trim().length >= 2 && (deliveryError || providerOptions.length === 0) && (
+                {deliveryMethod !== 'yandex' && !loadingDelivery && (selectedCity || deliveryMethod !== 'cdek') && city.trim().length >= 2 && (deliveryError || providerOptions.length === 0) && (
                   <p className="text-[13px] text-red-600 py-2">
                     Не удалось рассчитать доставку для этого города. Проверьте название города или выберите другую службу доставки.
                   </p>
@@ -324,6 +358,37 @@ export function CheckoutPage() {
                         <span className="text-[14px] font-semibold text-charcoal">{opt.price.toLocaleString('ru-RU')} ₽</span>
                       </label>
                     ))}
+                  </div>
+                )}
+
+                {deliveryMethod === 'yandex' && (
+                  <div className="mb-4">
+                    <p className="text-[13px] text-warm-gray mb-2">Выберите пункт выдачи Яндекса</p>
+                    {yandexLoading && <p className="text-[13px] text-warm-gray py-2">Ищем пункты выдачи...</p>}
+                    {!yandexLoading && city.trim().length >= 2 && yandexPoints.length === 0 && (
+                      <p className="text-[13px] text-red-600 py-2">В этом городе не нашлось пунктов выдачи Яндекса.</p>
+                    )}
+                    {yandexPoints.length > 0 && (
+                      <>
+                        <input type="search" value={yandexQuery} onChange={(event) => setYandexQuery(event.target.value)} placeholder="Поиск по адресу" className={`${inputClass} mb-3`} autoComplete="off" />
+                        <div className="space-y-2 max-h-60 overflow-y-auto">
+                          {visibleYandexPoints.map((pt) => (
+                            <label key={pt.code} className={`flex items-start gap-3 p-3 rounded-[12px] border cursor-pointer ${yandexPoint?.code === pt.code ? 'border-primary bg-primary/5' : 'border-border'}`}>
+                              <input type="radio" name="yandex-pickup" checked={yandexPoint?.code === pt.code} onChange={() => {
+                                setYandexPoint(pt);
+                                setYandexQuote(null);
+                                api.delivery.getYandexPrice(pt.code).then((quote) => setYandexQuote(quote)).catch(() => setYandexQuote(null));
+                              }} className="accent-primary mt-0.5" />
+                              <div>
+                                <p className="text-[13px] font-medium text-charcoal">{pt.name}</p>
+                                <p className="text-[12px] text-warm-gray">{pt.address}</p>
+                                {yandexPoint?.code === pt.code && yandexQuote && <p className="text-[12px] text-charcoal mt-1">{yandexQuote.price.toLocaleString('ru-RU')} ₽, {yandexQuote.days > 0 ? `${yandexQuote.days} дн.` : 'срок уточняется'}</p>}
+                              </div>
+                            </label>
+                          ))}
+                        </div>
+                      </>
+                    )}
                   </div>
                 )}
 
@@ -359,7 +424,7 @@ export function CheckoutPage() {
                   </div>
                 )}
 
-                {!needsPoint && (
+                {deliveryMethod !== 'yandex' && !needsPoint && (
                   <div>
                     <AddressInput
                       label="Адрес доставки *"

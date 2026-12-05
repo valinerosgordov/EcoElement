@@ -5,6 +5,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using EcoElement.Application.Common;
 using EcoElement.Application.DTOs;
+using EcoElement.Domain.Entities;
 using Microsoft.Extensions.Configuration;
 
 namespace EcoElement.Infrastructure.Delivery;
@@ -12,7 +13,9 @@ namespace EcoElement.Infrastructure.Delivery;
 public sealed class YandexDeliveryService : IYandexCheckout
 {
     private const string OffersUrl = "https://b2b.taxi.yandex.net/b2b/cargo/integration/v2/offers/calculate";
+    private const string PlatformUrl = "https://b2b-authproxy.taxi.yandex.net";
     private readonly HttpClient _http;
+    private readonly IConfiguration _config;
     private readonly string _token;
     private readonly string _geocoderUrl;
     private readonly string _originAddress;
@@ -23,13 +26,19 @@ public sealed class YandexDeliveryService : IYandexCheckout
     public YandexDeliveryService(HttpClient http, IConfiguration config)
     {
         _http = http;
+        _config = config;
         _token = config["YandexDelivery:Token"]?.Trim() ?? "";
         _geocoderUrl = config["YandexDelivery:GeocoderUrl"] ?? "https://nominatim.openstreetmap.org/search";
         _originAddress = config["YandexDelivery:Origin:Address"] ?? "Москва, Окружной проезд, 15";
         _originCity = config["YandexDelivery:Origin:City"] ?? "Москва";
         _originLongitude = Number(config["YandexDelivery:Origin:Longitude"], 37.7416375);
         _originLatitude = Number(config["YandexDelivery:Origin:Latitude"], 55.7887553);
+        _sourceStation = string.IsNullOrWhiteSpace(config["YandexDelivery:PlatformStationId"])
+            ? "019a52e5eb1b70d6a35ee3700e7a0294"
+            : config["YandexDelivery:PlatformStationId"]!.Trim();
     }
+
+    private readonly string _sourceStation;
 
     public async Task<List<DeliveryOptionDto>> CalculateAsync(string cityName, decimal weightKg, string? address = null, CancellationToken ct = default)
     {
@@ -165,6 +174,11 @@ public sealed class YandexDeliveryService : IYandexCheckout
         return value.StartsWith("г.", StringComparison.OrdinalIgnoreCase) ? value[2..].Trim() : value;
     }
 
+    private static string? Text(JsonElement element, string name) =>
+        element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
+            ? value.GetString()
+            : null;
+
     private static double Number(string? value, double fallback) =>
         double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var number)
         && double.IsFinite(number) && number is >= -180 and <= 180 ? number : fallback;
@@ -225,6 +239,148 @@ public sealed class YandexDeliveryService : IYandexCheckout
 
         var days = Math.Max(1, (int)Math.Ceiling((toAt - fromAt).TotalDays));
         return $"до {days} дн.";
+    }
+
+    public async Task<List<DeliveryPointDto>> ListPickupPointsAsync(string city, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(_token) || city.Trim().Length < 2) return [];
+        try
+        {
+        var detected = await PlatformAsync(HttpMethod.Post, "/api/b2b/platform/location/detect", new { location = city.Trim() }, ct).ConfigureAwait(false);
+        if (!detected.TryGetProperty("variants", out var variants) || variants.ValueKind != JsonValueKind.Array || variants.GetArrayLength() == 0) return [];
+        var geo = variants[0].TryGetProperty("geo_id", out var geoId) && geoId.TryGetInt32(out var geoCode) ? geoCode : 0;
+        if (geo <= 0) return [];
+        var listed = await PlatformAsync(HttpMethod.Post, "/api/b2b/platform/pickup-points/list", new { geo_id = geo }, ct).ConfigureAwait(false);
+        if (!listed.TryGetProperty("points", out var points) || points.ValueKind != JsonValueKind.Array) return [];
+        var result = new List<DeliveryPointDto>();
+        foreach (var point in points.EnumerateArray())
+        {
+            if (result.Count >= 250) break;
+            var id = Text(point, "id");
+            if (string.IsNullOrWhiteSpace(id) || string.Equals(id, _sourceStation, StringComparison.OrdinalIgnoreCase)) continue;
+            var address = point.TryGetProperty("address", out var location) ? Text(location, "full_address") : null;
+            result.Add(new DeliveryPointDto { Code = id, Name = Text(point, "name") ?? "Пункт выдачи Яндекса", Address = address ?? "", Provider = "Яндекс", Type = "PVZ" });
+        }
+        return result;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return [];
+        }
+    }
+
+    public async Task<Result<YandexPickupDto>> ValidatePickupAsync(string pointId, decimal expectedCost, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(_token) || string.IsNullOrWhiteSpace(_sourceStation))
+            return Result<YandexPickupDto>.Failure("Доставка Яндексом временно недоступна");
+        if (string.IsNullOrWhiteSpace(pointId))
+            return Result<YandexPickupDto>.Failure("Выберите пункт выдачи Яндекса");
+        try
+        {
+            var quote = await QuotePickupAsync(pointId, ct).ConfigureAwait(false);
+            if (quote is null)
+                return Result<YandexPickupDto>.Failure("Не удалось рассчитать доставку в выбранный пункт Яндекса");
+            if (Math.Round(quote.Price, 2) != Math.Round(expectedCost, 2))
+                return Result<YandexPickupDto>.Failure("Стоимость доставки Яндекса изменилась. Пересчитайте доставку перед оплатой.");
+            return Result<YandexPickupDto>.Success(quote);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return Result<YandexPickupDto>.Failure("Не удалось подтвердить стоимость доставки Яндекса. Попробуйте ещё раз.");
+        }
+    }
+
+    public async Task<YandexPickupDto?> QuotePickupAsync(string pointId, CancellationToken ct = default)
+    {
+        try
+        {
+        var json = await PlatformAsync(HttpMethod.Post, "/api/b2b/platform/pricing-calculator", new
+        {
+            source = new { platform_station_id = _sourceStation },
+            destination = new { platform_station_id = pointId },
+            tariff = "self_pickup",
+            total_weight = 1000,
+            total_assessed_price = 100000,
+            client_price = 0,
+            payment_method = "already_paid",
+            places = new[] { new { physical_dims = new { weight_gross = 1000, dx = 10, dy = 10, dz = 10 } } },
+        }, ct).ConfigureAwait(false);
+        var raw = Text(json, "pricing_total");
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+        var number = new string(raw.TakeWhile(c => char.IsDigit(c) || c is '.' or ',').ToArray()).Replace(',', '.');
+        if (!decimal.TryParse(number, NumberStyles.Number, CultureInfo.InvariantCulture, out var price) || price <= 0) return null;
+        var days = json.TryGetProperty("delivery_days", out var dayValue) && dayValue.TryGetInt32(out var parsedDays) ? parsedDays : 0;
+        var points = await PlatformAsync(HttpMethod.Post, "/api/b2b/platform/pickup-points/list", new { pickup_point_ids = new[] { pointId } }, ct).ConfigureAwait(false);
+        var address = "";
+        if (points.TryGetProperty("points", out var list) && list.ValueKind == JsonValueKind.Array && list.GetArrayLength() > 0 && list[0].TryGetProperty("address", out var location))
+            address = Text(location, "full_address") ?? "";
+        return new YandexPickupDto(pointId, address, price, days);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return null;
+        }
+    }
+
+    public async Task<Result<string>> CreatePickupRequestAsync(Order order, CancellationToken ct = default)
+    {
+        var delivery = order.Delivery;
+        if (delivery is null || string.IsNullOrWhiteSpace(delivery.PointCode) || string.IsNullOrWhiteSpace(_sourceStation))
+            return Result<string>.Failure("Не выбран пункт выдачи Яндекса");
+        var fullName = (delivery.RecipientName ?? order.GuestName ?? "").Trim();
+        var parts = fullName.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+        var first = parts.Length == 2 ? parts[1] : fullName;
+        var last = parts.Length == 2 ? parts[0] : "";
+        var barcode = $"eco-{order.Id}";
+        var items = order.Items.Select(item => new
+        {
+            count = item.Quantity,
+            name = item.Product?.Name ?? $"Товар {item.ProductId}",
+            article = item.ProductId.ToString(CultureInfo.InvariantCulture),
+            place_barcode = barcode,
+            billing_details = new
+            {
+                inn = _config["Cdek:Sender:Inn"] ?? "5020064925",
+                nds = 0,
+                unit_price = (int)Math.Round(item.UnitPrice * 100m, MidpointRounding.AwayFromZero),
+                assessed_unit_price = (int)Math.Round(item.UnitPrice * 100m, MidpointRounding.AwayFromZero),
+            },
+        }).ToArray();
+        var body = new
+        {
+            info = new { operator_request_id = barcode },
+            source = new { platform_station = new { platform_id = _sourceStation } },
+            destination = new { type = "platform_station", platform_station = new { platform_id = delivery.PointCode } },
+            items,
+            places = new[] { new { barcode, physical_dims = new { weight_gross = 1000, dx = 10, dy = 10, dz = 10 } } },
+            billing_info = new { payment_method = "already_paid", delivery_cost = (int)Math.Round(order.DeliveryCost * 100m, MidpointRounding.AwayFromZero) },
+            recipient_info = new { first_name = first, last_name = last, phone = order.Phone, email = order.GuestEmail ?? order.User?.Email },
+            last_mile_policy = "self_pickup",
+            particular_items_refuse = false,
+        };
+        try
+        {
+            var json = await PlatformAsync(HttpMethod.Post, "/api/b2b/platform/request/create", body, ct).ConfigureAwait(false);
+            var id = Text(json, "request_id") ?? Text(json, "request_code");
+            if (!string.IsNullOrWhiteSpace(id)) return Result<string>.Success(id);
+            var message = json.TryGetProperty("message", out var error) ? error.GetString() : null;
+            return Result<string>.Failure(string.IsNullOrWhiteSpace(message) ? "Яндекс не принял заявку" : message);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return Result<string>.Failure("Не удалось создать заявку Яндекс Доставки");
+        }
+    }
+
+    private async Task<JsonElement> PlatformAsync(HttpMethod method, string path, object body, CancellationToken ct)
+    {
+        using var request = new HttpRequestMessage(method, PlatformUrl + path) { Content = JsonContent.Create(body) };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _token);
+        request.Headers.AcceptLanguage.Add(new StringWithQualityHeaderValue("ru"));
+        using var response = await _http.SendAsync(request, ct).ConfigureAwait(false);
+        var json = await response.Content.ReadFromJsonAsync<JsonElement>(ct).ConfigureAwait(false);
+        if (!response.IsSuccessStatusCode) return json;
+        return json;
     }
 
     private sealed record GeocodedAddress(double Longitude, double Latitude, string FullName);

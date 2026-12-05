@@ -72,6 +72,7 @@ public sealed class CdekShipmentDispatcher(AppDbContext db, ICdekShipmentGateway
     }
 
     private IQueryable<OrderDelivery> Eligible(DateTime now) => db.Set<OrderDelivery>().Where(d =>
+        (d.Provider == null || d.Provider == "" || d.Provider == "cdek") &&
         (d.Status == DeliverySubmissionStatus.AwaitingPayment || d.Status == DeliverySubmissionStatus.Submitting ||
          d.Status == DeliverySubmissionStatus.Accepted) &&
         (d.NextAttemptAt == null || d.NextAttemptAt <= now) &&
