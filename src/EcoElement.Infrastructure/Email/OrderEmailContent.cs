@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Text;
 using EcoElement.Domain.Entities;
-using EcoElement.Domain.Enums;
 
 namespace EcoElement.Infrastructure.Email;
 
@@ -34,7 +33,6 @@ public static class OrderEmailContent
         text.AppendLine($"Списано бонусов: {Money(order.BonusUsed)}");
         text.AppendLine($"Доставка: {Money(order.DeliveryCost)}");
         text.AppendLine($"Итого к оплате: {Money(order.TotalAmount)}");
-        text.AppendLine($"Способ оплаты: {(order.PaymentMethod == PaymentMethod.Online ? "Онлайн на сайте" : "После подтверждения менеджером")}");
         text.AppendLine();
         if (order.Delivery is { } delivery)
         {

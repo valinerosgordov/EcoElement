@@ -120,7 +120,7 @@ def discounted_line_sums(items, discount):
     return lines, goods
 
 
-def order_message(conn, order_id):
+def order_message(conn, order_id, include_payment=True):
     row = conn.execute(
         """
         SELECT o.CreatedAt, o.GuestName, o.GuestEmail, o.Phone, o.ShippingAddress,
@@ -170,9 +170,10 @@ def order_message(conn, order_id):
         lines.append(f"Скидка: -{money_rub(discount)}")
     if promo:
         lines.append(f"Применённый купон: {promo}")
+    lines.append(f"Доставка: {delivery_text}")
+    if include_payment:
+        lines.append(f"Способ оплаты: {payment}")
     lines.extend([
-        f"Доставка: {delivery_text}",
-        f"Способ оплаты: {payment}",
         f"Итого: {money_rub(total)}",
         f"Источник получения информации: {source or '—'}",
         f"Телефон: {phone}",
@@ -196,11 +197,10 @@ def order_message(conn, order_id):
         summary.append(("Скидка:", f"-{money_rub(discount)}"))
     if promo:
         summary.append(("Применённый купон:", promo))
-    summary.extend([
-        ("Доставка:", delivery_text),
-        ("Способ оплаты:", payment),
-        ("Итого:", money_rub(total)),
-    ])
+    summary.append(("Доставка:", delivery_text))
+    if include_payment:
+        summary.append(("Способ оплаты:", payment))
+    summary.append(("Итого:", money_rub(total)))
     summary_rows = "".join(
         "<tr>"
         f"<td colspan='3'><b>{esc(label)}</b></td>"
@@ -237,7 +237,7 @@ def customer_visible_name(guest_name, first, last):
 
 
 def customer_message(conn, order_id, visible_name):
-    plain, page = order_message(conn, order_id)
+    plain, page = order_message(conn, order_id, include_payment=True)
     greeting = f"{visible_name}, добрый день." if visible_name else "Добрый день."
     row = conn.execute(
         "SELECT TrackingNumber FROM OrderDeliveries WHERE OrderId = ?",
@@ -411,7 +411,7 @@ def main():
     for (order_id,) in orders:
         if order_id in sent_orders:
             continue
-        plain, html_body = order_message(conn, order_id)
+        plain, html_body = order_message(conn, order_id, include_payment=False)
         if not send_event(state, f"order:{order_id}", f"Оплаченный заказ eco-element10.ru №{order_id}", plain, html_body=html_body):
             continue
         sent_orders.add(order_id)
