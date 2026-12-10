@@ -40,7 +40,6 @@ public static class OrderEmailContent
             text.AppendLine($"Способ доставки: СДЭК, {mode}, тариф {delivery.TariffCode}");
             text.AppendLine($"Получатель: {delivery.RecipientName ?? order.GuestName ?? order.User?.FirstName}");
             text.AppendLine($"Адрес: {delivery.Address}");
-            if (!string.IsNullOrWhiteSpace(delivery.PointCode)) text.AppendLine($"ПВЗ / постамат: {delivery.PointCode}");
             text.AppendLine($"Пункт сдачи: {delivery.ShipmentPoint}");
             if (!string.IsNullOrWhiteSpace(delivery.TrackingNumber)) text.AppendLine($"Номер СДЭК: {delivery.TrackingNumber}");
         }

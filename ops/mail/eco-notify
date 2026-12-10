@@ -79,16 +79,16 @@ def esc(value):
     return html.escape(str(value if value not in (None, "") else "—"))
 
 
-def delivery_phrase(cost, mode, point, address, comment, provider=None):
+def delivery_phrase(cost, mode, point, address, comment, provider=None, include_point=True):
     text = f"{address or ''} {comment or ''}".lower()
     yandex = (provider or "") == "yandex" or "яндекс" in text
     service = "Яндекс" if yandex else "СДЭК"
     if mode == 3:
         how = "доставка курьером"
     elif mode == 7:
-        how = "постамат" + (f" {point}" if point else "")
+        how = "постамат" + (f" {point}" if include_point and point else "")
     elif mode == 4 or point:
-        how = "пункт выдачи" + (f" {point}" if point else "")
+        how = "пункт выдачи" + (f" {point}" if include_point and point else "")
     elif yandex:
         service, how = "Яндекс", "доставка курьером"
     else:
@@ -120,7 +120,7 @@ def discounted_line_sums(items, discount):
     return lines, goods
 
 
-def order_message(conn, order_id, include_payment=True):
+def order_message(conn, order_id, include_payment=True, include_point=True):
     row = conn.execute(
         """
         SELECT o.CreatedAt, o.GuestName, o.GuestEmail, o.Phone, o.ShippingAddress,
@@ -156,7 +156,7 @@ def order_message(conn, order_id, include_payment=True):
     discount = Decimal(str(discount or 0))
     net_goods = sum((amount for _, _, _, amount in priced), Decimal("0"))
     payment = "Онлайн-оплата" if payment_method == 1 else "После подтверждения менеджером"
-    delivery_text = delivery_phrase(delivery, mode, point, address, comment, provider)
+    delivery_text = delivery_phrase(delivery, mode, point, address, comment, provider, include_point)
     lines = [
         f"Получен заказ от покупателя {name}:",
         f"[Заказ № {order_id}] ({order_date(created)})",
@@ -411,7 +411,7 @@ def main():
     for (order_id,) in orders:
         if order_id in sent_orders:
             continue
-        plain, html_body = order_message(conn, order_id, include_payment=False)
+        plain, html_body = order_message(conn, order_id, include_payment=False, include_point=False)
         if not send_event(state, f"order:{order_id}", f"Оплаченный заказ eco-element10.ru №{order_id}", plain, html_body=html_body):
             continue
         sent_orders.add(order_id)
