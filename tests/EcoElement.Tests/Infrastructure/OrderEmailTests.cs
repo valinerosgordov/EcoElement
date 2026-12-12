@@ -147,7 +147,7 @@ public sealed class OrderEmailTests
             TotalAmount = 1250, DeliveryCost = 300, DiscountAmount = 50, PromoCode = "PROMO", Items = [new OrderItem { ProductId = 3, Quantity = 2, UnitPrice = 500 }],
             Delivery = new OrderDelivery { DeliveryMode = 3, Address = "Москва", ShipmentPoint = "MSK1", PointCode = "MSK2", TariffCode = 137 } };
         var body = OrderEmailContent.Body(order, "Created");
-        body.Should().Contain("06.10.2026 00:30").And.Contain("Склад — дверь").And.Contain("MSK2").And.Contain("MSK1").And.Contain("PROMO").And.Contain("2 шт.").And.Contain("a@example.com").And.Contain("не подтверждает оплату");
+        body.Should().Contain("06.10.2026 00:30").And.Contain("Склад — дверь").And.NotContain("MSK2").And.Contain("MSK1").And.Contain("PROMO").And.Contain("2 шт.").And.Contain("a@example.com").And.Contain("не подтверждает оплату");
     }
 
     private sealed class Sender : IOrderEmailSender
