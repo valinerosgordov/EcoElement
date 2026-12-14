@@ -10,6 +10,7 @@ public sealed record OrderDto
     public string? PaymentAccessToken { get; init; }
     public required string Status { get; init; }
     public decimal TotalAmount { get; init; }
+    public decimal PackagingCost { get; init; }
     public decimal DeliveryCost { get; init; }
     public string? ShippingAddress { get; init; }
     public string? Phone { get; init; }
@@ -91,6 +92,7 @@ public sealed record AdminOrderDto
     public int Id { get; init; }
     public required string Status { get; init; }
     public decimal TotalAmount { get; init; }
+    public decimal PackagingCost { get; init; }
     public decimal DeliveryCost { get; init; }
     public decimal DiscountAmount { get; init; }
     public decimal BonusUsed { get; init; }

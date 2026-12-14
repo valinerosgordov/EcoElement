@@ -223,11 +223,12 @@ public sealed class PaymentService(
 
         long discount = Kopecks(order.BonusUsed + order.DiscountAmount);
         long goods = order.Items.Sum(i => Kopecks(i.UnitPrice) * i.Quantity);
+        discount = Math.Min(discount, goods);
 
         // Allocate the amount paid cumulatively: rounding each discount separately
         // can make the last line negative when almost all goods are discounted.
         long allocated = 0, cumulative = 0;
-        var lineTotals = new List<(string Name, int Qty, long TotalK)>(order.Items.Count);
+        var lineTotals = new List<(string Name, int Qty, long TotalK)>(order.Items.Count + 2);
         var items = order.Items.ToList();
         for (int i = 0; i < items.Count; i++)
         {
@@ -244,6 +245,10 @@ public sealed class PaymentService(
             lineTotals.Add((product?.Name ?? $"Товар {item.ProductId}", item.Quantity, lineK));
         }
 
+        long packaging = Kopecks(order.PackagingCost);
+        if (packaging > 0)
+            lineTotals.Add(("Упаковка", 1, packaging));
+
         long delivery = Kopecks(order.DeliveryCost);
         if (delivery > 0)
             lineTotals.Add(("Доставка", 1, delivery));
@@ -255,7 +260,7 @@ public sealed class PaymentService(
         {
             long unit = totalK / qty;
             var remainder = (int)(totalK % qty);
-            var subject = name == "Доставка" ? GatewayPaymentSubjects.Service : GatewayPaymentSubjects.Commodity;
+            var subject = name is "Доставка" or "Упаковка" ? GatewayPaymentSubjects.Service : GatewayPaymentSubjects.Commodity;
             result.Add(new GatewayReceiptLine(name, qty - remainder, unit / 100m, subject));
             if (remainder > 0)
                 result.Add(new GatewayReceiptLine(name, remainder, (unit + 1) / 100m, subject));
@@ -315,7 +320,7 @@ public sealed class PaymentService(
 
                 if (order.UserId is int userId && order.Status != OrderStatus.Cancelled)
                 {
-                    var goodsPaid = Math.Max(0, order.TotalAmount - order.DeliveryCost);
+                    var goodsPaid = Math.Max(0, order.TotalAmount - order.DeliveryCost - order.PackagingCost);
                     await bonusService.EarnAsync(userId, order.Id, goodsPaid, token);
                     order.BonusEarned = Math.Round(goodsPaid * BonusService.EarnRate, 2);
                 }

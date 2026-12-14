@@ -47,6 +47,7 @@ public sealed class OrderService(
         };
 
         decimal subtotal = 0;
+        decimal packagingCost = 0;
 
         var products = await productRepository.GetAllIncludingUnavailableAsync(ct);
         var productMap = products.ToDictionary(p => p.Id);
@@ -59,7 +60,8 @@ public sealed class OrderService(
             if (!product.IsAvailable)
                 return Result<OrderDto>.Failure($"Продукт «{product.Name}» недоступен");
 
-            var unitPrice = (product.SellingPrice ?? 0) + Math.Max(0m, product.PackagePrice ?? 0m);
+            var unitPrice = product.SellingPrice ?? 0;
+            packagingCost = Math.Max(packagingCost, Math.Max(0m, product.PackagePrice ?? 0m));
             subtotal += unitPrice * item.Quantity;
 
             order.Items.Add(new OrderItem
@@ -69,6 +71,7 @@ public sealed class OrderService(
                 UnitPrice = unitPrice,
             });
         }
+        order.PackagingCost = packagingCost;
 
         var delivery = await ValidateDeliveryAsync(dto.DeliveryProvider, dto.Cdek, dto.Yandex, dto.DeliveryCost, order, dto.RecipientName, ct);
         if (!delivery.IsSuccess)
@@ -89,7 +92,7 @@ public sealed class OrderService(
         }
 
         if (dto.ExpectedTotalAmount is decimal expected &&
-            Math.Round(expected, 2) != Math.Round(subtotal + deliveryCost - order.DiscountAmount - Math.Max(0, dto.BonusToSpend), 2))
+            Math.Round(expected, 2) != Math.Round(subtotal + packagingCost + deliveryCost - order.DiscountAmount - Math.Max(0, dto.BonusToSpend), 2))
             return Result<OrderDto>.Failure("Сумма заказа изменилась. Обновите корзину и проверьте итог перед оплатой.");
 
         // Persist the order and reserve spent bonuses in one transaction.
@@ -99,7 +102,7 @@ public sealed class OrderService(
                 return Result<OrderDto>.Failure("Промокод изменился или больше недоступен. Обновите корзину и проверьте итог.");
 
             order.DeliveryCost = deliveryCost;
-            order.TotalAmount = subtotal + deliveryCost - order.DiscountAmount;
+            order.TotalAmount = subtotal + packagingCost + deliveryCost - order.DiscountAmount;
             var created = await orderRepository.AddAsync(order, token);
 
             decimal bonusUsed = 0;
@@ -112,7 +115,7 @@ public sealed class OrderService(
 
                 bonusUsed = dto.BonusToSpend;
                 created.BonusUsed = bonusUsed;
-                created.TotalAmount = subtotal + deliveryCost - created.DiscountAmount - bonusUsed;
+                created.TotalAmount = subtotal + packagingCost + deliveryCost - created.DiscountAmount - bonusUsed;
             }
 
             // Bonuses are awarded only when the gateway confirms successful payment.
@@ -154,6 +157,7 @@ public sealed class OrderService(
         };
 
         decimal total = 0;
+        decimal packagingCost = 0;
 
         var products = await productRepository.GetAllIncludingUnavailableAsync(ct);
         var productMap = products.ToDictionary(p => p.Id);
@@ -166,7 +170,8 @@ public sealed class OrderService(
             if (!product.IsAvailable)
                 return Result<OrderDto>.Failure($"Продукт «{product.Name}» недоступен");
 
-            var unitPrice = (product.SellingPrice ?? 0) + Math.Max(0m, product.PackagePrice ?? 0m);
+            var unitPrice = product.SellingPrice ?? 0;
+            packagingCost = Math.Max(packagingCost, Math.Max(0m, product.PackagePrice ?? 0m));
             total += unitPrice * item.Quantity;
 
             order.Items.Add(new OrderItem
@@ -176,6 +181,7 @@ public sealed class OrderService(
                 UnitPrice = unitPrice,
             });
         }
+        order.PackagingCost = packagingCost;
 
         var delivery = await ValidateDeliveryAsync(dto.DeliveryProvider, dto.Cdek, dto.Yandex, dto.DeliveryCost, order, dto.Name, ct);
         if (!delivery.IsSuccess)
@@ -195,7 +201,7 @@ public sealed class OrderService(
             order.DiscountAmount = promo.DiscountAmount;
         }
         order.DeliveryCost = deliveryCost;
-        order.TotalAmount = total + deliveryCost - order.DiscountAmount;
+        order.TotalAmount = total + packagingCost + deliveryCost - order.DiscountAmount;
 
         if (dto.ExpectedTotalAmount is decimal expected && Math.Round(expected, 2) != Math.Round(order.TotalAmount, 2))
             return Result<OrderDto>.Failure("Сумма заказа изменилась. Обновите корзину и проверьте итог перед оплатой.");
@@ -419,6 +425,7 @@ public sealed class OrderService(
             Id = order.Id,
             Status = order.Status.ToString(),
             TotalAmount = order.TotalAmount,
+            PackagingCost = order.PackagingCost,
             DeliveryCost = order.DeliveryCost,
             ShippingAddress = order.ShippingAddress,
             Phone = order.Phone,
@@ -451,6 +458,7 @@ public sealed class OrderService(
             Id = dto.Id,
             Status = dto.Status,
             TotalAmount = dto.TotalAmount,
+            PackagingCost = dto.PackagingCost,
             DeliveryCost = dto.DeliveryCost,
             DiscountAmount = dto.DiscountAmount,
             BonusUsed = order.BonusUsed,

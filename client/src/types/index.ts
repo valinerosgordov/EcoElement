@@ -196,6 +196,7 @@ export interface Order {
   delivery?: OrderDelivery | null;
   status: string;
   totalAmount: number;
+  packagingCost: number;
   deliveryCost: number;
   shippingAddress: string | null;
   phone: string | null;

@@ -2,11 +2,13 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { Activity, Minus, Plus, ShoppingBag, X } from 'lucide-react';
 import { useCartStore } from '../../store/useCartStore';
-import { sellingPrice } from '../../content/productPrice.ts';
+import { cartPackagingPrice, cartProductsSubtotal, sellingPrice } from '../../content/productPrice.ts';
 
 export function CartSidebar() {
   const navigate  = useNavigate();
   const { items, isOpen, closeCart, removeItem, updateQuantity, totalPrice, clearCart } = useCartStore();
+  const productsSubtotal = cartProductsSubtotal(items);
+  const packagingPrice = cartPackagingPrice(items);
 
   return (
     <AnimatePresence>
@@ -104,11 +106,10 @@ export function CartSidebar() {
             {/* Footer */}
             {items.length > 0 && (
               <div className="flex flex-col gap-4 border-t border-line px-6 py-6 sm:px-8">
-                <div className="flex items-end justify-between">
-                  <span className="t-body text-muted">Итого:</span>
-                  <span className="font-display text-[28px] font-semibold leading-none text-ink sm:text-[32px]">
-                    {totalPrice.toLocaleString('ru-RU')} ₽
-                  </span>
+                <div className="space-y-2">
+                  <div className="flex justify-between text-[14px]"><span className="text-muted">Товары:</span><span>{productsSubtotal.toLocaleString('ru-RU')} ₽</span></div>
+                  {packagingPrice > 0 && <div className="flex justify-between text-[14px]"><span className="text-muted">Упаковка на весь заказ:</span><span>{packagingPrice.toLocaleString('ru-RU')} ₽</span></div>}
+                  <div className="flex items-end justify-between border-t border-line pt-3"><span className="t-body text-muted">Итого:</span><span className="font-display text-[28px] font-semibold leading-none text-ink sm:text-[32px]">{totalPrice.toLocaleString('ru-RU')} ₽</span></div>
                 </div>
                 <button
                   onClick={() => { closeCart(); navigate('/checkout'); }}

@@ -11,6 +11,7 @@ public sealed class Order
     public PaymentMethod PaymentMethod { get; set; } = PaymentMethod.Online;
     public string? PaymentAccessTokenHash { get; set; }
     public decimal TotalAmount { get; set; }
+    public decimal PackagingCost { get; set; }
     public decimal DeliveryCost { get; set; }
     public string? ShippingAddress { get; set; }
     public string? Phone { get; set; }

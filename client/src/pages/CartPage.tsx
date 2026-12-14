@@ -3,11 +3,13 @@ import { api } from '../services/api';
 import { Link, useNavigate } from 'react-router-dom';
 import { Trash2 } from 'lucide-react';
 import { useCartStore } from '../store/useCartStore';
-import { sellingPrice } from '../content/productPrice.ts';
+import { cartPackagingPrice, cartProductsSubtotal, sellingPrice } from '../content/productPrice.ts';
 
 export function CartPage() {
   const navigate = useNavigate();
   const { items, updateQuantity, removeItem, totalPrice, refreshProducts } = useCartStore();
+  const productsSubtotal = cartProductsSubtotal(items);
+  const packagingPrice = cartPackagingPrice(items);
 
   useEffect(() => {
     api.products.getAll().then(refreshProducts).catch(() => {});
@@ -91,11 +93,10 @@ export function CartPage() {
               {/* Summary */}
               <aside className="card-m p-6 lg:sticky lg:top-28">
                 <h2 className="t-h3 mb-6">Ваш заказ</h2>
-                <div className="flex items-baseline justify-between mb-6">
-                  <span className="t-body text-muted">Итого:</span>
-                  <span className="font-display text-[28px] font-semibold text-ink tabular-nums">
-                    {totalPrice.toLocaleString('ru-RU')} ₽
-                  </span>
+                <div className="mb-6 w-full space-y-2">
+                  <div className="flex justify-between text-[14px]"><span className="text-muted">Товары:</span><span>{productsSubtotal.toLocaleString('ru-RU')} ₽</span></div>
+                  {packagingPrice > 0 && <div className="flex justify-between text-[14px]"><span className="text-muted">Упаковка на весь заказ:</span><span>{packagingPrice.toLocaleString('ru-RU')} ₽</span></div>}
+                  <div className="flex justify-between border-t border-line pt-3"><span className="t-body text-muted">Итого:</span><span className="font-display text-[28px] font-semibold text-ink tabular-nums">{totalPrice.toLocaleString('ru-RU')} ₽</span></div>
                 </div>
                 <button type="button" className="btn-m btn-m-red w-full" onClick={() => navigate('/checkout')}>
                   Оформить заказ

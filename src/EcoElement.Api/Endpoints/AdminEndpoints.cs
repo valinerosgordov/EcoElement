@@ -270,7 +270,7 @@ public static class AdminEndpoints
     public static string BuildOrdersCsv(IReadOnlyList<AdminOrderDto> orders)
     {
         var builder = new StringBuilder();
-        builder.AppendLine("Номер;Дата;Клиент;Email;Телефон;Адрес;Источник;Товары;Сумма;Доставка;Скидка;Бонусы;Промокод;Способ оплаты;Статус;Служба доставки;Способ доставки;Тариф;Пункт выдачи;Адрес доставки;Получатель;Статус отправления;Трек-номер");
+        builder.AppendLine("Номер;Дата;Клиент;Email;Телефон;Адрес;Источник;Товары;Сумма;Упаковка;Доставка;Скидка;Бонусы;Промокод;Способ оплаты;Статус;Служба доставки;Способ доставки;Тариф;Пункт выдачи;Адрес доставки;Получатель;Статус отправления;Трек-номер");
         foreach (var order in orders)
         {
             var items = string.Join(", ", order.Items.Select(item => $"{item.ProductName} x{item.Quantity} ({item.UnitPrice:0.##} ₽)"));
@@ -280,6 +280,7 @@ public static class AdminEndpoints
                 Csv(order.CustomerName), Csv(order.CustomerEmail), Csv(order.Phone), Csv(order.ShippingAddress),
                 Csv(order.InformationSource), Csv(items),
                 Csv(order.TotalAmount.ToString("0.##", CultureInfo.InvariantCulture)),
+                Csv(order.PackagingCost.ToString("0.##", CultureInfo.InvariantCulture)),
                 Csv(order.DeliveryCost.ToString("0.##", CultureInfo.InvariantCulture)),
                 Csv(order.DiscountAmount.ToString("0.##", CultureInfo.InvariantCulture)),
                 Csv(order.BonusUsed.ToString("0.##", CultureInfo.InvariantCulture)),

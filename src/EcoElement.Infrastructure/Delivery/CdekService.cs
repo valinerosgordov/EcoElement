@@ -200,7 +200,7 @@ public sealed class CdekService(HttpClient http, IConfiguration config) : ICdekC
         var units = order.Items.Sum(x => (long)x.Quantity);
         var paid = order.TotalAmount - order.DeliveryCost;
         var subtotal = order.Items.Sum(x => x.UnitPrice * x.Quantity);
-        if (units > delivery.WeightGrams || units <= 0 || subtotal <= 0 || paid < 0 || paid > subtotal || delivery.DeliveryMode is not (3 or 4 or 7)) return Result<string>.Failure("Проверьте стоимость товаров и параметры посылки.");
+        if (units > delivery.WeightGrams || units <= 0 || subtotal <= 0 || paid < 0 || paid > subtotal + order.PackagingCost || delivery.DeliveryMode is not (3 or 4 or 7)) return Result<string>.Failure("Проверьте стоимость товаров и параметры посылки.");
         // Allocate per unit to preserve kopecks, then group identical units to stay
         // within CDEK's commodity limit. Weights add up to the parcel weight.
         var unitsToPack = new List<(int ProductId, string Name, decimal Cost, long Weight)>();

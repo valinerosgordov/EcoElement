@@ -56,7 +56,7 @@ export function ProductCardV2({ product }: { product: Product }) {
           )}
           {sellingPrice(product)!.toLocaleString('ru-RU')} ₽
           {product.packagePrice != null && product.packagePrice > 0 && (
-            <span className="mt-1 block text-[13px] font-normal text-muted">в том числе упаковка {product.packagePrice.toLocaleString('ru-RU')} ₽</span>
+            <span className="mt-1 block text-[13px] font-normal text-muted">Упаковка на заказ: {product.packagePrice.toLocaleString('ru-RU')} ₽</span>
           )}
         </p>
       )}

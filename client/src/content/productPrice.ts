@@ -13,8 +13,17 @@ export function regularPrice(product: ProductPricing): number | null {
 
 /** Price charged for one item, including its configured packaging fee. */
 export function sellingPrice(product: ProductPricing): number | null {
-  const productPrice = product.discountPrice != null && product.discountPrice > 0
-    ? product.discountPrice
-    : product.price;
-  return productPrice == null ? null : productPrice + packagePrice(product);
+  return product.discountPrice != null && product.discountPrice > 0 ? product.discountPrice : product.price;
+}
+
+export function cartPackagingPrice(items: { product: ProductPricing }[]): number {
+  return items.reduce((highest, item) => Math.max(highest, packagePrice(item.product)), 0);
+}
+
+export function cartProductsSubtotal(items: { product: ProductPricing; quantity: number }[]): number {
+  return items.reduce((sum, item) => sum + (sellingPrice(item.product) ?? 0) * item.quantity, 0);
+}
+
+export function cartTotal(items: { product: ProductPricing; quantity: number }[]): number {
+  return cartProductsSubtotal(items) + cartPackagingPrice(items);
 }

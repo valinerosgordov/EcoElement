@@ -130,6 +130,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         {
             entity.HasKey(e => e.Id);
             entity.Property(e => e.TotalAmount).HasColumnType("decimal(10,2)");
+            entity.Property(e => e.PackagingCost).HasColumnType("decimal(10,2)");
             entity.Property(e => e.GuestName).HasMaxLength(200);
             entity.Property(e => e.GuestEmail).HasMaxLength(200);
             entity.HasOne(e => e.User)

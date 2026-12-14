@@ -28,6 +28,7 @@ public static class OrderEmailContent
         foreach (var item in order.Items.OrderBy(i => i.Id))
             text.AppendLine($"• {item.Product?.Name ?? $"Товар #{item.ProductId}"} — {item.Quantity} шт. × {Money(item.UnitPrice)} = {Money(item.UnitPrice * item.Quantity)}");
         text.AppendLine($"Сумма товаров: {Money(order.Items.Sum(i => i.UnitPrice * i.Quantity))}");
+        if (order.PackagingCost > 0) text.AppendLine($"Упаковка на весь заказ: {Money(order.PackagingCost)}");
         text.AppendLine($"Промокод: {order.PromoCode ?? "нет"}");
         text.AppendLine($"Скидка: {Money(order.DiscountAmount)}");
         text.AppendLine($"Списано бонусов: {Money(order.BonusUsed)}");

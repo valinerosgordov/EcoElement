@@ -71,7 +71,7 @@ export function ProductCard({ product }: Props) {
                 {sellingPrice(product)!.toLocaleString('ru-RU')}{' '}
                 <span className="text-[13px] font-normal text-muted">₽</span>
                 {product.packagePrice != null && product.packagePrice > 0 && (
-                  <span className="block text-[11px] font-normal text-muted">в том числе упаковка {product.packagePrice.toLocaleString('ru-RU')} ₽</span>
+                  <span className="block text-[11px] font-normal text-muted">Упаковка на заказ: {product.packagePrice.toLocaleString('ru-RU')} ₽</span>
                 )}
               </span>
             )}

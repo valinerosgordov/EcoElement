@@ -366,6 +366,7 @@ public static partial class DbSeeder
         await EnsureColumnAsync(db, "Orders", "BonusUsed", "decimal(10,2) NOT NULL DEFAULT 0");
         await EnsureColumnAsync(db, "Orders", "BonusEarned", "decimal(10,2) NOT NULL DEFAULT 0");
         await EnsureColumnAsync(db, "Orders", "DeliveryCost", "decimal(10,2) NOT NULL DEFAULT 0");
+        await EnsureColumnAsync(db, "Orders", "PackagingCost", "decimal(10,2) NOT NULL DEFAULT 0");
         await EnsureColumnAsync(db, "Orders", "AgreePersonalData", "INTEGER NOT NULL DEFAULT 0");
         await EnsureColumnAsync(db, "Orders", "AgreeOffer", "INTEGER NOT NULL DEFAULT 0");
         await EnsureColumnAsync(db, "Orders", "ConsentGivenAt", "TEXT NULL");

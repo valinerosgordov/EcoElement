@@ -179,7 +179,7 @@ export function ProductDetailPage() {
                 )}
                 {sellingPrice(product)!.toLocaleString('ru-RU')} ₽
                 {product.packagePrice != null && product.packagePrice > 0 && (
-                  <span className="mt-2 block text-[14px] font-normal text-muted">включая упаковку {product.packagePrice.toLocaleString('ru-RU')} ₽</span>
+                  <span className="mt-2 block text-[14px] font-normal text-muted">Упаковка на заказ: {product.packagePrice.toLocaleString('ru-RU')} ₽</span>
                 )}
               </p>
             )}

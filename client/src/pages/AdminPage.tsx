@@ -66,6 +66,7 @@ function OrderDetailsModal({ order, onClose }: { order: AdminOrder; onClose: () 
         <div className="my-5 border-t border-sage/20 pt-4">
           <h3 className="mb-2 font-medium text-charcoal">Состав заказа</h3>
           <div className="space-y-2 text-sm">{order.items.map((item) => <div key={`${item.productId}-${item.productName}`} className="flex justify-between gap-3"><span>{item.productName} × {item.quantity}</span><span>{(item.unitPrice * item.quantity).toLocaleString('ru-RU')} ₽</span></div>)}</div>
+          {order.packagingCost > 0 && <p className="mt-2 flex justify-between text-sm"><span>Упаковка на весь заказ</span><span>{order.packagingCost.toLocaleString('ru-RU')} ₽</span></p>}
         </div>
         <div className="space-y-1 border-t border-sage/20 pt-4 text-sm">
           <p>Доставка: {order.deliveryCost.toLocaleString('ru-RU')} ₽</p>

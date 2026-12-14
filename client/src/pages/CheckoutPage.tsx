@@ -12,13 +12,13 @@ import {
 } from '../checkout/orderSummary';
 import type { CheckoutContact } from '../checkout/orderSummary';
 import { rememberOrderPaymentToken } from '../checkout/paymentAccess';
-import { sellingPrice } from '../content/productPrice.ts';
+import { cartPackagingPrice, cartProductsSubtotal, sellingPrice } from '../content/productPrice.ts';
 import type { DeliveryPoint, InformationSource } from '../types';
 
 export function CheckoutPage() {
   const navigate = useNavigate();
   const { isAuthenticated, user } = useAuthStore();
-  const { items, totalPrice, clearCart, refreshProducts } = useCartStore();
+  const { items, clearCart, refreshProducts } = useCartStore();
   const [contactOverrides, setContactOverrides] = useState<Partial<CheckoutContact>>({});
   const contact = resolveCheckoutContact(isAuthenticated ? user : null, contactOverrides);
   const [form, setForm] = useState({
@@ -54,8 +54,9 @@ export function CheckoutPage() {
   const [yandexLoading, setYandexLoading] = useState(false);
   const [yandexQuery, setYandexQuery] = useState('');
   const deliveryCost = deliveryMethod === 'yandex' ? (yandexQuote?.price ?? 0) : (selectedOption?.price ?? 0);
-  const subtotal = totalPrice;
-  const total = Math.max(0, subtotal + deliveryCost - promoDiscount);
+  const subtotal = cartProductsSubtotal(items);
+  const packagingPrice = cartPackagingPrice(items);
+  const total = Math.max(0, subtotal + packagingPrice + deliveryCost - promoDiscount);
   const pointQueryNormalized = pointQuery.trim().toLocaleLowerCase('ru-RU');
   const visiblePoints = availablePoints.filter((point) => !pointQueryNormalized || [point.code, point.name, point.address].filter(Boolean).join(' ').toLocaleLowerCase('ru-RU').includes(pointQueryNormalized));
   const yandexQueryNormalized = yandexQuery.trim().toLocaleLowerCase('ru-RU');
@@ -528,6 +529,11 @@ export function CheckoutPage() {
                     <span className="text-charcoal font-medium">{((sellingPrice(item.product) ?? 0) * item.quantity).toLocaleString('ru-RU')} ₽</span>
                   </div>
                 ))}
+              </div>
+
+              <div className="space-y-2 border-t border-border pt-3">
+                <div className="flex justify-between text-[13px]"><span className="text-warm-gray">Товары</span><span className="text-charcoal font-medium">{subtotal.toLocaleString('ru-RU')} ₽</span></div>
+                {packagingPrice > 0 && <div className="flex justify-between text-[13px]"><span className="text-warm-gray">Упаковка на весь заказ</span><span className="text-charcoal font-medium">{packagingPrice.toLocaleString('ru-RU')} ₽</span></div>}
               </div>
 
               {deliveryCost > 0 && (
