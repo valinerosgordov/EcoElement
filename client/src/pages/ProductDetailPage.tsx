@@ -4,7 +4,7 @@ import { ChevronDown } from 'lucide-react';
 import { ProductCategory } from '../types';
 import type { Product } from '../types';
 import { useCartStore } from '../store/useCartStore';
-import { sellingPrice } from '../content/productPrice.ts';
+import { regularPrice, sellingPrice } from '../content/productPrice.ts';
 import { api } from '../services/api';
 import { ProductCardV2 } from '../components/product/ProductCardV2';
 import { SealBadge } from '../components/ui/SealBadge';
@@ -175,11 +175,11 @@ export function ProductDetailPage() {
             {sellingPrice(product) != null && (
               <p className="font-display font-semibold text-ink text-[24px] lg:text-[32px] mt-8 m-0 tabular-nums">
                 {product.discountPrice != null && product.discountPrice > 0 && product.price != null && (
-                  <span className="mr-3 text-[18px] font-normal text-muted line-through lg:text-[22px]">{product.price.toLocaleString('ru-RU')} ₽</span>
+                  <span className="mr-3 text-[18px] font-normal text-muted line-through lg:text-[22px]">{regularPrice(product)!.toLocaleString('ru-RU')} ₽</span>
                 )}
                 {sellingPrice(product)!.toLocaleString('ru-RU')} ₽
                 {product.packagePrice != null && product.packagePrice > 0 && (
-                  <span className="mt-2 block text-[14px] font-normal text-muted">Цена упаковки {product.packagePrice.toLocaleString('ru-RU')} ₽</span>
+                  <span className="mt-2 block text-[14px] font-normal text-muted">включая упаковку {product.packagePrice.toLocaleString('ru-RU')} ₽</span>
                 )}
               </p>
             )}
