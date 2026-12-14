@@ -73,6 +73,10 @@ export function LoginPage() {
                   placeholder="Пароль*"
                 />
 
+                <div className="-mt-1 text-right text-[14px]">
+                  <Link to="/forgot-password" className="text-white underline-offset-4 hover:underline">Забыли пароль?</Link>
+                </div>
+
                 <button type="submit" disabled={loading} className="btn-m btn-m-primary w-full disabled:opacity-60">
                   {loading ? 'Вход…' : 'Войти'}
                 </button>

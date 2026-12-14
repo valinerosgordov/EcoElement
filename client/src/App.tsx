@@ -22,6 +22,8 @@ import { CertificatesPage } from './pages/CertificatesPage';
 import { ContactsPage } from './pages/ContactsPage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
+import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { OrderSuccessPage } from './pages/OrderSuccessPage';
 import { PaymentReturnPage } from './pages/PaymentReturnPage';
 import { CartPage } from './pages/CartPage';
@@ -77,6 +79,8 @@ export default function App() {
               <Route path="/contacts" element={<ContactsPage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
+              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+              <Route path="/reset-password" element={<ResetPasswordPage />} />
               <Route path="/cabinet" element={<CabinetPage />} />
               <Route path="/cart" element={<CartPage />} />
               <Route path="/checkout" element={<CheckoutPage />} />

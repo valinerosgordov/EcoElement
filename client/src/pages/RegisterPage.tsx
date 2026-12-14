@@ -110,7 +110,7 @@ export function RegisterPage() {
                     placeholder="Пароль*"
                     type="password"
                     required
-                    minLength={6}
+                    minLength={8}
                     value={form.password}
                     onChange={(e) => setForm({ ...form, password: e.target.value })}
                     className={inputCls}

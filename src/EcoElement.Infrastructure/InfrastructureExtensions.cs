@@ -62,6 +62,7 @@ public static class InfrastructureExtensions
         services.AddOptions<SmtpOptions>().BindConfiguration(SmtpOptions.SectionName);
         services.AddScoped<EmailSettingsService>();
         services.AddScoped<IOrderEmailSender, SmtpOrderEmailSender>();
+        services.AddScoped<IPasswordResetEmailSender, PasswordResetEmailSender>();
         services.AddScoped<OrderEmailDispatcher>();
         services.AddHostedService<OrderEmailWorker>();
         services.AddHttpClient<BoxberryService>(ShortTimeout);

@@ -222,6 +222,8 @@ export const api = {
   auth: {
     register: (data: RegisterData) => postJson<AuthResponse>('/auth/register', data),
     login: (data: LoginData) => postJson<AuthResponse>('/auth/login', data),
+    requestPasswordReset: (email: string) => postJson<{ message: string }>('/auth/forgot-password', { email }),
+    resetPassword: (token: string, password: string) => postJson<{ message: string }>('/auth/reset-password', { token, password }),
     refresh: (refreshToken: string) => postJson<AuthResponse>('/auth/refresh', { refreshToken }),
     getProfile: () => fetchJson<User>('/auth/me', true),
     updateProfile: (data: UpdateProfileData) => putJson<User>('/auth/me', data, true),

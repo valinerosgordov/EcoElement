@@ -21,6 +21,19 @@ public static partial class DbSeeder
 
         await db.Database.EnsureCreatedAsync();
         await EnsureOperationalSchemaAsync(db);
+        await db.Database.ExecuteSqlRawAsync("""
+            CREATE TABLE IF NOT EXISTS "PasswordResetTokens" (
+                "Id" INTEGER NOT NULL CONSTRAINT "PK_PasswordResetTokens" PRIMARY KEY AUTOINCREMENT,
+                "UserId" INTEGER NOT NULL,
+                "TokenHash" TEXT NOT NULL,
+                "ExpiresAtUtc" TEXT NOT NULL,
+                "UsedAtUtc" TEXT NULL,
+                "CreatedAtUtc" TEXT NOT NULL,
+                CONSTRAINT "FK_PasswordResetTokens_Users_UserId" FOREIGN KEY ("UserId") REFERENCES "Users" ("Id") ON DELETE CASCADE
+            );
+            CREATE UNIQUE INDEX IF NOT EXISTS "IX_PasswordResetTokens_TokenHash" ON "PasswordResetTokens" ("TokenHash");
+            CREATE INDEX IF NOT EXISTS "IX_PasswordResetTokens_UserId_ExpiresAtUtc" ON "PasswordResetTokens" ("UserId", "ExpiresAtUtc");
+            """);
         await EnsureEmailSchemaAsync(db);
         await EnsureBlogArticlesTableAsync(db);
         // Imported reviews reference products, so the initial catalog must exist first.
