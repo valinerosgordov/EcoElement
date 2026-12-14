@@ -6,7 +6,7 @@ import { useCartStore } from '../../store/useCartStore';
 import { regularPrice, sellingPrice } from '../../content/productPrice.ts';
 
 const categoryLabel = (category: ProductCategory) =>
-  category === ProductCategory.Health ? 'Здоровье' : 'Красота';
+  category === ProductCategory.Health ? 'Здоровье' : category === ProductCategory.Beauty ? 'Красота' : 'Акции';
 
 export function ProductCardV2({ product }: { product: Product }) {
   const addItem = useCartStore((s) => s.addItem);

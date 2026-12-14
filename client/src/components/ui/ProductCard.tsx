@@ -10,7 +10,10 @@ interface Props { product: Product; }
 
 export function ProductCard({ product }: Props) {
   const addItem = useCartStore((s) => s.addItem);
-  const isHealth = product.category === ProductCategory.Health;
+  const categoryLabel = product.category === ProductCategory.Health ? 'Здоровье' : product.category === ProductCategory.Beauty ? 'Красота' : 'Акции';
+  const categoryStyle = product.category === ProductCategory.Health
+    ? 'border-mint-deep text-mint-deep'
+    : product.category === ProductCategory.Beauty ? 'border-mint text-mint-deep' : 'border-accent text-accent';
   const [imageFailed, setImageFailed] = useState(false);
 
   return (
@@ -47,10 +50,10 @@ export function ProductCard({ product }: Props) {
           {/* Category pill · outline */}
           <span
             className={`absolute top-3 left-3 text-[10px] font-medium tracking-[0.14em] uppercase px-3 py-1 rounded-full bg-surface/90 backdrop-blur-sm border ${
-              isHealth ? 'border-mint-deep text-mint-deep' : 'border-mint text-mint-deep'
+              categoryStyle
             }`}
           >
-            {isHealth ? 'Здоровье' : 'Красота'}
+            {categoryLabel}
           </span>
         </div>
 

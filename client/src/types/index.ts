@@ -25,6 +25,7 @@ export interface Product {
 export const ProductCategory = {
   Health: 0,
   Beauty: 1,
+  Promotions: 2,
 } as const;
 
 export type ProductCategory = (typeof ProductCategory)[keyof typeof ProductCategory];

@@ -11,6 +11,7 @@ const groups: { key: string; label: string; match: (p: Product) => boolean }[] =
   { key: 'sorbents', label: 'Энтеросорбенты',   match: (p) => p.slug.startsWith('sorbent') },
   { key: 'gels', label: 'Гели и спреи',     match: (p) => p.slug === 'gel-balzam' || p.slug === 'angirin' },
   { key: 'beauty', label: 'Косметика',        match: (p) => p.category === ProductCategory.Beauty },
+  { key: 'promotions', label: 'Акции',        match: (p) => p.category === ProductCategory.Promotions },
   { key: 'food', label: 'Здоровое питание', match: (p) => p.slug.startsWith('pastila') || p.slug === 'chaga' },
 ];
 

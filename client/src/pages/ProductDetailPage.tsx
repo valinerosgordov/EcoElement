@@ -96,7 +96,7 @@ export function ProductDetailPage() {
     );
   }
 
-  const categoryLabel = product.category === ProductCategory.Health ? 'Здоровье' : 'Красота';
+  const categoryLabel = product.category === ProductCategory.Health ? 'Здоровье' : product.category === ProductCategory.Beauty ? 'Красота' : 'Акции';
 
   const related = allProducts.filter((p) => p.slug !== slug).slice(0, 4);
 

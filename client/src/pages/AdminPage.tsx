@@ -467,11 +467,12 @@ function AdminWorkspace() {
                     />
                     <select
                       value={editingProduct.category ?? 0}
-                      onChange={(e) => setEditingProduct({ ...editingProduct, category: Number(e.target.value) as 0 | 1 })}
+                      onChange={(e) => setEditingProduct({ ...editingProduct, category: Number(e.target.value) as ProductCategory })}
                       className="px-4 py-2.5 rounded-xl border border-sage/40 bg-offwhite text-sm focus:outline-none focus:border-forest"
                     >
                       <option value={0}>Здоровье</option>
                       <option value={1}>Красота</option>
+                      <option value={2}>Акции</option>
                     </select>
                   </div>
                   <label className="block text-sm text-charcoal">Фото сертификата
@@ -567,7 +568,7 @@ function AdminWorkspace() {
                             <span className="text-charcoal font-medium">{p.name}</span>
                           </div>
                         </td>
-                        <td className="p-4 text-warm-gray">{p.category === 0 ? 'Здоровье' : 'Красота'}</td>
+                        <td className="p-4 text-warm-gray">{p.category === ProductCategory.Health ? 'Здоровье' : p.category === ProductCategory.Beauty ? 'Красота' : 'Акции'}</td>
                         <td className="p-4 text-charcoal">{p.price?.toLocaleString('ru-RU')} ₽</td>
                         <td className="p-4">
                           <span className={`text-xs px-2 py-1 rounded-full ${p.isAvailable ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
