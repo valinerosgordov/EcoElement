@@ -8,12 +8,14 @@ import { TechnologySection }      from '../components/sections/TechnologySection
 import { ConsultationSection }    from '../components/sections/ConsultationSection';
 import { TestimonialsSection }    from '../components/sections/TestimonialsSection';
 import { ContactSection }         from '../components/sections/ContactSection';
+import { PromoBannerSection }     from '../components/sections/PromoBannerSection';
 
 /** Порядок секций — как на макете «Главная страница». */
 export function HomePage() {
   return (
     <>
       <HeroSection />
+      <PromoBannerSection />
       <WhatIsSection />
       <ProductsSection />
       <CompanyTimelineSection />

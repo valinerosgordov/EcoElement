@@ -3,6 +3,8 @@ import { useMemo, useState } from 'react';
 import { api } from '../../services/api';
 import { ImageUploadField } from './AdminBlogPanel';
 import { TEXT_REGISTRY, TEXT_SECTIONS, type TextEntry } from '../../content/textRegistry';
+import { PROMO_BANNER_TEXT_KEY } from '../../content/promoBanner';
+import { PromoBannerPanel } from './PromoBannerPanel';
 
 interface SavedText {
   key: string;
@@ -37,7 +39,7 @@ export function ContentTab({
   const entries = useMemo<TextEntry[]>(() => {
     const registryKeys = new Set(TEXT_REGISTRY.map((entry) => entry.key));
     const dynamicEntries = texts
-      .filter((text) => !registryKeys.has(text.key))
+      .filter((text) => !registryKeys.has(text.key) && text.key !== PROMO_BANNER_TEXT_KEY)
       .map((text) => ({
         key: text.key,
         label: text.description || text.key,
@@ -94,6 +96,7 @@ export function ContentTab({
   return (
     <div>
       <CertificateGallery texts={texts} onSaved={onSaved} />
+      <PromoBannerPanel value={saved[PROMO_BANNER_TEXT_KEY]} onSaved={onSaved} />
       <div className="card-m p-6 mb-4">
         <h3 className="t-h3 m-0">Тексты сайта</h3>
         <p className="t-body text-muted mt-3 m-0">
