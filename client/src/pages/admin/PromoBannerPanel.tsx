@@ -6,7 +6,7 @@ import { PROMO_BANNER_TEXT_KEY, type PromoBannerContent } from '../../content/pr
 import { ImageUploadField } from './AdminBlogPanel';
 
 const EMPTY_BANNER: PromoBannerContent = {
-  desktopImageUrl: '', mobileImageUrl: '', title: '', description: '', buttonText: '', href: '',
+  desktopImageUrl: '', mobileImageUrl: '', title: '', description: '', href: '',
   isActive: false, startsAt: '', endsAt: '',
 };
 
@@ -21,7 +21,6 @@ function parseBanner(value?: string): PromoBannerContent {
       mobileImageUrl: typeof parsed.mobileImageUrl === 'string' ? parsed.mobileImageUrl : '',
       title: typeof parsed.title === 'string' ? parsed.title : '',
       description: typeof parsed.description === 'string' ? parsed.description : '',
-      buttonText: typeof parsed.buttonText === 'string' ? parsed.buttonText : '',
       href: typeof parsed.href === 'string' ? parsed.href : '',
       isActive: parsed.isActive === true,
       startsAt: typeof parsed.startsAt === 'string' ? parsed.startsAt : '',
@@ -52,12 +51,12 @@ export function PromoBannerPanel({ value, onSaved }: { value?: string; onSaved: 
   const save = async () => {
     setError('');
     setSaved(false);
-    if (draft.isActive && (!draft.desktopImageUrl || !draft.mobileImageUrl || !draft.title.trim())) {
-      setError('Для включения баннера загрузите обе версии изображения и заполните заголовок.');
+    if (draft.isActive && (!draft.desktopImageUrl || !draft.mobileImageUrl)) {
+      setError('Для включения баннера загрузите обе версии изображения.');
       return;
     }
-    if (draft.buttonText.trim() && (!draft.href.trim() || !validHref(draft.href.trim()))) {
-      setError('Для кнопки укажите внутренний адрес сайта (например, /products) или ссылку https://.');
+    if (draft.href.trim() && !validHref(draft.href.trim())) {
+      setError('Укажите внутренний адрес сайта (например, /products) или ссылку https://.');
       return;
     }
     if (draft.startsAt && draft.endsAt && draft.startsAt > draft.endsAt) {
@@ -82,7 +81,7 @@ export function PromoBannerPanel({ value, onSaved }: { value?: string; onSaved: 
     <section className="card-m mb-4 p-6" aria-labelledby="promo-banner-heading">
       <h3 id="promo-banner-heading" className="t-h3 m-0">Баннер акции на главной</h3>
       <p className="t-body text-muted mt-3 m-0">
-        Баннер появится вторым блоком главной страницы, сразу после первого экрана. На компьютере и телефоне используются отдельные изображения.
+        Баннер появится вторым блоком главной страницы после первого экрана. На компьютере и телефоне используются отдельные изображения; заголовок и текст поверх изображения можно не заполнять.
       </p>
 
       {error && <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
@@ -93,13 +92,13 @@ export function PromoBannerPanel({ value, onSaved }: { value?: string; onSaved: 
           label="Изображение для компьютера"
           value={draft.desktopImageUrl}
           onChange={(url) => update('desktopImageUrl', url)}
-          hint="Рекомендуемый размер 2400 × 800 px. Оставьте свободное место под текст и кнопку. JPG, PNG или WEBP, до 8 МБ."
+          hint="Рекомендуемый размер 2400 × 800 px. Текст можно добавить прямо на изображение. JPG, PNG или WEBP, до 8 МБ."
         />
         <ImageUploadField
           label="Изображение для телефона"
           value={draft.mobileImageUrl}
           onChange={(url) => update('mobileImageUrl', url)}
-          hint="Рекомендуемый размер 900 × 1100 px. Подготовьте вертикальную композицию. JPG, PNG или WEBP, до 8 МБ."
+          hint="Рекомендуемый размер 900 × 1100 px. Подготовьте вертикальную композицию, текст можно добавить на изображение. JPG, PNG или WEBP, до 8 МБ."
         />
       </div>
 
@@ -120,12 +119,9 @@ export function PromoBannerPanel({ value, onSaved }: { value?: string; onSaved: 
           <input value={draft.description} onChange={(e) => update('description', e.target.value)} maxLength={240} className="field-m mt-1" placeholder="Коротко расскажите об акции" />
         </label>
         <label className="block text-sm text-charcoal">
-          Текст кнопки
-          <input value={draft.buttonText} onChange={(e) => update('buttonText', e.target.value)} maxLength={40} className="field-m mt-1" placeholder="Выбрать товары" />
-        </label>
-        <label className="block text-sm text-charcoal">
-          Ссылка кнопки
+          Ссылка баннера
           <input value={draft.href} onChange={(e) => update('href', e.target.value)} className="field-m mt-1" placeholder="/products?category=promotions" />
+          <span className="mt-1 block text-xs text-muted">При наличии ссылки кликабельным будет весь баннер.</span>
         </label>
         <label className="block text-sm text-charcoal">
           Показывать с
@@ -146,8 +142,8 @@ export function PromoBannerPanel({ value, onSaved }: { value?: string; onSaved: 
         <Button type="button" onClick={() => void save()} disabled={saving}>
           {saving ? 'Сохраняем…' : 'Сохранить баннер'}
         </Button>
-        {draft.href && validHref(draft.href) && draft.buttonText && (
-          <span className="text-xs text-muted">Кнопка ведёт на {draft.href.startsWith('/') ? <Link to={draft.href} className="underline">{draft.href}</Link> : draft.href}</span>
+        {draft.href && validHref(draft.href) && (
+          <span className="text-xs text-muted">Весь баннер ведёт на {draft.href.startsWith('/') ? <Link to={draft.href} className="underline">{draft.href}</Link> : draft.href}</span>
         )}
       </div>
     </section>

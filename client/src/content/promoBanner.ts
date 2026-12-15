@@ -5,7 +5,6 @@ export interface PromoBannerContent {
   mobileImageUrl: string;
   title: string;
   description: string;
-  buttonText: string;
   href: string;
   isActive: boolean;
   startsAt: string;
