@@ -10,6 +10,7 @@ public sealed record PromoCodeDto(
     DateTime? StartsAt,
     DateTime? EndsAt,
     bool IsActive,
+    bool AppliesToPromotionalProducts,
     int? UsageLimit,
     int UsedCount);
 
@@ -23,6 +24,7 @@ public sealed record CreatePromoCodeDto
     public DateTime? StartsAt { get; init; }
     public DateTime? EndsAt { get; init; }
     public bool IsActive { get; init; } = true;
+    public bool AppliesToPromotionalProducts { get; init; }
     public int? UsageLimit { get; init; }
 }
 
@@ -36,7 +38,10 @@ public sealed record UpdatePromoCodeDto
     public DateTime? StartsAt { get; init; }
     public DateTime? EndsAt { get; init; }
     public bool IsActive { get; init; }
+    public bool AppliesToPromotionalProducts { get; init; }
     public int? UsageLimit { get; init; }
 }
 
-public sealed record PromoCodeQuoteDto(string Code, decimal DiscountAmount, decimal Subtotal, decimal Total);
+public sealed record PromoCodeQuoteDto(string Code, decimal DiscountAmount, decimal Subtotal, decimal Total, decimal EligibleSubtotal, bool AppliesToPromotionalProducts);
+public sealed record PromoCodeValidationRequestDto(string Code, IReadOnlyList<PromoCodeCartItemDto> Items);
+public sealed record PromoCodeCartItemDto(int ProductId, int Quantity);

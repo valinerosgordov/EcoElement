@@ -276,6 +276,7 @@ export interface PromoCode {
   startsAt: string | null;
   endsAt: string | null;
   isActive: boolean;
+  appliesToPromotionalProducts: boolean;
   usageLimit: number | null;
   usedCount: number;
 }

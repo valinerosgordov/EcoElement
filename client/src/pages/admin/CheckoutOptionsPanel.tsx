@@ -59,7 +59,7 @@ export function CheckoutOptionsPanel() {
         code: promo.code.trim().toUpperCase(), description: promo.description || null,
         discountPercent: promo.discountPercent || null, discountAmount: promo.discountAmount || null,
         minimumOrderAmount: promo.minimumOrderAmount || 0, startsAt: promo.startsAt || null, endsAt: promo.endsAt || null,
-        isActive: promo.isActive ?? true, usageLimit: promo.usageLimit || null,
+        isActive: promo.isActive ?? true, appliesToPromotionalProducts: promo.appliesToPromotionalProducts ?? false, usageLimit: promo.usageLimit || null,
       };
       const saved = promo.id ? await api.admin.updatePromoCode(promo.id, data) : await api.admin.createPromoCode(data);
       setPromos((current) => promo.id ? current.map((item) => item.id === saved.id ? saved : item) : [saved, ...current]);
@@ -114,7 +114,7 @@ export function CheckoutOptionsPanel() {
 
     <div className="card-m p-6">
       <h3 className="t-h3 m-0">Промокоды</h3>
-      <p className="t-body-sm text-muted mt-2">Создайте код со скидкой в процентах или фиксированной суммой. Не заполняйте оба поля одновременно.</p>
+      <p className="t-body-sm text-muted mt-2">Создайте код со скидкой в процентах или фиксированной суммой. Не заполняйте оба поля одновременно. Минимальная сумма считается по товарам, к которым применяется промокод.</p>
       <div className="mt-4 grid gap-3 md:grid-cols-2">
         <input value={promo.code ?? ''} onChange={(event) => setPromo({ ...promo, code: event.target.value.toUpperCase() })} className={field} placeholder="Код, например WELCOME10" />
         <input value={promo.description ?? ''} onChange={(event) => setPromo({ ...promo, description: event.target.value })} className={field} placeholder="Описание" />
@@ -126,13 +126,14 @@ export function CheckoutOptionsPanel() {
         <label className="text-sm text-muted">Окончание действия (местное время)<input type="datetime-local" aria-label="Окончание действия (местное время)" value={toLocalDateTimeInput(promo.endsAt)} onChange={(event) => setPromo({ ...promo, endsAt: fromLocalDateTimeInput(event.target.value) })} className={field} /></label>
       </div>
       <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={promo.isActive ?? true} onChange={(event) => setPromo({ ...promo, isActive: event.target.checked })} /> активно</label>
+      <label className="mt-3 flex items-start gap-2 text-sm"><input type="checkbox" checked={promo.appliesToPromotionalProducts ?? false} onChange={(event) => setPromo({ ...promo, appliesToPromotionalProducts: event.target.checked })} className="mt-0.5" /> применять промокод также к товарам из категории «Акции»</label>
       <div className="mt-4 flex gap-3"><button type="button" disabled={busy} onClick={() => void savePromo()} className="btn-m btn-m-primary">{promo.id ? 'Сохранить промокод' : 'Добавить промокод'}</button>{promo.id && <button type="button" onClick={() => setPromo({ isActive: true })} className="btn-m btn-m-outline">Отмена</button>}</div>
       <div className="mt-5 flex flex-wrap items-end gap-3">
         <label className="text-sm text-muted">Статистика с<input type="date" value={statsFrom} onChange={(event) => setStatsFrom(event.target.value)} className={field} /></label>
         <label className="text-sm text-muted">по<input type="date" value={statsTo} onChange={(event) => setStatsTo(event.target.value)} className={field} /></label>
         <button type="button" disabled={busy} onClick={() => void downloadStats()} className="btn-m btn-m-outline">Скачать статистику</button>
       </div>
-      <div className="mt-5 space-y-2">{promos.map((item) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line p-3 text-sm"><div><span className="font-semibold">{item.code}</span> <span className="text-muted">— {item.discountPercent ? `${item.discountPercent}%` : `${item.discountAmount ?? 0} ₽`}</span><p className="text-xs text-muted">Использован: {item.usedCount}{item.usageLimit ? ` / ${item.usageLimit}` : ''}</p></div><div className="flex items-center gap-3"><label className="flex items-center gap-1 text-xs text-muted"><input type="checkbox" checked={item.isActive} disabled={busy} onChange={(event) => void togglePromo(item, event.target.checked)} />активно</label><button type="button" onClick={() => setPromo(item)} className="text-xs text-forest underline">Изменить</button><button type="button" disabled={busy} onClick={() => void deletePromo(item.id)} className="text-xs text-accent underline">Удалить</button></div></div>)}</div>
+      <div className="mt-5 space-y-2">{promos.map((item) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line p-3 text-sm"><div><span className="font-semibold">{item.code}</span> <span className="text-muted">— {item.discountPercent ? `${item.discountPercent}%` : `${item.discountAmount ?? 0} ₽`}</span><p className="text-xs text-muted">Использован: {item.usedCount}{item.usageLimit ? ` / ${item.usageLimit}` : ''} · {item.appliesToPromotionalProducts ? 'действует на акционные товары' : 'не действует на товары из категории «Акции»'}</p></div><div className="flex items-center gap-3"><label className="flex items-center gap-1 text-xs text-muted"><input type="checkbox" checked={item.isActive} disabled={busy} onChange={(event) => void togglePromo(item, event.target.checked)} />активно</label><button type="button" onClick={() => setPromo(item)} className="text-xs text-forest underline">Изменить</button><button type="button" disabled={busy} onClick={() => void deletePromo(item.id)} className="text-xs text-accent underline">Удалить</button></div></div>)}</div>
     </div>
   </div>;
 }

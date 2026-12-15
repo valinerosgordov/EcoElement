@@ -216,8 +216,8 @@ export const api = {
     getAudience: () => fetchJson<AudienceCard[]>('/content/audience'),
     getPromotions: () => fetchJson<Promotion[]>('/content/promotions'),
     getInformationSources: () => fetchJson<InformationSource[]>('/content/information-sources'),
-    validatePromoCode: (code: string, subtotal: number) =>
-      fetchJson<{ code: string; discountAmount: number; subtotal: number; total: number }>(`/promocodes/validate?code=${encodeURIComponent(code)}&subtotal=${encodeURIComponent(String(subtotal))}`),
+    validatePromoCode: (code: string, items: { productId: number; quantity: number }[]) =>
+      postJson<{ code: string; discountAmount: number; subtotal: number; total: number; eligibleSubtotal: number; appliesToPromotionalProducts: boolean }>('/promocodes/validate', { code, items }),
   },
   auth: {
     register: (data: RegisterData) => postJson<AuthResponse>('/auth/register', data),

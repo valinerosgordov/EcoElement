@@ -13,7 +13,7 @@ import {
 import type { CheckoutContact } from '../checkout/orderSummary';
 import { rememberOrderPaymentToken } from '../checkout/paymentAccess';
 import { cartPackagingPrice, cartProductsSubtotal, sellingPrice } from '../content/productPrice.ts';
-import type { DeliveryPoint, InformationSource } from '../types';
+import { ProductCategory, type DeliveryPoint, type InformationSource } from '../types';
 
 export function CheckoutPage() {
   const navigate = useNavigate();
@@ -32,6 +32,7 @@ export function CheckoutPage() {
   const [promoInput, setPromoInput] = useState('');
   const [promoCode, setPromoCode] = useState('');
   const [promoDiscount, setPromoDiscount] = useState(0);
+  const [promoAppliesToPromotionalProducts, setPromoAppliesToPromotionalProducts] = useState(false);
   const [promoError, setPromoError] = useState('');
   const [delivery, dispatchDelivery] = useDelivery(form.shippingAddress);
   const {
@@ -98,12 +99,14 @@ export function CheckoutPage() {
     if (!value) return;
     setPromoError('');
     try {
-      const quote = await api.content.validatePromoCode(value, subtotal);
+      const quote = await api.content.validatePromoCode(value, items.map((item) => ({ productId: item.product.id, quantity: item.quantity })));
       setPromoCode(quote.code);
       setPromoDiscount(quote.discountAmount);
+      setPromoAppliesToPromotionalProducts(quote.appliesToPromotionalProducts);
     } catch (err) {
       setPromoCode('');
       setPromoDiscount(0);
+      setPromoAppliesToPromotionalProducts(false);
       setPromoError(err instanceof ApiError ? err.message : 'Не удалось проверить промокод');
     }
   };
@@ -253,6 +256,7 @@ export function CheckoutPage() {
       api.products.getAll().then(refreshProducts).catch(() => {});
       setPromoCode('');
       setPromoDiscount(0);
+      setPromoAppliesToPromotionalProducts(false);
     } finally {
       setSubmitting(false);
     }
@@ -478,7 +482,7 @@ export function CheckoutPage() {
                   <input id="promo-code" value={promoInput} onChange={(event) => setPromoInput(event.target.value.toUpperCase())} className={`${inputClass} flex-1`} placeholder="Введите промокод" />
                   <button type="button" onClick={() => void applyPromoCode()} className="btn-m btn-m-outline shrink-0">Применить</button>
                 </div>
-                {promoCode && <p className="mt-2 text-[12px] text-success">Промокод применён: −{promoDiscount.toLocaleString('ru-RU')} ₽</p>}
+                {promoCode && <p className="mt-2 text-[12px] text-success">Промокод применён: −{promoDiscount.toLocaleString('ru-RU')} ₽{!promoAppliesToPromotionalProducts && items.some((item) => item.product.category === ProductCategory.Promotions) ? ' (не действует на акционные товары)' : ''}</p>}
                 {promoError && <p role="alert" className="mt-2 text-[12px] text-accent">{promoError}</p>}
               </div>
 

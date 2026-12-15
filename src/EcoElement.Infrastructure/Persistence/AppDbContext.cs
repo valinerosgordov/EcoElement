@@ -122,6 +122,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             entity.Property(e => e.DiscountPercent).HasColumnType("decimal(5,2)");
             entity.Property(e => e.DiscountAmount).HasColumnType("decimal(10,2)");
             entity.Property(e => e.MinimumOrderAmount).HasColumnType("decimal(10,2)");
+            entity.Property(e => e.AppliesToPromotionalProducts).HasDefaultValue(false);
         });
 
         modelBuilder.Entity<User>(entity =>

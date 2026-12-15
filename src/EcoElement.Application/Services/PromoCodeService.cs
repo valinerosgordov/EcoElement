@@ -12,7 +12,7 @@ public sealed class PromoCodeService(IPromoCodeRepository repository)
     public async Task<IReadOnlyList<PromoCodeDto>> GetAllAsync(CancellationToken ct = default) =>
         (await repository.GetAllAsync(ct)).Select(Map).ToList();
 
-    public async Task<Result<PromoCodeValidation>> ValidateAsync(string? rawCode, decimal subtotal, CancellationToken ct = default)
+    public async Task<Result<PromoCodeValidation>> ValidateAsync(string? rawCode, decimal subtotal, decimal eligibleSubtotal, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(rawCode))
             return Result<PromoCodeValidation>.Failure("Введите промокод");
@@ -27,15 +27,21 @@ public sealed class PromoCodeService(IPromoCodeRepository repository)
             return Result<PromoCodeValidation>.Failure("Срок действия промокода закончился или ещё не начался");
         if (promo.UsageLimit.HasValue && promo.UsedCount >= promo.UsageLimit.Value)
             return Result<PromoCodeValidation>.Failure("Лимит использований промокода исчерпан");
-        if (subtotal < promo.MinimumOrderAmount)
+        var discountBase = promo.AppliesToPromotionalProducts ? subtotal : eligibleSubtotal;
+        if (discountBase <= 0)
+            return Result<PromoCodeValidation>.Failure("Промокод не распространяется на акционные товары");
+        if (discountBase < promo.MinimumOrderAmount)
             return Result<PromoCodeValidation>.Failure($"Минимальная сумма заказа для промокода — {promo.MinimumOrderAmount:0.##} ₽");
 
         var discount = promo.DiscountPercent.HasValue
-            ? subtotal * promo.DiscountPercent.Value / 100m
+            ? discountBase * promo.DiscountPercent.Value / 100m
             : promo.DiscountAmount ?? 0m;
-        discount = Math.Round(Math.Clamp(discount, 0, subtotal), 2, MidpointRounding.AwayFromZero);
+        discount = Math.Round(Math.Clamp(discount, 0, discountBase), 2, MidpointRounding.AwayFromZero);
         return Result<PromoCodeValidation>.Success(new PromoCodeValidation(promo, discount));
     }
+
+    public Task<Result<PromoCodeValidation>> ValidateAsync(string? rawCode, decimal subtotal, CancellationToken ct = default) =>
+        ValidateAsync(rawCode, subtotal, subtotal, ct);
 
     public async Task<Result<PromoCodeDto>> CreateAsync(CreatePromoCodeDto dto, CancellationToken ct = default)
     {
@@ -48,7 +54,7 @@ public sealed class PromoCodeService(IPromoCodeRepository repository)
             Code = NormalizeCode(dto.Code), Description = dto.Description?.Trim(),
             DiscountPercent = dto.DiscountPercent, DiscountAmount = dto.DiscountAmount,
             MinimumOrderAmount = Math.Max(0, dto.MinimumOrderAmount), StartsAt = dto.StartsAt, EndsAt = dto.EndsAt,
-            IsActive = dto.IsActive, UsageLimit = dto.UsageLimit,
+            IsActive = dto.IsActive, AppliesToPromotionalProducts = dto.AppliesToPromotionalProducts, UsageLimit = dto.UsageLimit,
         }, ct);
         return Result<PromoCodeDto>.Success(Map(promo));
     }
@@ -66,7 +72,7 @@ public sealed class PromoCodeService(IPromoCodeRepository repository)
         promo.Code = NormalizeCode(dto.Code); promo.Description = dto.Description?.Trim();
         promo.DiscountPercent = dto.DiscountPercent; promo.DiscountAmount = dto.DiscountAmount;
         promo.MinimumOrderAmount = Math.Max(0, dto.MinimumOrderAmount); promo.StartsAt = dto.StartsAt; promo.EndsAt = dto.EndsAt;
-        promo.IsActive = dto.IsActive; promo.UsageLimit = dto.UsageLimit;
+        promo.IsActive = dto.IsActive; promo.AppliesToPromotionalProducts = dto.AppliesToPromotionalProducts; promo.UsageLimit = dto.UsageLimit;
         await repository.UpdateAsync(promo, ct);
         return Result<PromoCodeDto>.Success(Map(promo));
     }
@@ -101,5 +107,5 @@ public sealed class PromoCodeService(IPromoCodeRepository repository)
 
     private static PromoCodeDto Map(PromoCode promo) => new(
         promo.Id, promo.Code, promo.Description, promo.DiscountPercent, promo.DiscountAmount,
-        promo.MinimumOrderAmount, promo.StartsAt, promo.EndsAt, promo.IsActive, promo.UsageLimit, promo.UsedCount);
+        promo.MinimumOrderAmount, promo.StartsAt, promo.EndsAt, promo.IsActive, promo.AppliesToPromotionalProducts, promo.UsageLimit, promo.UsedCount);
 }

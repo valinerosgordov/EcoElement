@@ -510,11 +510,13 @@ public static partial class DbSeeder
                 "StartsAt" TEXT NULL,
                 "EndsAt" TEXT NULL,
                 "IsActive" INTEGER NOT NULL DEFAULT 1,
+                "AppliesToPromotionalProducts" INTEGER NOT NULL DEFAULT 0,
                 "UsageLimit" INTEGER NULL,
                 "UsedCount" INTEGER NOT NULL DEFAULT 0
             );
             """);
         await db.Database.ExecuteSqlRawAsync("""CREATE UNIQUE INDEX IF NOT EXISTS "IX_PromoCodes_Code" ON "PromoCodes" ("Code");""");
+        await EnsureColumnAsync(db, "PromoCodes", "AppliesToPromotionalProducts", "INTEGER NOT NULL DEFAULT 0");
 
         // Markers for one-shot data imports: an import that already ran must not
         // run again, or content the admin deleted would come back on every boot.

@@ -12,6 +12,7 @@ public sealed class PromoCode
     public DateTime? StartsAt { get; set; }
     public DateTime? EndsAt { get; set; }
     public bool IsActive { get; set; } = true;
+    public bool AppliesToPromotionalProducts { get; set; }
     public int? UsageLimit { get; set; }
     public int UsedCount { get; set; }
 }

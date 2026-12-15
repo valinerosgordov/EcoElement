@@ -47,6 +47,7 @@ public sealed class OrderService(
         };
 
         decimal subtotal = 0;
+        decimal promoEligibleSubtotal = 0;
         decimal packagingCost = 0;
 
         var products = await productRepository.GetAllIncludingUnavailableAsync(ct);
@@ -63,6 +64,8 @@ public sealed class OrderService(
             var unitPrice = product.SellingPrice ?? 0;
             packagingCost = Math.Max(packagingCost, Math.Max(0m, product.PackagePrice ?? 0m));
             subtotal += unitPrice * item.Quantity;
+            if (product.Category != ProductCategory.Promotions)
+                promoEligibleSubtotal += unitPrice * item.Quantity;
 
             order.Items.Add(new OrderItem
             {
@@ -83,7 +86,7 @@ public sealed class OrderService(
         {
             if (promoCodeService is null)
                 return Result<OrderDto>.Failure("Промокоды временно недоступны");
-            var promoResult = await promoCodeService.ValidateAsync(dto.PromoCode, subtotal, ct);
+            var promoResult = await promoCodeService.ValidateAsync(dto.PromoCode, subtotal, promoEligibleSubtotal, ct);
             if (!promoResult.IsSuccess || promoResult.Value is not { } validatedPromo)
                 return Result<OrderDto>.Failure(promoResult.Error ?? "Промокод недоступен");
             promo = validatedPromo;
@@ -157,6 +160,7 @@ public sealed class OrderService(
         };
 
         decimal total = 0;
+        decimal promoEligibleSubtotal = 0;
         decimal packagingCost = 0;
 
         var products = await productRepository.GetAllIncludingUnavailableAsync(ct);
@@ -173,6 +177,8 @@ public sealed class OrderService(
             var unitPrice = product.SellingPrice ?? 0;
             packagingCost = Math.Max(packagingCost, Math.Max(0m, product.PackagePrice ?? 0m));
             total += unitPrice * item.Quantity;
+            if (product.Category != ProductCategory.Promotions)
+                promoEligibleSubtotal += unitPrice * item.Quantity;
 
             order.Items.Add(new OrderItem
             {
@@ -193,7 +199,7 @@ public sealed class OrderService(
         {
             if (promoCodeService is null)
                 return Result<OrderDto>.Failure("Промокоды временно недоступны");
-            var promoResult = await promoCodeService.ValidateAsync(dto.PromoCode, total, ct);
+            var promoResult = await promoCodeService.ValidateAsync(dto.PromoCode, total, promoEligibleSubtotal, ct);
             if (!promoResult.IsSuccess || promoResult.Value is not { } validatedPromo)
                 return Result<OrderDto>.Failure(promoResult.Error ?? "Промокод недоступен");
             promo = validatedPromo;
