@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import type { Product } from '../../types';
+import { ProductCategory } from '../../types';
 import { api } from '../../services/api';
 import { ProductCardV2 } from '../product/ProductCardV2';
 import { useText } from '../../store/useTextsStore';
@@ -18,6 +19,10 @@ export function ProductsSection() {
       .finally(() => setLoading(false));
   }, []);
 
+  const featuredProducts = products
+    .filter((product) => product.category !== ProductCategory.Promotions)
+    .slice(0, 4);
+
   return (
     <section className="shell mt-14 lg:mt-24">
       <div className="px-1 lg:px-3">
@@ -31,9 +36,9 @@ export function ProductsSection() {
 
         {loading && <p className="py-16 text-center text-muted">Загрузка…</p>}
 
-        {!loading && products.length > 0 && (
+        {!loading && featuredProducts.length > 0 && (
           <div className="mt-10 lg:mt-14 grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
-            {products.slice(0, 4).map((product) => (
+            {featuredProducts.map((product) => (
               <ProductCardV2 key={product.id} product={product} />
             ))}
           </div>
