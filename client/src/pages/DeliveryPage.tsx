@@ -25,7 +25,7 @@ export function DeliveryPage() {
   const { city, options, pickupPoints: points, loading, selectedCity } = delivery;
   const searched = selectedCity !== null;
 
-  const inputCls = "field-m field-m-light";
+  const inputCls = "field-m";
 
   return (
     <main className="min-h-screen bg-surface-soft">
