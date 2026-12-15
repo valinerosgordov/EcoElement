@@ -93,7 +93,7 @@ export function DeliveryPage() {
               {searched && !loading && points.length > 0 && (
                 <div className="mt-6 text-white">
                   <h4 className="text-[11px] font-medium uppercase tracking-[0.14em] text-ink mb-3 tabular-nums">Пункты выдачи · {points.length}</h4>
-                  <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                  <div className="space-y-2 max-h-60 overflow-y-auto overscroll-contain pr-1">
                     {points.slice(0, 10).map((pt) => (
                       <div key={pt.code} className="bg-surface rounded-xl px-4 py-3 border border-line">
                         <p className="text-[13px] font-medium text-ink">
