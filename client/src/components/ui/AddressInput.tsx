@@ -90,7 +90,7 @@ export function AddressInput({ value, onChange, onCityDetected, placeholder, req
         autoComplete="off"
       />
       {open && suggestions.length > 0 && (
-        <div className="absolute z-50 top-full left-0 right-0 mt-1 bg-white rounded-[12px] border border-border shadow-elevated max-h-52 overflow-y-auto">
+        <div data-lenis-prevent className="absolute z-50 top-full left-0 right-0 mt-1 bg-white rounded-[12px] border border-border shadow-elevated max-h-52 overflow-y-auto">
           {suggestions.map((s, i) => (
             <button
               key={i}

@@ -376,7 +376,7 @@ export function CheckoutPage() {
                     {yandexPoints.length > 0 && (
                       <>
                         <input type="search" value={yandexQuery} onChange={(event) => setYandexQuery(event.target.value)} placeholder="Поиск по адресу" className={`${inputClass} mb-3`} autoComplete="off" />
-                        <div className="space-y-2 max-h-60 overflow-y-auto">
+                        <div data-lenis-prevent className="space-y-2 max-h-60 overflow-y-auto overscroll-y-contain">
                           {visibleYandexPoints.map((pt) => (
                             <label key={pt.code} className={`flex items-start gap-3 p-3 rounded-[12px] border cursor-pointer ${yandexPoint?.code === pt.code ? 'border-primary bg-primary/5' : 'border-border'}`}>
                               <input type="radio" name="yandex-pickup" checked={yandexPoint?.code === pt.code} onChange={() => {
@@ -411,7 +411,7 @@ export function CheckoutPage() {
                     autoComplete="off"
                   />
                   {visiblePoints.length === 0 ? <p className="text-[13px] text-warm-gray m-0">Ничего не найдено</p> : (
-                  <div className="space-y-2 max-h-60 overflow-y-auto">
+                  <div data-lenis-prevent className="space-y-2 max-h-60 overflow-y-auto overscroll-y-contain">
                     {visiblePoints.map((pt) => (
                       <label key={pt.code} className={`flex items-start gap-3 p-3 rounded-[12px] border cursor-pointer transition-colors ${
                         selectedPoint?.code === pt.code ? 'border-primary bg-primary/5' : 'border-border hover:border-border-dark'

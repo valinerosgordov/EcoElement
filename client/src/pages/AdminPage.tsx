@@ -47,7 +47,7 @@ function StatCard({ label, value, accent }: { label: string; value: string | num
 function OrderDetailsModal({ order, onClose }: { order: AdminOrder; onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label={`Заказ №${order.id}`}>
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
+      <div data-lenis-prevent className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
         <div className="mb-5 flex items-start justify-between gap-4">
           <div><h2 className="font-heading text-xl font-bold text-charcoal">Заказ №{order.id}</h2><p className="mt-1 text-xs text-warm-gray">{formatOrderDateTime(order.createdAt)}</p></div>
           <button type="button" onClick={onClose} className="text-2xl leading-none text-warm-gray" aria-label="Закрыть">×</button>

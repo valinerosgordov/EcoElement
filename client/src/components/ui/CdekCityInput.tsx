@@ -17,7 +17,7 @@ export function CdekCityInput({ delivery, dispatch, className, required = false 
         : citySearchError ? 'Не удалось загрузить города СДЭК. Измените название, чтобы повторить поиск.'
         : city.trim().length >= 2 ? cities.length ? 'Выберите город с нужным регионом:' : 'Город СДЭК не найден. Уточните название.' : 'Введите минимум 2 символа.'}
     </div>
-    {cities.length > 0 && <ul aria-label="Города СДЭК" className="mt-2 border border-border rounded-[12px] max-h-60 overflow-y-auto">
+    {cities.length > 0 && <ul data-lenis-prevent aria-label="Города СДЭК" className="mt-2 border border-border rounded-[12px] max-h-60 overflow-y-auto overscroll-y-contain">
       {cities.map(match => <li key={match.code}>
         <button type="button" onClick={() => dispatch({ type: 'citySelected', city: match })}
           className="w-full text-left px-4 py-3 text-[14px] break-words hover:bg-primary/5 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset">

@@ -95,6 +95,7 @@ export function DeliveryPage() {
                   <h4 className="text-[11px] font-medium uppercase tracking-[0.14em] text-ink mb-3 tabular-nums">Пункты выдачи · {points.length}</h4>
                   <div
                     tabIndex={0}
+                    data-lenis-prevent
                     className="space-y-2 pr-1 overscroll-y-contain"
                     style={{
                       maxHeight: 320,

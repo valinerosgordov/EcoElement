@@ -45,6 +45,7 @@ export function MobileMenu() {
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+            data-lenis-prevent
             className="absolute inset-y-0 right-0 w-[78%] max-w-[320px] bg-white px-6 pt-7 pb-10 overflow-y-auto"
           >
             <div className="flex items-start justify-between gap-4">

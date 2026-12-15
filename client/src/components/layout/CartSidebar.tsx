@@ -46,7 +46,7 @@ export function CartSidebar() {
             </div>
 
             {/* Items */}
-            <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-6 py-6 sm:px-8">
+            <div data-lenis-prevent className="flex flex-1 flex-col gap-3 overflow-y-auto px-6 py-6 sm:px-8">
               {items.length === 0 ? (
                 <div className="py-16 text-center">
                   <ShoppingBag size={52} className="mx-auto mb-4 block opacity-10" />
