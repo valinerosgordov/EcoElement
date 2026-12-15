@@ -7,7 +7,7 @@ import { ProductCardV2 } from '../components/product/ProductCardV2';
 
 /** Фильтры каталога — как в макете. Группы собираются по slug/категории товара. */
 const groups: { key: string; label: string; match: (p: Product) => boolean }[] = [
-  { key: 'all', label: 'Все',              match: () => true },
+  { key: 'all', label: 'Все',              match: (p) => p.category !== ProductCategory.Promotions },
   { key: 'sorbents', label: 'Энтеросорбенты',   match: (p) => p.slug.startsWith('sorbent') },
   { key: 'gels', label: 'Гели и спреи',     match: (p) => p.slug === 'gel-balzam' || p.slug === 'angirin' },
   { key: 'beauty', label: 'Косметика',        match: (p) => p.category === ProductCategory.Beauty },
