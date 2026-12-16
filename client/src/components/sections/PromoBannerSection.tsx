@@ -27,7 +27,7 @@ export function PromoBannerSection() {
     <>
       <picture className="absolute inset-0">
         <source media="(max-width: 767px)" srcSet={banner.mobileImageUrl} />
-        <img src={banner.desktopImageUrl} alt="" className="h-full w-full object-cover" />
+        <img src={banner.desktopImageUrl} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
       </picture>
       {hasOverlayText && <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-black/5 sm:bg-gradient-to-r sm:from-black/65 sm:via-black/30 sm:to-transparent" />}
       {hasOverlayText && (

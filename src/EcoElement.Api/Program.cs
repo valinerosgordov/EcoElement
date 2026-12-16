@@ -155,6 +155,12 @@ var spaFileOptions = new StaticFileOptions
     {
         if (ctx.File.Name.Equals("index.html", StringComparison.OrdinalIgnoreCase))
             ctx.Context.Response.Headers.CacheControl = "no-cache";
+
+        var path = ctx.Context.Request.Path.Value;
+        var suffix = Path.GetFileNameWithoutExtension(ctx.File.Name).Split('-').LastOrDefault();
+        if (path?.StartsWith("/products/", StringComparison.OrdinalIgnoreCase) == true
+            && suffix is { Length: 8 } && suffix.All(Uri.IsHexDigit))
+            ctx.Context.Response.Headers.CacheControl = "public,max-age=31536000,immutable";
     },
 };
 

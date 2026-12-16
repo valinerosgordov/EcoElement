@@ -21,6 +21,7 @@ import {
 import { Button } from '../../components/ui/Button';
 import { api } from '../../services/api';
 import { BlogArticleCategory } from '../../types';
+import { optimizeBannerImage, type ImageSizeLimit } from '../../services/imageOptimization';
 import type { BlogArticle, BlogArticleDetail, BlogArticleCategory as BlogCategoryValue, UpsertBlogArticleData } from '../../types';
 
 interface BlogFormState {
@@ -145,6 +146,7 @@ interface ImageUploadFieldProps {
   onChange: (url: string) => void;
   hint?: string;
   urlPlaceholder?: string;
+  optimizeForWeb?: ImageSizeLimit;
 }
 
 /** Shared picture field for the admin panel: upload a file from the computer,
@@ -156,6 +158,7 @@ export function ImageUploadField({
   onChange,
   hint = 'Выберите файл на компьютере или телефоне — JPG, PNG или WEBP, до 8 МБ.',
   urlPlaceholder = '/products/photo.jpg или https://...',
+  optimizeForWeb,
 }: ImageUploadFieldProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -173,10 +176,34 @@ export function ImageUploadField({
     setUploading(true);
     setError(null);
     try {
-      const { url } = await api.admin.uploadImage(file);
+      const upload = optimizeForWeb ? await optimizeBannerImage(file, optimizeForWeb) : file;
+      const { url } = await api.admin.uploadImage(upload);
       onChange(url);
     } catch (err) {
       setError(err instanceof Error && err.message ? err.message : 'Не удалось загрузить фото. Попробуйте ещё раз.');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const optimizeCurrentImage = async () => {
+    if (!optimizeForWeb || !value.startsWith('/products/')) return;
+    setUploading(true);
+    setError(null);
+    try {
+      const response = await fetch(value, { cache: 'reload' });
+      if (!response.ok) throw new Error('Не удалось загрузить текущее изображение.');
+      const source = await response.blob();
+      const fileName = decodeURIComponent(value.split('/').pop() || 'promo-banner.png');
+      const file = new File([source], fileName, { type: source.type || 'image/png' });
+      const optimized = await optimizeBannerImage(file, optimizeForWeb);
+      if (optimized.size >= file.size) {
+        throw new Error('Изображение уже оптимально — уменьшить его без потери качества не удалось.');
+      }
+      const { url } = await api.admin.uploadImage(optimized);
+      onChange(url);
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : 'Не удалось оптимизировать изображение.');
     } finally {
       setUploading(false);
     }
@@ -209,8 +236,14 @@ export function ImageUploadField({
           <div className="flex flex-wrap items-center gap-3">
             <Button size="sm" variant="outline" type="button" onClick={openPicker} disabled={uploading}>
               {uploading ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} />}
-              {uploading ? 'Загрузка…' : 'Загрузить фото'}
+              {uploading ? 'Обработка…' : optimizeForWeb ? 'Загрузить и сжать' : 'Загрузить фото'}
             </Button>
+            {optimizeForWeb && value.startsWith('/products/') && !uploading && (
+              <Button size="sm" variant="outline" type="button" onClick={() => void optimizeCurrentImage()}>
+                <Sparkles size={15} />
+                Сжать текущее
+              </Button>
+            )}
             {value && !uploading && (
               <button
                 type="button"

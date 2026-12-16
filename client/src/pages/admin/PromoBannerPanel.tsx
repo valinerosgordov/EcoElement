@@ -92,13 +92,15 @@ export function PromoBannerPanel({ value, onSaved }: { value?: string; onSaved: 
           label="Изображение для компьютера"
           value={draft.desktopImageUrl}
           onChange={(url) => update('desktopImageUrl', url)}
-          hint="Рекомендуемый размер 2400 × 800 px. Текст можно добавить прямо на изображение. JPG, PNG или WEBP, до 8 МБ."
+          optimizeForWeb={{ maxWidth: 2400, maxHeight: 1200 }}
+          hint="Изображение автоматически уменьшается до 2400 × 1200 px и сжимается в WebP. Для текущего баннера нажмите «Сжать текущее», затем сохраните изменения."
         />
         <ImageUploadField
           label="Изображение для телефона"
           value={draft.mobileImageUrl}
           onChange={(url) => update('mobileImageUrl', url)}
-          hint="Рекомендуемый размер 900 × 1100 px. Подготовьте вертикальную композицию, текст можно добавить на изображение. JPG, PNG или WEBP, до 8 МБ."
+          optimizeForWeb={{ maxWidth: 1100, maxHeight: 1400 }}
+          hint="Изображение автоматически уменьшается до 1100 × 1400 px и сжимается в WebP. Для текущего баннера нажмите «Сжать текущее», затем сохраните изменения."
         />
       </div>
 
