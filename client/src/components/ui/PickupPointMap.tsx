@@ -83,16 +83,14 @@ export function PickupPointMap({
   const map = useRef<YandexMapInstance | null>(null);
   const mapsApi = useRef<YandexMapsApi | null>(null);
   const onSelectRef = useRef(onSelect);
-  const [status, setStatus] = useState<'loading' | 'ready' | 'missing-key' | 'failed'>('loading');
+  const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
   const apiKey = import.meta.env.VITE_YANDEX_MAPS_API_KEY?.trim();
+  const displayStatus = apiKey ? status : 'missing-key';
 
   useEffect(() => { onSelectRef.current = onSelect; }, [onSelect]);
 
   useEffect(() => {
-    if (!apiKey) {
-      setStatus('missing-key');
-      return;
-    }
+    if (!apiKey) return;
 
     let cancelled = false;
     loadYandexMaps(apiKey)
@@ -152,11 +150,11 @@ export function PickupPointMap({
   return (
     <div data-lenis-prevent className="relative h-[300px] min-w-0 overflow-hidden rounded-xl border border-border bg-[#eef3f8] sm:h-[360px] lg:h-[420px]">
       <div ref={mapElement} aria-label={`Карта пунктов выдачи: ${provider}`} className="h-full w-full" />
-      {status !== 'ready' && (
+      {displayStatus !== 'ready' && (
         <div role="status" className="absolute inset-0 flex items-center justify-center bg-surface-soft/95 px-6 text-center text-sm text-muted">
-          {status === 'loading' && 'Загружаем карту…'}
-          {status === 'missing-key' && 'Карта пока не подключена. Выберите пункт из списка.'}
-          {status === 'failed' && 'Карта сейчас недоступна. Выберите пункт из списка.'}
+          {displayStatus === 'loading' && 'Загружаем карту…'}
+          {displayStatus === 'missing-key' && 'Карта пока не подключена. Выберите пункт из списка.'}
+          {displayStatus === 'failed' && 'Карта сейчас недоступна. Выберите пункт из списка.'}
         </div>
       )}
       {status === 'ready' && !points.some(hasCoordinates) && (
