@@ -349,6 +349,8 @@ export interface DeliveryOption {
 
 export interface DeliveryPoint {
   type?: 'PVZ' | 'POSTAMAT';
+  latitude?: number | null;
+  longitude?: number | null;
   cityCode?: number;
   code: string;
   name: string;

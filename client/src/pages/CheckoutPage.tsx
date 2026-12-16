@@ -1,6 +1,7 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import { Navigate, useNavigate, Link } from 'react-router-dom';
 import { CdekCityInput } from '../components/ui/CdekCityInput';
+import { PickupPointMap } from '../components/ui/PickupPointMap';
 import { useDelivery } from '../checkout/useDelivery';
 import { AddressInput } from '../components/ui/AddressInput';
 import { useAuthStore } from '../store/useAuthStore';
@@ -45,9 +46,10 @@ export function CheckoutPage() {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const orderCompleted = useRef(false);
+  const yandexQuoteRequest = useRef(0);
 
   const needsPoint = requiresDeliveryPoint(selectedOption);
-  const availablePoints = pickupPoints.filter(point => pointMatchesOption(point, selectedOption));
+  const availablePoints = useMemo(() => pickupPoints.filter(point => pointMatchesOption(point, selectedOption)), [pickupPoints, selectedOption]);
   const providerOptions = deliveryOptions.filter(option => option.provider === PROVIDER_BY_METHOD[deliveryMethod] && isValidOption(option) && (deliveryMethod !== 'cdek' || [136, 137, 368].includes(option.tariffCode ?? 0)));
   const [yandexPoints, setYandexPoints] = useState<DeliveryPoint[]>([]);
   const [yandexPoint, setYandexPoint] = useState<DeliveryPoint | null>(null);
@@ -59,9 +61,18 @@ export function CheckoutPage() {
   const packagingPrice = cartPackagingPrice(items);
   const total = Math.max(0, subtotal + packagingPrice + deliveryCost - promoDiscount);
   const pointQueryNormalized = pointQuery.trim().toLocaleLowerCase('ru-RU');
-  const visiblePoints = availablePoints.filter((point) => !pointQueryNormalized || [point.code, point.name, point.address].filter(Boolean).join(' ').toLocaleLowerCase('ru-RU').includes(pointQueryNormalized));
+  const visiblePoints = useMemo(() => availablePoints.filter((point) => !pointQueryNormalized || [point.code, point.name, point.address].filter(Boolean).join(' ').toLocaleLowerCase('ru-RU').includes(pointQueryNormalized)), [availablePoints, pointQueryNormalized]);
   const yandexQueryNormalized = yandexQuery.trim().toLocaleLowerCase('ru-RU');
-  const visibleYandexPoints = yandexPoints.filter((point) => !yandexQueryNormalized || [point.name, point.address].filter(Boolean).join(' ').toLocaleLowerCase('ru-RU').includes(yandexQueryNormalized));
+  const visibleYandexPoints = useMemo(() => yandexPoints.filter((point) => !yandexQueryNormalized || [point.name, point.address].filter(Boolean).join(' ').toLocaleLowerCase('ru-RU').includes(yandexQueryNormalized)), [yandexPoints, yandexQueryNormalized]);
+
+  const selectYandexPoint = (point: DeliveryPoint) => {
+    const requestId = ++yandexQuoteRequest.current;
+    setYandexPoint(point);
+    setYandexQuote(null);
+    api.delivery.getYandexPrice(point.code)
+      .then((quote) => { if (requestId === yandexQuoteRequest.current) setYandexQuote(quote); })
+      .catch(() => { if (requestId === yandexQuoteRequest.current) setYandexQuote(null); });
+  };
   useEffect(() => {
     api.products.getAll().then(refreshProducts).catch(() => {});
   }, [refreshProducts]);
@@ -76,12 +87,14 @@ export function CheckoutPage() {
 
   useEffect(() => {
     if (deliveryMethod !== 'yandex' || city.trim().length < 2) {
+      yandexQuoteRequest.current++;
       setYandexPoints([]);
       setYandexPoint(null);
       setYandexQuote(null);
       return;
     }
     let cancelled = false;
+    yandexQuoteRequest.current++;
     setYandexLoading(true);
     setYandexPoint(null);
     setYandexQuote(null);
@@ -376,22 +389,23 @@ export function CheckoutPage() {
                     {yandexPoints.length > 0 && (
                       <>
                         <input type="search" value={yandexQuery} onChange={(event) => setYandexQuery(event.target.value)} placeholder="Поиск по адресу" className={`${inputClass} mb-3`} autoComplete="off" />
-                        <div data-lenis-prevent className="space-y-2 max-h-60 overflow-y-auto overscroll-y-contain">
-                          {visibleYandexPoints.map((pt) => (
-                            <label key={pt.code} className={`flex items-start gap-3 p-3 rounded-[12px] border cursor-pointer ${yandexPoint?.code === pt.code ? 'border-primary bg-primary/5' : 'border-border'}`}>
-                              <input type="radio" name="yandex-pickup" checked={yandexPoint?.code === pt.code} onChange={() => {
-                                setYandexPoint(pt);
-                                setYandexQuote(null);
-                                api.delivery.getYandexPrice(pt.code).then((quote) => setYandexQuote(quote)).catch(() => setYandexQuote(null));
-                              }} className="accent-primary mt-0.5" />
-                              <div>
-                                <p className="text-[13px] font-medium text-charcoal">{pt.name}</p>
-                                <p className="text-[12px] text-warm-gray">{pt.address}</p>
-                                {yandexPoint?.code === pt.code && yandexQuote && <p className="text-[12px] text-charcoal mt-1">{yandexQuote.price.toLocaleString('ru-RU')} ₽, {yandexQuote.days > 0 ? `${yandexQuote.days} дн.` : 'срок уточняется'}</p>}
-                              </div>
-                            </label>
-                          ))}
-                        </div>
+                        {visibleYandexPoints.length === 0 ? <p className="text-[13px] text-warm-gray">По этому запросу пункты не найдены.</p> : (
+                          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                            <PickupPointMap points={visibleYandexPoints} selectedPoint={yandexPoint} provider="Яндекс" onSelect={selectYandexPoint} />
+                            <div data-lenis-prevent className="space-y-2 max-h-[420px] overflow-y-auto overscroll-y-contain pr-1">
+                              {visibleYandexPoints.map((pt) => (
+                                <label key={pt.code} className={`flex items-start gap-3 p-3 rounded-[12px] border cursor-pointer ${yandexPoint?.code === pt.code ? 'border-primary bg-primary/5' : 'border-border'}`}>
+                                  <input type="radio" name="yandex-pickup" checked={yandexPoint?.code === pt.code} onChange={() => selectYandexPoint(pt)} className="accent-primary mt-0.5" />
+                                  <div>
+                                    <p className="text-[13px] font-medium text-charcoal">{pt.type === 'POSTAMAT' ? 'Постамат' : 'Пункт выдачи'} · {pt.name}</p>
+                                    <p className="text-[12px] text-warm-gray">{pt.address}</p>
+                                    {yandexPoint?.code === pt.code && yandexQuote && <p className="text-[12px] text-charcoal mt-1">{yandexQuote.price.toLocaleString('ru-RU')} ₽, {yandexQuote.days > 0 ? `${yandexQuote.days} дн.` : 'срок уточняется'}</p>}
+                                  </div>
+                                </label>
+                              ))}
+                            </div>
+                          </div>
+                        )}
                       </>
                     )}
                   </div>
@@ -411,20 +425,23 @@ export function CheckoutPage() {
                     autoComplete="off"
                   />
                   {visiblePoints.length === 0 ? <p className="text-[13px] text-warm-gray m-0">Ничего не найдено</p> : (
-                  <div data-lenis-prevent className="space-y-2 max-h-60 overflow-y-auto overscroll-y-contain">
-                    {visiblePoints.map((pt) => (
-                      <label key={pt.code} className={`flex items-start gap-3 p-3 rounded-[12px] border cursor-pointer transition-colors ${
-                        selectedPoint?.code === pt.code ? 'border-primary bg-primary/5' : 'border-border hover:border-border-dark'
-                      }`}>
-                        <input type="radio" name="pickup" checked={selectedPoint?.code === pt.code} onChange={() => dispatchDelivery({ type: 'pointSelected', point: pt })} className="accent-primary mt-0.5" />
-                        <div>
-                          <p className="text-[13px] font-medium text-charcoal">{pt.provider}: {pt.name}</p>
-                          <p className="text-[12px] text-warm-gray">{pt.address}</p>
-                          {pt.workSchedule && <p className="text-[11px] text-warm-gray/60">{pt.workSchedule}</p>}
-                        </div>
-                      </label>
-                    ))}
-                  </div>
+                    <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                      <PickupPointMap points={visiblePoints} selectedPoint={selectedPoint} provider="СДЭК" onSelect={(point) => dispatchDelivery({ type: 'pointSelected', point })} />
+                      <div data-lenis-prevent className="space-y-2 max-h-[420px] overflow-y-auto overscroll-y-contain pr-1">
+                        {visiblePoints.map((pt) => (
+                          <label key={pt.code} className={`flex items-start gap-3 p-3 rounded-[12px] border cursor-pointer transition-colors ${
+                            selectedPoint?.code === pt.code ? 'border-primary bg-primary/5' : 'border-border hover:border-border-dark'
+                          }`}>
+                            <input type="radio" name="pickup" checked={selectedPoint?.code === pt.code} onChange={() => dispatchDelivery({ type: 'pointSelected', point: pt })} className="accent-primary mt-0.5" />
+                            <div>
+                              <p className="text-[13px] font-medium text-charcoal">{pt.type === 'POSTAMAT' ? 'Постамат' : 'Пункт выдачи'} · {pt.name}</p>
+                              <p className="text-[12px] text-warm-gray">{pt.address}</p>
+                              {pt.workSchedule && <p className="text-[11px] text-warm-gray/60">{pt.workSchedule}</p>}
+                            </div>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
                   )}
                   </div>
                 )}

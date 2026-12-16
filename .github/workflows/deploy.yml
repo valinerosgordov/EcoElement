@@ -39,7 +39,13 @@ jobs:
 
       - name: Build frontend
         working-directory: client
+        env:
+          VITE_YANDEX_MAPS_API_KEY: ${{ secrets.YANDEX_MAPS_API_KEY }}
         run: |
+          if [ -z "$VITE_YANDEX_MAPS_API_KEY" ]; then
+            echo "::error::Add the YANDEX_MAPS_API_KEY repository secret before deploying."
+            exit 1
+          fi
           npm ci --silent
           npm run lint
           npm test

@@ -18,6 +18,8 @@ public sealed record DeliveryPointDto
     public string Provider { get; init; } = "";
     public int? CityCode { get; init; }
     public string? Type { get; init; }
+    public double? Latitude { get; init; }
+    public double? Longitude { get; init; }
 }
 
 public sealed record DeliveryCalcRequestDto

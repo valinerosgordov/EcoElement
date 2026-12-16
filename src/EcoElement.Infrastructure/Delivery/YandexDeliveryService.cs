@@ -179,6 +179,11 @@ public sealed class YandexDeliveryService : IYandexCheckout
             ? value.GetString()
             : null;
 
+    private static double? Coordinate(JsonElement element, string property, double min, double max) =>
+        element.ValueKind == JsonValueKind.Object && element.TryGetProperty(property, out var value)
+        && value.TryGetDouble(out var coordinate) && double.IsFinite(coordinate) && coordinate >= min && coordinate <= max
+            ? coordinate : null;
+
     private static double Number(string? value, double fallback) =>
         double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var number)
         && double.IsFinite(number) && number is >= -180 and <= 180 ? number : fallback;
@@ -259,7 +264,14 @@ public sealed class YandexDeliveryService : IYandexCheckout
             var id = Text(point, "id");
             if (string.IsNullOrWhiteSpace(id) || string.Equals(id, _sourceStation, StringComparison.OrdinalIgnoreCase)) continue;
             var address = point.TryGetProperty("address", out var location) ? Text(location, "full_address") : null;
-            result.Add(new DeliveryPointDto { Code = id, Name = Text(point, "name") ?? "Пункт выдачи Яндекса", Address = address ?? "", Provider = "Яндекс", Type = "PVZ" });
+            var type = Text(point, "type") == "terminal" ? "POSTAMAT" : "PVZ";
+            var position = point.TryGetProperty("position", out var geoPoint) ? geoPoint : default;
+            result.Add(new DeliveryPointDto
+            {
+                Code = id, Name = Text(point, "name") ?? (type == "POSTAMAT" ? "Постамат Яндекса" : "Пункт выдачи Яндекса"),
+                Address = address ?? "", Provider = "Яндекс", Type = type,
+                Latitude = Coordinate(position, "latitude", -90, 90), Longitude = Coordinate(position, "longitude", -180, 180),
+            });
         }
         return result;
         }

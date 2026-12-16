@@ -113,7 +113,8 @@ public sealed class CdekService(HttpClient http, IConfiguration config) : ICdekC
             if (type is not ("PVZ" or "POSTAMAT") || !point.TryGetProperty("is_handout", out var handout) || handout.ValueKind != JsonValueKind.True || !point.TryGetProperty("location", out var location) || Text(location, "country_code") != "RU") continue;
             points.Add(new DeliveryPointDto { Code = Text(point, "code") ?? "", Name = Text(point, "name") ?? "",
                 Address = Text(location, "address_full") ?? Text(location, "address") ?? "", CityCode = Number(location, "city_code"),
-                Type = type, Provider = "СДЭК", WorkSchedule = Text(point, "work_time") });
+                Type = type, Provider = "СДЭК", WorkSchedule = Text(point, "work_time"),
+                Latitude = Coordinate(location, "latitude", -90, 90), Longitude = Coordinate(location, "longitude", -180, 180) });
         }
         return points;
     }
@@ -315,4 +316,8 @@ public sealed class CdekService(HttpClient http, IConfiguration config) : ICdekC
 
     private static string? Text(JsonElement element, string key) => element.ValueKind == JsonValueKind.Object && element.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
     private static int? Number(JsonElement element, string key) => element.ValueKind == JsonValueKind.Object && element.TryGetProperty(key, out var value) && value.TryGetInt32(out var number) ? number : null;
+    private static double? Coordinate(JsonElement element, string key, double min, double max) =>
+        element.ValueKind == JsonValueKind.Object && element.TryGetProperty(key, out var value)
+        && value.TryGetDouble(out var coordinate) && double.IsFinite(coordinate) && coordinate >= min && coordinate <= max
+            ? coordinate : null;
 }
