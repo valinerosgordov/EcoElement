@@ -5,6 +5,8 @@ import { ImageUploadField } from './AdminBlogPanel';
 import { TEXT_REGISTRY, TEXT_SECTIONS, type TextEntry } from '../../content/textRegistry';
 import { PROMO_BANNER_TEXT_KEY } from '../../content/promoBanner';
 import { PromoBannerPanel } from './PromoBannerPanel';
+import { DELIVERY_NOTICE_TEXT_KEY } from '../../content/deliveryNotice';
+import { DeliveryNoticePanel } from './DeliveryNoticePanel';
 
 interface SavedText {
   key: string;
@@ -39,7 +41,7 @@ export function ContentTab({
   const entries = useMemo<TextEntry[]>(() => {
     const registryKeys = new Set(TEXT_REGISTRY.map((entry) => entry.key));
     const dynamicEntries = texts
-      .filter((text) => !registryKeys.has(text.key) && text.key !== PROMO_BANNER_TEXT_KEY)
+      .filter((text) => !registryKeys.has(text.key) && text.key !== PROMO_BANNER_TEXT_KEY && text.key !== DELIVERY_NOTICE_TEXT_KEY)
       .map((text) => ({
         key: text.key,
         label: text.description || text.key,
@@ -96,6 +98,7 @@ export function ContentTab({
   return (
     <div>
       <CertificateGallery texts={texts} onSaved={onSaved} />
+      <DeliveryNoticePanel value={saved[DELIVERY_NOTICE_TEXT_KEY]} onSaved={onSaved} />
       <PromoBannerPanel value={saved[PROMO_BANNER_TEXT_KEY]} onSaved={onSaved} />
       <div className="card-m p-6 mb-4">
         <h3 className="t-h3 m-0">Тексты сайта</h3>

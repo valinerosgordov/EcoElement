@@ -4,12 +4,16 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Trash2 } from 'lucide-react';
 import { useCartStore } from '../store/useCartStore';
 import { cartPackagingPrice, cartProductsSubtotal, sellingPrice } from '../content/productPrice.ts';
+import { useText } from '../store/useTextsStore';
+import { DELIVERY_NOTICE_TEXT_KEY, isDeliveryNoticeVisible, parseDeliveryNotice } from '../content/deliveryNotice';
 
 export function CartPage() {
   const navigate = useNavigate();
   const { items, updateQuantity, removeItem, totalPrice, refreshProducts } = useCartStore();
   const productsSubtotal = cartProductsSubtotal(items);
   const packagingPrice = cartPackagingPrice(items);
+  const text = useText();
+  const deliveryNotice = parseDeliveryNotice(text(DELIVERY_NOTICE_TEXT_KEY));
 
   useEffect(() => {
     api.products.getAll().then(refreshProducts).catch(() => {});
@@ -33,6 +37,13 @@ export function CartPage() {
               <Link to="/products" className="btn-m btn-m-primary">Перейти в каталог</Link>
             </div>
           ) : (
+            <>
+            {isDeliveryNoticeVisible(deliveryNotice) && (
+              <div role="status" className="mb-6 rounded-2xl border border-primary/20 bg-primary/5 px-5 py-4 text-ink sm:px-6">
+                <p className="m-0 text-sm font-semibold text-primary">Информация о доставке</p>
+                <p className="m-1 text-sm leading-relaxed text-ink">{deliveryNotice.message}</p>
+              </div>
+            )}
             <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-8 items-start">
               {/* Items */}
               <div className="space-y-3">
@@ -106,6 +117,7 @@ export function CartPage() {
                 </Link>
               </aside>
             </div>
+            </>
           )}
         </div>
       </section>
